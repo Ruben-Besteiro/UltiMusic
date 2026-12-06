@@ -124,7 +124,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * True si [tag] admite añadir/quitar canciones a mano: una etiqueta personalizada (`systemKey ==
-     * null`) o una predefinida de membresía real (Favoritos, Vídeo sincronizado, Remix / Cover). False
+     * null`) o la predefinida de membresía real (Remix / Cover). False
      * para las 3 calculadas ([computedKeys]), que no tienen fila en `song_tag` que insertar/borrar, y
      * para una de idioma (`tag.isAutoAssigned`, ver [com.untar.ultimusic.data.db.entities.TagEntity.isAutoAssigned]):
      * ESA sí tiene fila real en `song_tag`, pero la mantiene sola
@@ -158,7 +158,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      *
      * Filtradas con [isEditable]: las que el usuario NO puede tocar a mano -las 3 calculadas
      * ([computedKeys]) y las de idioma ([TagSummary.isAutoAssigned])- no se pintan aquí, aunque la
-     * canción sí las tenga. Favoritos, Vídeo sincronizado y Remix / Cover SÍ se pintan: tienen
+     * canción sí las tenga. Remix / Cover y las personalizadas SÍ se pintan: tienen
      * membresía real y el usuario también puede tocarlas a mano, igual que [isEditable] ya decide para
      * el botón "+"/X de la ficha de una etiqueta (ver [CollectionDetailDialogFragment][com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment]).
      */

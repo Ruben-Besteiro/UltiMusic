@@ -70,8 +70,8 @@
     </LinearLayout>
 
     <!--
-      Carrusel horizontal de álbumes: solo en la ficha de un artista (ver
-      DetailDialogFragment), oculto por defecto y en la de un álbum. Cada elemento es una versión
+      Carrusel horizontal: álbumes en la ficha de un artista y artistas en la de un país (ver
+      DetailDialogFragment); oculto por defecto y en la de un álbum. Cada elemento es una versión
       pequeña de la tarjeta de la pestaña de Álbumes (item_detail_album_card.xml).
     -->
     <androidx.recyclerview.widget.RecyclerView
@@ -114,7 +114,7 @@
             android:layout_margin="24dp"
             android:gravity="center"
             android:text="@string/no_songs_here"
-            android:textColor="@color/um_on_surface_muted"
+            android:textColor="@color/um_on_background"
             android:textSize="16sp"
             android:visibility="gone" />
 

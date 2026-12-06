@@ -222,6 +222,7 @@ class SearchAdapter(
     class PersonViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val image: ShapeableImageView = itemView.findViewById(R.id.personImage)
         private val name: TextView = itemView.findViewById(R.id.personName)
+        private val flag: ImageView = itemView.findViewById(R.id.personFlag)
         private val subtitle: TextView = itemView.findViewById(R.id.personSubtitle)
         private val youtubeIcon: ImageView = itemView.findViewById(R.id.personYoutubeIcon)
         private val youtubeSubscribers: TextView = itemView.findViewById(R.id.personYoutubeSubscribers)
@@ -229,6 +230,9 @@ class SearchAdapter(
         fun bind(person: PersonSummary, onPersonClick: (PersonSummary) -> Unit) {
             val context = itemView.context
             name.text = person.name
+            val flagRes = com.untar.ultimusic.util.CountryFlags.flagFor(person.country)
+            flag.visibility = if (flagRes != null) View.VISIBLE else View.GONE
+            if (flagRes != null) flag.setImageResource(flagRes)
 
             val albumsText = context.resources.getQuantityString(
                 R.plurals.album_count, person.albumCount, person.albumCount

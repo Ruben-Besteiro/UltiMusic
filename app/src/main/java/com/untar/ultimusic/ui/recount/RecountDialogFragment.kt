@@ -1,14 +1,25 @@
 package com.untar.ultimusic.ui.recount
 
+import android.graphics.Typeface
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TableLayout
+import android.widget.TableRow
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
@@ -17,11 +28,10 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.HistogramData
+import com.untar.ultimusic.model.MusicalAge
 import com.untar.ultimusic.model.RecountData
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.FlowLayout
@@ -31,8 +41,8 @@ import kotlinx.coroutines.launch
 /**
  * UltiMusic Recount: el resumen anual de lo que se ha escuchado.
  *
- * Solo existe la última semana de diciembre: se abre desde el aviso de arranque, su notificación o el
- * último ajuste de Ajustes (que solo aparece esa semana; ver
+ * Solo existe en diciembre: se abre desde el aviso de arranque, su notificación o el
+ * último ajuste de Ajustes (que solo aparece ese mes; ver
  * [com.untar.ultimusic.recount.RecountReminder]). Solo muestra el año actual. Es un diálogo a
  * pantalla completa, como el resto de pantallas de la app.
  *
@@ -51,8 +61,11 @@ class RecountDialogFragment : DialogFragment() {
     private lateinit var histogramTitle: TextView
     private lateinit var topSongsTitle: TextView
     private lateinit var topArtistsTitle: TextView
+    private lateinit var topCountriesTitle: TextView
     private lateinit var topGenresTitle: TextView
     private lateinit var histogram: HistogramView
+    private lateinit var histogramScroll: HorizontalScrollView
+    private var histogramScrolledToEnd = false
     private lateinit var histogramUnknown: TextView
     private lateinit var histogramEmpty: TextView
     private lateinit var pie: PieChartView
@@ -61,9 +74,14 @@ class RecountDialogFragment : DialogFragment() {
     private lateinit var emptyView: TextView
     private lateinit var content: View
 
-    private val songsAdapter = RecountTopAdapter()
-    private val artistsAdapter = RecountTopAdapter()
-    private val genresAdapter = RecountTopAdapter()
+    private lateinit var musicalAgeSection: View
+    private lateinit var musicalAgeTitle: TextView
+    private lateinit var musicalAgeValue: TextView
+
+    private lateinit var topSongs: LinearLayout
+    private lateinit var topArtists: LinearLayout
+    private lateinit var topCountries: LinearLayout
+    private lateinit var topGenres: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,8 +107,10 @@ class RecountDialogFragment : DialogFragment() {
         histogramTitle = view.findViewById(R.id.histogramTitle)
         topSongsTitle = view.findViewById(R.id.topSongsTitle)
         topArtistsTitle = view.findViewById(R.id.topArtistsTitle)
+        topCountriesTitle = view.findViewById(R.id.topCountriesTitle)
         topGenresTitle = view.findViewById(R.id.topGenresTitle)
         histogram = view.findViewById(R.id.recountHistogram)
+        histogramScroll = view.findViewById(R.id.histogramScroll)
         histogramUnknown = view.findViewById(R.id.histogramUnknown)
         histogramEmpty = view.findViewById(R.id.histogramEmpty)
         pie = view.findViewById(R.id.recountPie)
@@ -109,18 +129,19 @@ class RecountDialogFragment : DialogFragment() {
         }
         toolbar.setNavigationOnClickListener { dismiss() }
 
-        emptyView.text = getString(R.string.recount_year_empty, viewModel.year)
-        setupTop(view.findViewById(R.id.topSongsRecycler), songsAdapter)
-        setupTop(view.findViewById(R.id.topArtistsRecycler), artistsAdapter)
-        setupTop(view.findViewById(R.id.topGenresRecycler), genresAdapter)
-        observeState()
-    }
+        musicalAgeSection = view.findViewById(R.id.musicalAgeSection)
+        musicalAgeTitle = view.findViewById(R.id.musicalAgeTitle)
+        musicalAgeValue = view.findViewById(R.id.musicalAgeValue)
+        view.findViewById<View>(R.id.musicalAgeInfo).setOnClickListener {
+            viewModel.recount.value?.musicalAge?.let { showMusicalAgeInfo(it) }
+        }
 
-    private fun setupTop(recycler: RecyclerView, adapter: RecountTopAdapter) {
-        // isNestedScrollingEnabled a false ya viene del XML: estas listas no se desplazan solas, se
-        // estiran enteras dentro del ScrollView de la pantalla.
-        recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = adapter
+        emptyView.text = getString(R.string.recount_year_empty, viewModel.year)
+        topSongs = view.findViewById(R.id.topSongsList)
+        topArtists = view.findViewById(R.id.topArtistsList)
+        topCountries = view.findViewById(R.id.topCountriesList)
+        topGenres = view.findViewById(R.id.topGenresList)
+        observeState()
     }
 
     private fun observeState() {
@@ -134,6 +155,7 @@ class RecountDialogFragment : DialogFragment() {
                 launch {
                     playerViewModel.accentColor.collect { accent ->
                         for (title in titles()) title.setTextColor(accent)
+                        musicalAgeValue.setTextColor(accent)
                         histogram.accentColor = accent
                         pie.accentColor = accent
                         renderLegend(viewModel.recount.value)
@@ -144,11 +166,22 @@ class RecountDialogFragment : DialogFragment() {
     }
 
     private fun titles(): List<TextView> =
-        listOf(histogramTitle, topSongsTitle, topArtistsTitle, topGenresTitle)
+        listOf(
+            histogramTitle, musicalAgeTitle, topSongsTitle, topArtistsTitle, topCountriesTitle,
+            topGenresTitle
+        )
 
     private fun renderHistogram(data: HistogramData?) {
         histogram.data = data
         val empty = data == null || data.isEmpty
+        // La gráfica arranca enseñando el extremo derecho, los años más recientes, que es lo que
+        // interesa; los antiguos quedan a un desplazamiento hacia la izquierda. Solo la primera vez
+        // que hay barras: si luego una edición de metadatos reemite, no se le quita al usuario la
+        // posición a la que se hubiera desplazado.
+        if (!empty && !histogramScrolledToEnd) {
+            histogramScrolledToEnd = true
+            histogram.doOnNextLayout { histogramScroll.scrollTo(histogram.width, 0) }
+        }
         histogram.visibility = if (empty) View.GONE else View.VISIBLE
         histogramEmpty.visibility = if (empty) View.VISIBLE else View.GONE
 
@@ -170,9 +203,22 @@ class RecountDialogFragment : DialogFragment() {
         emptyView.visibility = if (empty) View.VISIBLE else View.GONE
         if (data == null) return
 
-        songsAdapter.submit(data.topSongs)
-        artistsAdapter.submit(data.topArtists)
-        genresAdapter.submit(data.topGenres)
+        // Sin datos suficientes (ver RecountRepository.musicalAge) la sección no se enseña, igual
+        // que la de países.
+        val age = data.musicalAge
+        musicalAgeSection.visibility = if (age == null) View.GONE else View.VISIBLE
+        if (age != null) musicalAgeValue.text = age.age.toString()
+
+        RecountTopRows.fill(topSongs, data.topSongs)
+        RecountTopRows.fill(topArtists, data.topArtists)
+        RecountTopRows.fill(topCountries, data.topCountries)
+        // Sin ningún artista con país conocido (p. ej. recién instalada, mientras
+        // ArtistCountryFetcher aún no ha llegado a ellos) la sección no se enseña: un título sin
+        // filas debajo parecería un fallo.
+        val noCountries = data.topCountries.isEmpty()
+        topCountriesTitle.visibility = if (noCountries) View.GONE else View.VISIBLE
+        topCountries.visibility = if (noCountries) View.GONE else View.VISIBLE
+        RecountTopRows.fill(topGenres, data.topGenres)
 
         pie.slices = data.genreSlices
         val noGenres = data.genreSlices.isEmpty()
@@ -203,6 +249,122 @@ class RecountDialogFragment : DialogFragment() {
             )
             legend.addView(row)
         }
+    }
+
+    /**
+     * "Cómo se calcula la edad musical": la explicación y la tabla por décadas con los números
+     * reales de este año, para que se vea de dónde sale la cifra. Columnas: década, canciones de la
+     * fonoteca, reproducciones del año, reproducciones esperadas (canciones × media), peso en la
+     * media y años que aporta a la edad; la fila de total suma la edad sin redondear.
+     */
+    private fun showMusicalAgeInfo(age: MusicalAge) {
+        val context = requireContext()
+        val locale = resources.configuration.locales[0]
+        fun decimal(value: Double, digits: Int = 1) = String.format(locale, "%.${digits}f", value)
+        fun percent(value: Double) = "${Math.round(value * 100)}%"
+
+        val density = resources.displayMetrics.density
+        val padding = (20 * density).toInt()
+        val muted = ContextCompat.getColor(context, R.color.um_on_surface_muted)
+        val onSurface = ContextCompat.getColor(context, R.color.um_on_background)
+
+        fun paragraph(text: CharSequence, topDp: Int, sizeSp: Float = 14f, color: Int = onSurface) =
+            TextView(context).apply {
+                this.text = text
+                textSize = sizeSp
+                setTextColor(color)
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+                    .apply { topMargin = (topDp * density).toInt() }
+            }
+
+        val table = TableLayout(context).apply {
+            isStretchAllColumns = true
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+                .apply { topMargin = (16 * density).toInt() }
+        }
+        fun row(cells: List<String>, bold: Boolean) {
+            val tableRow = TableRow(context)
+            for ((index, cell) in cells.withIndex()) {
+                tableRow.addView(TextView(context).apply {
+                    text = cell
+                    textSize = 12f
+                    setTextColor(onSurface)
+                    if (bold) setTypeface(typeface, Typeface.BOLD)
+                    // La década a la izquierda; las cifras a la derecha para que se alineen.
+                    gravity = if (index == 0) Gravity.START else Gravity.END
+                    setPadding((4 * density).toInt(), (3 * density).toInt(), (4 * density).toInt(), (3 * density).toInt())
+                })
+            }
+            table.addView(tableRow)
+        }
+        row(
+            listOf(
+                getString(R.string.recount_musical_age_col_decade),
+                getString(R.string.recount_musical_age_col_songs),
+                getString(R.string.recount_musical_age_col_plays),
+                getString(R.string.recount_musical_age_col_expected),
+                getString(R.string.recount_musical_age_col_weight),
+                getString(R.string.recount_musical_age_col_years)
+            ),
+            bold = true
+        )
+        for (decade in age.decades) {
+            row(
+                listOf(
+                    decade.decade.toString(),
+                    decade.songs.toString(),
+                    decade.plays.toString(),
+                    decimal(decade.expected),
+                    percent(decade.weight),
+                    decimal(decade.yearsContributed)
+                ),
+                bold = false
+            )
+        }
+        row(
+            listOf(
+                getString(R.string.recount_musical_age_total),
+                age.decades.sumOf { it.songs }.toString(),
+                age.decades.sumOf { it.plays }.toString(),
+                decimal(age.decades.sumOf { it.expected }),
+                percent(1.0),
+                decimal(age.exactAge)
+            ),
+            bold = true
+        )
+
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, padding / 2)
+            addView(paragraph(getString(R.string.recount_musical_age_dialog_text), 0))
+            addView(paragraph(getString(R.string.recount_musical_age_dialog_detail), 12))
+            addView(table)
+            addView(
+                paragraph(
+                    getString(R.string.recount_musical_age_ratio, decimal(age.averageRatio, 2)),
+                    12, 12f, muted
+                )
+            )
+            if (age.playsWithoutYear > 0) {
+                addView(
+                    paragraph(
+                        resources.getQuantityString(
+                            R.plurals.recount_musical_age_without_year,
+                            age.playsWithoutYear, age.playsWithoutYear
+                        ),
+                        4, 12f, muted
+                    )
+                )
+            }
+        }
+
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(R.string.recount_musical_age_dialog_title)
+            .setView(ScrollView(context).apply { addView(content) })
+            .setPositiveButton(R.string.dialog_ok, null)
+            .create()
+        dialog.setOnShowListener { AccentTint.buttons(dialog, playerViewModel.accentColor.value) }
+        dialog.show()
     }
 
     companion object {

@@ -46,7 +46,10 @@ data class PersonSummary(
      *  el PRINCIPAL (excluye colaboraciones donde solo aparece como invitado), o null si no hay
      *  ningún canal así (sin vídeos, sin datos todavía, o ninguno con datos válidos). Ver
      *  [com.untar.ultimusic.data.db.LibraryDao.observeArtistSummaries]. */
-    val popularity: Long?
+    val popularity: Long?,
+    /** País según MusicBrainz (ISO 3166-1 alfa-2), o null si no se sabe; su bandera la decide
+     *  [com.untar.ultimusic.util.CountryFlags]. */
+    val country: String? = null
 ) : SortableLibraryItem {
     override val sortName: String get() = name
     override val sortDuration: Long get() = totalDuration
@@ -63,6 +66,32 @@ data class PersonSummary(
          */
         const val OTHERS_ARTIST_ID = -1L
     }
+}
+
+/**
+ * Resumen de un país para la pestaña de Artistas con "Ver países" marcado (ver
+ * [com.untar.ultimusic.data.LibraryRepository.countries]): el "perfil de artista" de un país,
+ * derivado del país de sus artistas ([Artist.country], de MusicBrainz). No es una entidad de la BD.
+ *
+ * [code] es el código de MusicBrainz (ISO 3166-1 alfa-2 o uno histórico, ver
+ * [com.untar.ultimusic.util.CountryFlags]); [name] su nombre en el idioma de la app al calcularlo,
+ * solo para ordenar. Los recuentos siguen las mismas reglas que los de un artista: una canción
+ * cuenta en cada país de sus artistas (una vez por país), y un álbum en el de cada artista de su
+ * propio string de artistas.
+ */
+data class CountrySummary(
+    val code: String,
+    val name: String,
+    val songCount: Int,
+    val albumCount: Int,
+    val artistCount: Int,
+    val totalDuration: Long
+) : SortableLibraryItem {
+    override val sortName: String get() = name
+    override val sortDuration: Long get() = totalDuration
+    override val sortYear: Int? get() = null
+    override val sortPopularity: Long? get() = null
+    override val sortSongCount: Int get() = songCount
 }
 
 /**
@@ -90,12 +119,12 @@ data class GenreSummary(
  * duran entre todas. A diferencia de [GenreSummary], una etiqueta SÍ es una entidad propia de la
  * base de datos ([com.untar.ultimusic.data.db.entities.TagEntity]) — de ahí el [id] —, pero su
  * recuento de canciones se sigue calculando aquí en Kotlin (ver
- * [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]) porque 3 de las 5 predefinidas no
+ * [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]) porque 3 de las 4 predefinidas no
  * tienen membresía guardada en ninguna tabla, se derivan al vuelo de la biblioteca.
  *
  * [systemKey] (ver [com.untar.ultimusic.model.SystemTagKey]) va aquí, no solo en [Tag]/[TagEntity],
  * porque la UI necesita saberlo sin resolver nada aparte: para decidir si la X de "quitar etiqueta"
- * se muestra (solo si tiene membresía real: `null`, `SYNCED_VIDEO` o `REMIX_COVER`) y
+ * se muestra (solo si tiene membresía real: `null` o `REMIX_COVER`) y
  * para filtrarlas del buscador de "+ Añadir" (las 3 calculadas nunca aparecen ahí, ver
  * `TagsViewModel.assignableTags`).
  *

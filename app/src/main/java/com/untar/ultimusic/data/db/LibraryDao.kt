@@ -26,6 +26,7 @@ import com.untar.ultimusic.data.db.relations.AlbumGroupRow
 import com.untar.ultimusic.data.db.relations.AlbumSummaryRow
 import com.untar.ultimusic.data.db.relations.ArtistChannelCandidateRow
 import com.untar.ultimusic.data.db.relations.CollageCandidateRow
+import com.untar.ultimusic.data.db.relations.ArtistCountryStateRow
 import com.untar.ultimusic.data.db.relations.PersonSummaryRow
 import com.untar.ultimusic.data.db.relations.SongPathDurationRow
 import com.untar.ultimusic.data.db.relations.SongPlayTotalsRow
@@ -159,7 +160,8 @@ abstract class LibraryDao {
             -- fila del artista (ver ArtistEntity.youtubeChannelSubscriberCount y
             -- LibraryRepository.refreshYouTubeStatsIfDue, que es quien calcula la moda de canal y
             -- descarta los que no responden). Null si todavía no se ha resuelto ninguno.
-            ar.youtubeChannelSubscriberCount AS popularity
+            ar.youtubeChannelSubscriberCount AS popularity,
+            ar.country AS country
         FROM artists ar
         WHERE (:id IS NULL OR ar.id = :id)
           AND EXISTS (
@@ -300,6 +302,36 @@ abstract class LibraryDao {
     @Query("SELECT * FROM artists WHERE id = :id LIMIT 1")
     abstract suspend fun findArtistById(id: Long): ArtistEntity?
 
+    /** Nombre actual y nombre con el que se buscó el país de cada artista, para que
+     *  [com.untar.ultimusic.data.ArtistCountryFetcher] decida a quién le toca buscar. Se observa
+     *  para enterarse sola de los artistas nuevos (escaneo, editor) y de los renombrados. */
+    @Query("SELECT id, name, countryLookupName FROM artists")
+    abstract fun observeArtistCountryStates(): Flow<List<ArtistCountryStateRow>>
+
+    /**
+     * Guarda el país encontrado para [lookupName]. El `AND name = :lookupName` es a propósito: si el
+     * artista se renombró mientras se preguntaba a MusicBrainz, el resultado ya no vale y no se
+     * guarda; la fila sigue pendiente y se busca otra vez con el nombre nuevo.
+     */
+    @Query("UPDATE artists SET country = :country, countryLookupName = :lookupName WHERE id = :id AND name = :lookupName")
+    abstract suspend fun setArtistCountry(id: Long, lookupName: String, country: String?)
+
+    /** Deja a todos los artistas pendientes de volver a buscar su país (sin borrar el que tienen,
+     *  que se sigue viendo hasta que llegue el nuevo). Ver `ArtistCountryFetcher.RULE_VERSION`. */
+    @Query("UPDATE artists SET countryLookupName = NULL")
+    abstract suspend fun resetArtistCountryLookups()
+
+    /** Títulos de canciones de un artista, para desempatar homónimos en MusicBrainz (ver
+     *  `MusicBrainzApi.artistCountry`). Primero aquellas en las que es el artista principal. */
+    @Query(
+        """
+        SELECT s.title FROM songs s JOIN song_artist x ON x.songId = s.id
+        WHERE x.artistId = :artistId
+        GROUP BY s.title ORDER BY MIN(x.position) LIMIT :limit
+        """
+    )
+    abstract suspend fun songTitlesOfArtist(artistId: Long, limit: Int): List<String>
+
     @Query("SELECT * FROM albums WHERE title = :title LIMIT 1")
     abstract suspend fun findAlbumByTitle(title: String): AlbumEntity?
 
@@ -410,8 +442,8 @@ abstract class LibraryDao {
     abstract fun observeTags(): Flow<List<TagEntity>>
 
     /** Lectura puntual (no un [Flow]) de una etiqueta predefinida por su [SystemTagKey], para
-     *  [com.untar.ultimusic.data.LibraryRepository.syncSyncedVideoTag]: solo hace falta su id en el
-     *  momento de guardar un desplazamiento de vídeo, no seguirla en vivo. */
+     *  [com.untar.ultimusic.data.LibraryRepository.syncRemixCoverTag]: solo hace falta su id en el
+     *  momento de guardar el título original, no seguirla en vivo. */
     @Query("SELECT * FROM tags WHERE systemKey = :key LIMIT 1")
     abstract suspend fun findTagBySystemKey(key: String): TagEntity?
 
@@ -463,8 +495,14 @@ abstract class LibraryDao {
     // artistas cuelgan de una tabla de cruce con multiplicidad: en SQL saldría un engendro, y
     // encima habría que rehacerlo cada vez que cambiara la forma de guardar cualquiera de los dos.
 
+    /** Devuelve el id de la fila nueva, para poder actualizar luego su [updatePlayEventPlayedMs]. */
     @Insert
-    abstract suspend fun insertPlayEvent(event: PlayEventEntity)
+    abstract suspend fun insertPlayEvent(event: PlayEventEntity): Long
+
+    /** Pone al día el tiempo escuchado de una escucha ya anotada (ver `PlayTracker`): se anota en
+     *  cuanto llega al umbral y lo que se siga oyendo después se suma aquí al cerrar la sesión. */
+    @Query("UPDATE play_events SET playedMs = :playedMs WHERE id = :id")
+    abstract suspend fun updatePlayEventPlayedMs(id: Long, playedMs: Long)
 
     /** Lo que sumó cada canción en [year]. Devuelve TODOS los ids, también los de canciones que ya
      *  no existen o están ocultas: separarlos es cosa de `RecountRepository`, que es quien sabe qué
@@ -478,6 +516,32 @@ abstract class LibraryDao {
         """
     )
     abstract fun observePlayTotals(year: Int): Flow<List<SongPlayTotalsRow>>
+
+    /** Si hay alguna escucha en [year] que el Recount vaya a contar: las de canciones ocultas por la
+     *  lista gris no suman (ver [observeHiddenSongIds]), las de canciones borradas sí. Sin ninguna,
+     *  el Recount de ese año se salta (ver RecountReminder). */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM play_events
+            WHERE year = :year
+              AND songId NOT IN (SELECT id FROM songs WHERE hiddenByGreylist = 1)
+        )
+        """
+    )
+    abstract suspend fun hasPlayEvents(year: Int): Boolean
+
+    /** Cuántas escuchas cuenta el Recount en total, de cualquier año: mismas reglas que
+     *  [hasPlayEvents] (las de canciones ocultas por la lista gris no suman, las de borradas sí).
+     *  Solo para saber si el usuario ha usado la app de verdad antes de pedirle una valoración (ver
+     *  ReviewPrompt). */
+    @Query(
+        """
+        SELECT COUNT(*) FROM play_events
+        WHERE songId NOT IN (SELECT id FROM songs WHERE hiddenByGreylist = 1)
+        """
+    )
+    abstract suspend fun countPlayEvents(): Int
 
     /**
      * Los ids de las canciones ocultas por la lista gris. Hace falta EXACTAMENTE para una cosa:

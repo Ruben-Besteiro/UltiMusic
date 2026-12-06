@@ -7,6 +7,7 @@ import com.untar.ultimusic.data.LibraryRepository
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.common.SongSelection
 import com.untar.ultimusic.util.FichaSort
@@ -75,25 +76,50 @@ class CollectionDetailViewModel(app: Application) : AndroidViewModel(app) {
     private val tagNameSource = MutableStateFlow<((Long) -> Flow<String?>)?>(null)
 
     /**
+     * Solo para [CollectionKind.TAG]: el [com.untar.ultimusic.model.SystemTagKey] de la etiqueta (o
+     * null si es personalizada), para saber si es "Descargada recientemente" (ver [songs]).
+     */
+    private val tagSystemKeySource = MutableStateFlow<((Long) -> Flow<String?>)?>(null)
+
+    /**
      * Canciones de la colección, en orden. Un género sale directo de la biblioteca (reactivo: una
      * edición de metadatos se refleja sola). Una lista se resuelve con [playlistSongsSource], una
      * etiqueta con [tagSongsSource].
+     *
+     * "Descargada recientemente" se salta el ojo y se queda en el orden en que la resuelve
+     * [LibraryRepository.songsOfTag], de la más reciente a la más antigua: la gracia de la etiqueta
+     * es que lo que acabas de descargar salga arriba (y suene primero, porque la reproducción usa
+     * esta misma lista). Así era antes de la versión 3.
      */
     val songs: StateFlow<List<Song>> =
-        combine(target, playlistSongsSource, tagSongsSource) { t, playlistSource, tagSource -> Triple(t, playlistSource, tagSource) }
-            .flatMapLatest { (t, playlistSource, tagSource) ->
+        combine(target, playlistSongsSource, tagSongsSource, tagSystemKeySource) { t, playlistSource, tagSource, keySource ->
+            SongSources(t, playlistSource, tagSource, keySource)
+        }
+            .flatMapLatest { (t, playlistSource, tagSource, keySource) ->
                 when (t?.first) {
                     null -> flowOf(emptyList())
                     CollectionKind.GENRE -> repository.songsOfGenre(t.second)
                         .sortedBy(FichaSort.flow(LibraryTab.GENRE_SONGS))
                     CollectionKind.LISTA -> playlistSource?.invoke(t.second) ?: flowOf(emptyList())
-                    CollectionKind.TAG -> t.second.toLongOrNull()?.let { id -> tagSource?.invoke(id) }
-                        ?.sortedBy(FichaSort.flow(LibraryTab.TAG_SONGS))
-                        ?: flowOf(emptyList())
+                    CollectionKind.TAG -> t.second.toLongOrNull()?.let { id ->
+                        val tagSongs = tagSource?.invoke(id) ?: return@let null
+                        val systemKey = keySource?.invoke(id) ?: flowOf(null)
+                        combine(tagSongs, systemKey, FichaSort.flow(LibraryTab.TAG_SONGS)) { list, key, option ->
+                            if (key == SystemTagKey.RECENTLY_ADDED.name) list else list.sortedByOption(option)
+                        }.flowOn(Dispatchers.Default)
+                    } ?: flowOf(emptyList())
                     else -> flowOf(emptyList())
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Lo que [songs] necesita para resolver la colección; con cuatro flujos ya no vale un Triple. */
+    private data class SongSources(
+        val target: Pair<CollectionKind, String>?,
+        val playlistSource: ((String) -> Flow<List<Song>>)?,
+        val tagSource: ((Long) -> Flow<List<Song>>)?,
+        val keySource: ((Long) -> Flow<String?>)?
+    )
 
     /** Ordena con el ojo de la ficha (género o etiqueta, ver [FichaSort]); se reordena sola al cambiarlo. */
     private fun Flow<List<Song>>.sortedBy(sort: Flow<SortOption>): Flow<List<Song>> =
@@ -165,6 +191,11 @@ class CollectionDetailViewModel(app: Application) : AndroidViewModel(app) {
     /** Ver [tagNameSource]. Se fija una sola vez, antes de que [displayTitle] se observe. */
     fun bindTagName(source: (Long) -> Flow<String?>) {
         tagNameSource.value = source
+    }
+
+    /** Ver [tagSystemKeySource]. Se fija una sola vez, antes de que [songs] se observe. */
+    fun bindTagSystemKey(source: (Long) -> Flow<String?>) {
+        tagSystemKeySource.value = source
     }
 
     /**

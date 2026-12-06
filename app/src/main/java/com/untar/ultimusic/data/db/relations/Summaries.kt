@@ -40,7 +40,16 @@ data class PersonSummaryRow(
     val albumCount: Int,
     val totalDuration: Long,
     /** Ver [com.untar.ultimusic.model.PersonSummary.popularity]. */
-    val popularity: Long?
+    val popularity: Long?,
+    /** Ver [com.untar.ultimusic.data.db.entities.ArtistEntity.country]. */
+    val country: String?
+)
+
+/** Lo que necesita [com.untar.ultimusic.data.ArtistCountryFetcher] de cada artista. */
+data class ArtistCountryStateRow(
+    val id: Long,
+    val name: String,
+    val countryLookupName: String?
 )
 
 /**

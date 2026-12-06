@@ -39,6 +39,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
@@ -57,10 +58,12 @@ import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CollectionShuffleStore
+import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.LibraryTab
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.io.File
@@ -202,21 +205,32 @@ class DetailDialogFragment : DialogFragment() {
             viewModel.tracks.value.getOrNull(position)?.let { playerViewModel.addToQueue(it) }
         }
 
-        // Carrusel de álbumes: solo sale en la ficha de un artista (ver DetailViewModel.albums, que
-        // en un álbum va siempre vacío).
+        // Carrusel horizontal: álbumes en la ficha de un artista (ver DetailViewModel.albums, que en
+        // un álbum va siempre vacío) y, en la de un país, sus artistas (ver DetailViewModel.artists)
+        // en lugar de los álbumes, para no gastar el alto de dos carruseles.
+        val showsArtists = viewModel.currentKind == DetailKind.COUNTRY
         val albumsAdapter = DetailAlbumsAdapter(
             onAlbumClick = { album -> showAlbum(this, album.id) }
         )
+        val artistsAdapter = DetailArtistsAdapter(
+            onArtistClick = { artist -> showArtist(this, artist.id) }
+        )
         recyclerAlbums.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        recyclerAlbums.adapter = albumsAdapter
-        // Tarjeta con el acento detrás de cada álbum, como en el resto de listas; se resalta el que
-        // contiene lo que suena.
+        recyclerAlbums.adapter = if (showsArtists) artistsAdapter else albumsAdapter
+        // Tarjeta con el acento detrás de cada elemento, como en el resto de listas; se resalta el
+        // álbum que contiene lo que suena o el artista que lo canta.
         val albumCards = ItemCardDecoration(resources.displayMetrics.density)
         recyclerAlbums.addItemDecoration(albumCards)
         albumCards.highlight = { pos ->
-            val id = albumsAdapter.albumAt(pos)?.id
-            id != null && playerViewModel.currentSong.value?.albums?.any { it.album.id == id } == true
+            val song = playerViewModel.currentSong.value
+            if (showsArtists) {
+                val id = artistsAdapter.artistAt(pos)?.id
+                id != null && song?.artists?.any { it.id == id } == true
+            } else {
+                val id = albumsAdapter.albumAt(pos)?.id
+                id != null && song?.albums?.any { it.album.id == id } == true
+            }
         }
 
         toolbar.setNavigationOnClickListener {
@@ -225,10 +239,11 @@ class DetailDialogFragment : DialogFragment() {
         toolbar.inflateMenu(R.menu.menu_library_detail)
         // El menú de 3 puntos sale en los dos casos, con contenido distinto (ver
         // showAlbumMenu/showArtistMenu más abajo).
-        toolbar.menu.findItem(R.id.action_more_menu)?.isVisible = true
+        // Un país no tiene acciones propias: su menú solo sale con selección (ver selectedIds).
+        toolbar.menu.findItem(R.id.action_more_menu)?.isVisible = viewModel.currentKind != DetailKind.COUNTRY
         // El ojo de ordenar y el de discografía, al revés: solo en la de un artista (ver
         // menu_library_detail.xml).
-        toolbar.menu.findItem(R.id.action_sort_artist_songs)?.isVisible = viewModel.currentKind == DetailKind.ARTIST
+        toolbar.menu.findItem(R.id.action_sort_artist_songs)?.isVisible = viewModel.sortsLikeArtist()
         // La discografía (MusicBrainz) necesita UN artista real: "Otros" agrupa a varios a la vez,
         // así que no tiene una que pedir (ver DetailViewModel.currentArtistId).
         toolbar.menu.findItem(R.id.action_discography)?.isVisible =
@@ -279,7 +294,7 @@ class DetailDialogFragment : DialogFragment() {
                             // DetailViewModel.currentArtistId).
                             DetailKind.ARTIST ->
                                 if (viewModel.currentArtistId != PersonSummary.OTHERS_ARTIST_ID) showArtistMenu(toolbar)
-                            null -> Unit
+                            DetailKind.COUNTRY, null -> Unit
                         }
                     } else {
                         showSelectionMenu(toolbar.findViewById<View>(R.id.action_more_menu) ?: toolbar)
@@ -324,14 +339,19 @@ class DetailDialogFragment : DialogFragment() {
                     }
                 }
                 launch {
-                    combine(viewModel.albums, CoverArt.revision) { list, _ -> list }.collect { list ->
-                        albumsAdapter.submit(list)
+                    val items: Flow<List<*>> = if (showsArtists) viewModel.artists else viewModel.albums
+                    combine(items, CoverArt.revision) { list, _ -> list }.collect { list ->
+                        @Suppress("UNCHECKED_CAST")
+                        if (showsArtists) artistsAdapter.submit(list as List<PersonSummary>)
+                        else albumsAdapter.submit(list as List<AlbumSummary>)
                         val visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
                         recyclerAlbums.visibility = visibility
                         albumsDivider.visibility = visibility
                     }
                 }
-                launch { playerViewModel.currentSong.collect { recyclerAlbums.invalidate() } }
+                launch {
+                    playerViewModel.currentSong.collect { recyclerAlbums.invalidate() }
+                }
                 launch {
                     // Repinta el interruptor del aleatorio al tocarlo (o si cambiara desde otra ficha
                     // del mismo tipo), sin esperar a que cambie el acento.
@@ -364,7 +384,9 @@ class DetailDialogFragment : DialogFragment() {
                         val selecting = ids.isNotEmpty()
                         toolbar.menu.findItem(R.id.action_shuffle)?.isVisible = !selecting
                         toolbar.menu.findItem(R.id.action_sort_artist_songs)?.isVisible =
-                            !selecting && viewModel.currentKind == DetailKind.ARTIST
+                            !selecting && viewModel.sortsLikeArtist()
+                        toolbar.menu.findItem(R.id.action_more_menu)?.isVisible =
+                            selecting || viewModel.currentKind != DetailKind.COUNTRY
                         toolbar.menu.findItem(R.id.action_discography)?.isVisible =
                             !selecting && viewModel.currentKind == DetailKind.ARTIST &&
                             viewModel.currentArtistId != PersonSummary.OTHERS_ARTIST_ID
@@ -389,9 +411,22 @@ class DetailDialogFragment : DialogFragment() {
         cover: ShapeableImageView,
         infoLines: LinearLayout
     ) {
-        toolbar.title = header.title
-        cover.load(CoverArt.cover(requireContext(), header.cover), CoverLoader.get(requireContext())) {
-            error(R.drawable.cover_placeholder)
+        // La bandera del país va dentro del propio título (ImageSpan): la barra no admite una vista
+        // aparte junto al texto.
+        toolbar.title = CountryFlags.withFlag(
+            requireContext(), header.title, header.country,
+            heightPx = (14 * resources.displayMetrics.density).toInt()
+        )
+        val flag = header.flag
+        if (flag != null) {
+            // Ficha de un país: la bandera entera en el hueco de la carátula, sin recortar.
+            cover.background = null
+            cover.scaleType = ImageView.ScaleType.FIT_CENTER
+            cover.setImageResource(flag)
+        } else {
+            cover.load(CoverArt.cover(requireContext(), header.cover), CoverLoader.get(requireContext())) {
+                error(R.drawable.cover_placeholder)
+            }
         }
 
         // Las líneas de datos se crean a mano porque cuántas hay depende del tipo de ficha (un
@@ -466,7 +501,8 @@ class DetailDialogFragment : DialogFragment() {
      */
     private fun collectionKind(): CollectionKind? = when (viewModel.currentKind) {
         DetailKind.ALBUM -> CollectionKind.ALBUM
-        DetailKind.ARTIST -> CollectionKind.ARTIST
+        // Un país se reproduce como un artista (cola que crece, mismo aleatorio).
+        DetailKind.ARTIST, DetailKind.COUNTRY -> CollectionKind.ARTIST
         null -> null
     }
 
@@ -776,6 +812,10 @@ class DetailDialogFragment : DialogFragment() {
 
         fun showArtist(from: Fragment, artistId: Long) =
             show(from.childFragmentManager, DetailKind.ARTIST, artistId)
+
+        /** Ficha de un país (pestaña de Artistas con "Ver países", ver CountrySummary). */
+        fun showCountry(from: Fragment, code: String) =
+            show(from.childFragmentManager, DetailKind.COUNTRY, countryId(code))
 
         // Mismo par de arriba, pero para abrirla desde una Activity en vez de un Fragment: la
         // barra de búsqueda de MainActivity ya no vive dentro de un diálogo (ver

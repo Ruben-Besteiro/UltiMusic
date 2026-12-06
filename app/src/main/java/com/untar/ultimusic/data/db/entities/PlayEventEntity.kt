@@ -16,7 +16,7 @@ import androidx.room.PrimaryKey
  * género a una canción, el top de géneros de 2024 cambia con ella; si la borra, sus escuchas pasan
  * a "Canciones borradas" porque en ese momento ya no hay ninguna canción con ese id.
  *
- * Solo entra aquí lo que llegó al 50% de la duración de la canción, medido en tiempo REALMENTE
+ * Solo entra aquí lo que llegó al 70% (hasta 2026-12-03, el 50%) de la duración de la canción, medido en tiempo REALMENTE
  * sonado, no en posición de la barra (ver [com.untar.ultimusic.playback.PlayTracker]).
  *
  * **NO lleva `foreignKeys`, y es a propósito.** Todas las demás tablas que apuntan a `songs` en
@@ -37,8 +37,12 @@ import androidx.room.PrimaryKey
  * ese `'localtime'` usa la zona horaria del dispositivo EN EL MOMENTO DE LA CONSULTA: quien se
  * mudara de país vería reasignarse escuchas de diciembre al año anterior o siguiente. El año se
  * decide una sola vez, con el calendario local del instante en que la canción empezó a sonar, y ya
- * no se vuelve a tocar. (De ahí también que una escucha que cruza la medianoche del 31 de diciembre
+ * no se vuelve a tocar. (De ahí también que una escucha que cruza la medianoche del 30 de noviembre
  * cuente para el año en el que empezó.)
+ *
+ * Ojo: [year] es el año DE RECOUNT, no el natural. Desde v35 las escuchas de diciembre cuentan
+ * para el Recount del año siguiente (el Recount sale el 1 de diciembre y abarca de diciembre del
+ * año anterior a noviembre); ver `RecountRepository.yearOf` y MIGRATION_34_35.
  */
 @Entity(
     tableName = "play_events",
@@ -52,6 +56,7 @@ data class PlayEventEntity(
     /** Milisegundos que sonó de verdad, sin contar las pausas. Puede superar la duración de la
      *  canción si el usuario rebobinó y volvió a escuchar trozos dentro de la misma escucha. */
     val playedMs: Long,
-    /** Año local de [startedAt]. Ver la cabecera de la clase sobre por qué está desnormalizado. */
+    /** Año de Recount de [startedAt] (el natural, +1 si fue en diciembre). Ver la cabecera de la
+     *  clase sobre por qué está desnormalizado. */
     val year: Int
 )

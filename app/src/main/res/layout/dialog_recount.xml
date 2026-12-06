@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  UltiMusic Recount: el resumen anual de lo que se ha escuchado. Solo se ofrece la última semana de
-  diciembre, desde el último ajuste de la pantalla de Ajustes ("Ver UltiMusic Recount"), el aviso de
+  UltiMusic Recount: el resumen anual de lo que se ha escuchado. Solo se ofrece en diciembre, desde el último ajuste de la pantalla de Ajustes ("Ver UltiMusic Recount"), el aviso de
   arranque y su notificación (ver RecountReminder). Solo muestra el año actual.
 
   Montada como una lista vertical dentro de un único ScrollView, igual que dialog_settings.xml, en
@@ -9,6 +8,7 @@
 
     - Histograma de la fonoteca por año de publicación. Este NO depende del año del Recount: es un
       retrato de la biblioteca entera.
+    - La edad musical del año, con un enlace a cómo se calcula.
     - Los tres tops del año actual: canciones, artistas y géneros.
     - La tarta con el reparto de géneros, y su leyenda.
 
@@ -137,6 +137,55 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Edad musical (ver RecountRepository.musicalAge). Se oculta entera si no hay
+                     datos suficientes. El número y el título van con el acento dinámico. -->
+                <LinearLayout
+                    android:id="@+id/musicalAgeSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/musicalAgeTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="28dp"
+                        android:paddingHorizontal="20dp"
+                        android:text="@string/recount_musical_age_title"
+                        android:textColor="@color/um_gold"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/musicalAgeValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingVertical="8dp"
+                        android:textColor="@color/um_gold"
+                        android:textSize="88sp"
+                        android:textStyle="bold"
+                        tools:text="24" />
+
+                    <TextView
+                        android:id="@+id/musicalAgeInfo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="12dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:drawableEnd="@drawable/ic_info"
+                        android:drawablePadding="6dp"
+                        android:drawableTint="@color/um_on_surface_muted"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/recount_musical_age_info"
+                        android:textColor="@color/um_on_surface_muted"
+                        android:textSize="13sp" />
+
+                </LinearLayout>
+
                 <TextView
                     android:id="@+id/topSongsTitle"
                     android:layout_width="match_parent"
@@ -148,12 +197,14 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/topSongsRecycler"
+                <!-- LinearLayout y no RecyclerView: dentro del ScrollView medía mal y cortaba el
+                     top (ver RecountTopRows). -->
+                <LinearLayout
+                    android:id="@+id/topSongsList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:nestedScrollingEnabled="false"
+                    android:orientation="vertical"
                     android:paddingHorizontal="20dp" />
 
                 <TextView
@@ -167,12 +218,33 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/topArtistsRecycler"
+                <LinearLayout
+                    android:id="@+id/topArtistsList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:nestedScrollingEnabled="false"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="20dp" />
+
+                <!-- Países: mismas filas que los artistas, con la bandera en lugar de la carátula
+                     (ver RecountTopRows). Se oculta entera si ningún artista escuchado tiene país. -->
+                <TextView
+                    android:id="@+id/topCountriesTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/recount_top_countries_title"
+                    android:textColor="@color/um_gold"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/topCountriesList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
                     android:paddingHorizontal="20dp" />
 
                 <TextView
@@ -186,12 +258,12 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/topGenresRecycler"
+                <LinearLayout
+                    android:id="@+id/topGenresList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:nestedScrollingEnabled="false"
+                    android:orientation="vertical"
                     android:paddingHorizontal="20dp" />
 
                 <com.untar.ultimusic.ui.recount.PieChartView

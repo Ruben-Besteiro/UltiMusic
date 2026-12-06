@@ -33,16 +33,30 @@ class PeopleFragment : Fragment(R.layout.fragment_library_list) {
         val adapter = PeopleAdapter(
             onPersonClick = { person -> DetailDialogFragment.showArtist(this, person.id) }
         )
+        // Con "Ver países" marcado en el ojo (ver LibraryViewModel.showCountries) la pestaña lista
+        // solo países y se cambia de adaptador; los artistas se ocultan.
+        val countriesAdapter = CountriesAdapter(
+            onCountryClick = { country -> DetailDialogFragment.showCountry(this, country.code) }
+        )
+        val showingCountries = { libraryViewModel.showCountries.value }
         recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = adapter
+        recycler.adapter = if (showingCountries()) countriesAdapter else adapter
         val source = libraryViewModel.artists
         val scrollbar = recycler.attachScrollbarDrag { position ->
-            sectionLetter(source.value.getOrNull(position)?.name)
+            if (showingCountries()) sectionLetter(countriesAdapter.countryAt(position)?.let {
+                com.untar.ultimusic.util.CountryFlags.displayName(requireContext(), it.code)
+            })
+            else sectionLetter(source.value.getOrNull(position)?.name)
         }
 
         scrollbar.highlightNowPlaying(viewLifecycleOwner, playerViewModel) { pos, song, kind, name ->
-            val id = adapter.personAt(pos)?.id
-            id != null && song.artists.any { it.id == id }
+            if (showingCountries()) {
+                val code = countriesAdapter.countryAt(pos)?.code
+                code != null && song.artists.any { it.country?.uppercase() == code }
+            } else {
+                val id = adapter.personAt(pos)?.id
+                id != null && song.artists.any { it.id == id }
+            }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -52,10 +66,25 @@ class PeopleFragment : Fragment(R.layout.fragment_library_list) {
                     // carátula de una persona sin imagen propia sale de sus canciones (ver
                     // GroupCoverFetcher en CoverArt.kt), así que editar solo esa carátula tampoco
                     // cambiaría nada en el PersonSummary sin esto.
-                    combine(source, CoverArt.revision) { list, _ -> list }.collect { list ->
-                        adapter.submit(list)
-                        emptyView.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                    }
+                    combine(
+                        libraryViewModel.showCountries, source, libraryViewModel.countries, CoverArt.revision
+                    ) { countries, people, countryList, _ -> Triple(countries, people, countryList) }
+                        .collect { (countries, people, countryList) ->
+                            val target = if (countries) countriesAdapter else adapter
+                            if (recycler.adapter !== target) {
+                                recycler.adapter = target
+                                recycler.scrollToPosition(0)
+                            }
+                            if (countries) {
+                                countriesAdapter.submit(countryList)
+                                emptyView.setText(R.string.no_countries)
+                            } else {
+                                adapter.submit(people)
+                                emptyView.setText(R.string.no_artists)
+                            }
+                            val empty = if (countries) countryList.isEmpty() else people.isEmpty()
+                            emptyView.visibility = if (empty) View.VISIBLE else View.GONE
+                        }
                 }
                 // La barra de scroll sigue el amarillo dinámico de lo que suena, igual que en el
                 // resto de pestañas.

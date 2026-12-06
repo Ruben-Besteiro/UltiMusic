@@ -10,6 +10,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -18,13 +19,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.LibraryRepository
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.player.IPodDialogFragment
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.util.RepeatMode
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -80,7 +86,12 @@ class MiniPlayerController(
         val title = miniPlayer.findViewById<TextView>(R.id.miniTitle)
         val playPause = miniPlayer.findViewById<ImageButton>(R.id.btnPlayPause)
         val expand = miniPlayer.findViewById<ImageView>(R.id.btnExpand)
+        val repeat = miniPlayer.findViewById<ImageButton>(R.id.btnRepeat)
         val loader = CoverLoader.get(context)
+
+        // Repetir, como en Spotify: un toque repite la cola entera, dos la canción actual, tres lo
+        // quita (ver RepeatModeStore).
+        repeat.setOnClickListener { playerViewModel.cycleRepeatMode(context) }
 
         // Sin nada en reproducción (arranque en limpio, "Toca donde quieras...") el botón lleva el
         // icono de aleatorio (ver el collect de currentSong+isPlaying más abajo) y, en vez de
@@ -128,13 +139,24 @@ class MiniPlayerController(
                     // Se combina con coverRevision (ver su comentario en PlaybackService) para que
                     // editar la carátula de la canción que suena la recargue aquí también, aunque el
                     // nombre de archivo se reutilice y currentSong no cambie "de verdad".
-                    combine(playerViewModel.currentSong, playerViewModel.coverRevision) { song, _ -> song }
-                        .collect { song ->
-                        title.text = song?.title ?: context.getString(R.string.nothing_playing)
+                    // hasMusic: sin ninguna canción en la biblioteca, el botón de aleatorio no tiene
+                    // nada que tocar, así que el texto no apunta hacia él ("...o dale aquí →").
+                    // Hasta que carga la biblioteca se da por hecho que sí hay música (el caso normal).
+                    val hasMusic = LibraryRepository.get(context).songs
+                        .map { it.isNotEmpty() }
+                        .onStart { emit(true) }
+                        .distinctUntilChanged()
+                    combine(playerViewModel.currentSong, playerViewModel.coverRevision, hasMusic) { song, _, music ->
+                        song to music
+                    }.collect { (song, music) ->
+                        title.text = song?.title ?: context.getString(
+                            if (music) R.string.nothing_playing else R.string.nothing_playing_no_music
+                        )
                         // Sin nada en reproducción no hay nada que arrastrar: se deshabilita la barra.
                         progress.isEnabled = song != null
                         // Sin nada en reproducción no hay reproductor que expandir: ocultamos la carátula.
                         expand.isVisible = song != null
+                        repeat.isVisible = song != null
                         if (song != null) {
                             expand.load(CoverArt.cover(context, song), loader) {
                                 error(R.drawable.cover_placeholder)
@@ -175,6 +197,28 @@ class MiniPlayerController(
                         AccentTint.icons(miniPlayer, accent, R.id.btnPlayPause)
                         // Fondo débil, como la barra superior (ver MainActivity).
                         miniPlayer.setBackgroundColor(DynamicColor.faint(accent))
+                    }
+                }
+                // Repetir: blanco/negro según el tema cuando está quitado, y el acento cuando está
+                // puesto (repetir todo o repetir una, que además lleva el "1").
+                launch {
+                    combine(playerViewModel.repeatMode, playerViewModel.accentColor) { mode, accent ->
+                        mode to accent
+                    }.collect { (mode, accent) ->
+                        repeat.setImageResource(
+                            if (mode == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat
+                        )
+                        repeat.imageTintList = ColorStateList.valueOf(
+                            if (mode == RepeatMode.OFF) ContextCompat.getColor(context, R.color.um_on_background)
+                            else accent
+                        )
+                        repeat.contentDescription = context.getString(
+                            when (mode) {
+                                RepeatMode.OFF -> R.string.repeat_mode
+                                RepeatMode.ALL -> R.string.repeat_mode_all
+                                RepeatMode.ONE -> R.string.repeat_mode_one
+                            }
+                        )
                     }
                 }
             }

@@ -31,6 +31,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.AccentThemePreferences
 import com.untar.ultimusic.data.DynamicColorPreferences
 import com.untar.ultimusic.data.LibraryRepository
 import com.untar.ultimusic.data.LyricsAutoFetcher
@@ -45,6 +46,8 @@ import com.untar.ultimusic.ui.boostGainDb
 import com.untar.ultimusic.ui.BOOST_LIMIT_PERCENT
 import com.untar.ultimusic.ui.BOOST_MAX_PERCENT
 import com.untar.ultimusic.ui.BOOST_MIN_PERCENT
+import com.untar.ultimusic.util.RepeatMode
+import com.untar.ultimusic.util.RepeatModeStore
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.Headphones
@@ -331,7 +334,15 @@ class PlaybackService : MediaSessionService() {
                     override fun onPlaybackStateChanged(state: Int) {
                         // Al terminar una canción, avanzamos solos a la siguiente. (Cualificado: sin
                         // el this@, next() se resolvería al next() deprecado del propio ExoPlayer.)
-                        if (state == Player.STATE_ENDED) this@PlaybackService.next()
+                        // Con "repetir una" (ver RepeatModeStore) se vuelve a cargar la misma: pasa
+                        // por loadCurrent para que cada vuelta cuente como una escucha más.
+                        if (state == Player.STATE_ENDED) {
+                            if (RepeatModeStore.mode.value == RepeatMode.ONE && _currentSong.value != null) {
+                                loadCurrent(shouldPlay = true)
+                            } else {
+                                this@PlaybackService.next()
+                            }
+                        }
                     }
 
                     /**
@@ -497,6 +508,20 @@ class PlaybackService : MediaSessionService() {
         serviceScope.launch {
             DynamicColorPreferences.enabled.drop(1).collect { _currentSong.value?.let(::updateAccent) }
         }
+        // Igual con el tema de color: cambia el acento de lo que suena si no tiene carátula (o el
+        // color dinámico está apagado) y, si no suena nada, el de toda la app.
+        serviceScope.launch {
+            AccentThemePreferences.color.drop(1).collect {
+                val song = _currentSong.value
+                if (song != null) {
+                    updateAccent(song)
+                } else {
+                    accentJob?.cancel()
+                    _accentColor.value = DynamicColor.DEFAULT
+                    _accentUpdate.value = AccentUpdate(null, _accentUpdate.value.seq + 1)
+                }
+            }
+        }
         // Lo que hay en la cola cambia qué puede elegir la cola que crece (no elige nada que ya
         // esté en ella, ver pickGrowingNext), así que [canGrow] se recalcula con cada cambio.
         serviceScope.launch { _queue.collect { refreshCanGrow() } }
@@ -533,8 +558,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         savePlaybackState()
-        // Antes de soltar el reproductor y de cancelar serviceScope: cierra la escucha en curso, que
-        // si ya pasaba del 50% se anota aquí mismo. [PlayTracker] escribe desde un scope propio justo
+        // Antes de soltar el reproductor y de cancelar serviceScope: cierra la escucha en curso (si ya
+        // estaba anotada, le pone al día el tiempo escuchado). [PlayTracker] escribe desde un scope propio justo
         // para que la cancelación de más abajo no se la lleve por delante a mitad.
         playTracker.flush()
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -578,7 +603,8 @@ class PlaybackService : MediaSessionService() {
     private inner class QueueAwarePlayer(player: Player) : ForwardingPlayer(player) {
 
         override fun hasNextMediaItem(): Boolean =
-            _currentIndex.value < _queue.value.lastIndex || _isLooseQueue.value || _canGrow.value
+            _currentIndex.value < _queue.value.lastIndex || _isLooseQueue.value || _canGrow.value ||
+                (RepeatModeStore.mode.value != RepeatMode.OFF && _queue.value.isNotEmpty())
 
         override fun hasPreviousMediaItem(): Boolean = _currentIndex.value > 0
 
@@ -695,7 +721,7 @@ class PlaybackService : MediaSessionService() {
                     null
                 }
             )
-            collectionBase = restoredBase.takeIf { it.isNotEmpty() && kind?.grows == false }
+            collectionBase = restoredBase.takeIf { it.isNotEmpty() && kind?.grows != true && !wasRandomContinuation }
             loadCurrent(shouldPlay = false, seekToMs = positionMs)
         }
     }
@@ -837,15 +863,17 @@ class PlaybackService : MediaSessionService() {
         collection: List<Song>,
         startIndex: Int,
         playlistName: String? = null,
-        collectionKind: CollectionKind? = null
+        collectionKind: CollectionKind? = null,
+        shouldPlay: Boolean = true
     ) {
         if (collection.isEmpty() || startIndex !in collection.indices) return
         if (collectionKind != null && collectionKind.grows) {
-            startGrowing(collection, startIndex, playlistName, collectionKind)
+            startGrowing(collection, startIndex, playlistName, collectionKind, shouldPlay)
             return
         }
         setGrowing(null)
-        collectionBase = collection.takeIf { collectionKind != null }
+        // También sin tipo: es lo que vuelve a sonar con "repetir todo" (ver [repeatContext]).
+        collectionBase = collection
         when {
             collectionKind == CollectionKind.LISTA && playlistName != null -> {
                 val (queue, index) = buildListaQueue(collection, playlistName, collection[startIndex])
@@ -865,7 +893,7 @@ class PlaybackService : MediaSessionService() {
         _isLooseQueue.value = false
         _currentPlaylistName.value = playlistName
         _currentCollectionKind.value = collectionKind
-        playCurrent()
+        loadCurrent(shouldPlay = shouldPlay)
     }
 
     /**
@@ -890,7 +918,13 @@ class PlaybackService : MediaSessionService() {
      * o una etiqueta, en el orden del ojo de su ficha) con una cola que se va alargando sola de una
      * en una (ver [growAndAdvance]): sin repetir ninguna y parando al acabarse.
      */
-    private fun startGrowing(pool: List<Song>, startIndex: Int, key: String?, kind: CollectionKind) {
+    private fun startGrowing(
+        pool: List<Song>,
+        startIndex: Int,
+        key: String?,
+        kind: CollectionKind,
+        shouldPlay: Boolean = true
+    ) {
         val start = pool[startIndex]
         collectionBase = null
         setGrowing(Growing(kind = kind, pool = pool, used = setOf(start.id), cursor = startIndex))
@@ -899,7 +933,7 @@ class PlaybackService : MediaSessionService() {
         _isLooseQueue.value = false
         _currentPlaylistName.value = key
         _currentCollectionKind.value = kind
-        playCurrent()
+        loadCurrent(shouldPlay = shouldPlay)
     }
 
     /** Fija [growing] y recalcula [canGrow] a la vez, para que nunca se desincronicen. */
@@ -970,7 +1004,7 @@ class PlaybackService : MediaSessionService() {
         if (_currentCollectionKind.value != kind) return
         val current = _currentSong.value ?: return
         when (kind) {
-            CollectionKind.ARTIST, CollectionKind.GENRE, CollectionKind.TAG -> refreshCanGrow()
+            CollectionKind.ARTIST, CollectionKind.GENRE, CollectionKind.TAG, CollectionKind.SONGS -> refreshCanGrow()
             CollectionKind.LISTA -> {
                 val name = _currentPlaylistName.value ?: return
                 reorderActiveListaQueue(name, collectionBase ?: return)
@@ -997,14 +1031,14 @@ class PlaybackService : MediaSessionService() {
      * [current], en el mismo orden en que sonaron -así la última en sonar queda pegada justo delante,
      * en la posición -1, tanto si [current] nunca había sonado como si el usuario está reeligiendo a
      * mano una que ya sonó (ver [jumpTo])-; las que faltan por sonar van detrás, en el orden base de
-     * la lista: el orden normal de [songs] (el propio de la lista, manual/de archivo) si
-     * [PlaylistShuffleStore] tiene el barajado desactivado para [playlistName], recién barajado si lo
-     * tiene activado.
+     * la lista: el orden normal de [songs] (el propio de la lista, manual/de archivo) si el
+     * aleatorio de las Listas ([CollectionShuffleStore], uno para todas) está desactivado, recién
+     * barajado si está activado.
      *
      * No graba nada en el historial -eso lo hace únicamente [loadCurrent], el único punto por el que
      * pasa cualquier cambio de canción actual-, así que es segura de llamar tanto para arrancar una
      * vuelta nueva como para solo reordenar lo que queda por sonar sin interrumpir lo que ya suena
-     * (ver [setListaShuffle]).
+     * (ver [onShuffleChanged]).
      *
      * Devuelve la cola construida junto con el índice de [current] dentro de ella.
      */
@@ -1025,7 +1059,7 @@ class PlaybackService : MediaSessionService() {
      * ficha, ver [PlaylistHistoryStore.clear]). Si esa Lista es la que está sonando ahora mismo, las
      * canciones que acaban de dejar de estar "ya sonadas" vuelven a estar disponibles de inmediato
      * -se reordena lo que queda por sonar sin cortar la canción actual, mismo criterio que
-     * [setListaShuffle]-, en vez de esperar a que se toque una canción nueva para que se note.
+     * [onShuffleChanged]-, en vez de esperar a que se toque una canción nueva para que se note.
      */
     fun resetListaHistory(playlistName: String, songs: List<Song>) {
         PlaylistHistoryStore.clear(playlistName)
@@ -1034,7 +1068,7 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * Si [playlistName] es la Lista que está sonando ahora mismo, reconstruye la cola con
-     * [buildListaQueue] sin interrumpir la canción actual -la usan [setListaShuffle] y
+     * [buildListaQueue] sin interrumpir la canción actual -la usan [onShuffleChanged] y
      * [resetListaHistory], que tocan justo lo que [buildListaQueue] lee (el modo de barajado y el
      * historial) y necesitan que se note al instante si esa Lista ya está sonando-. Si no es la que
      * suena, no hace nada: el cambio se aplicará solo por su cuenta la próxima vez que se toque una
@@ -1050,15 +1084,46 @@ class PlaybackService : MediaSessionService() {
     }
 
     fun next() {
+        val shouldPlay = player.playWhenReady
         if (_currentIndex.value < _queue.value.lastIndex) {
             _currentIndex.value += 1
-            loadCurrent(shouldPlay = player.playWhenReady)
+            loadCurrent(shouldPlay = shouldPlay)
         } else if (_isLooseQueue.value) {
-            continueWithRandomSong(shouldPlay = player.playWhenReady)
-        } else {
-            // Artista/género/etiqueta: se elige la siguiente ahora (si no queda ninguna, se para).
-            growAndAdvance(shouldPlay = player.playWhenReady)
+            continueWithRandomSong(shouldPlay = shouldPlay)
+        } else if (!growAndAdvance(shouldPlay = shouldPlay)) {
+            // Artista/género/etiqueta/Canciones elige la siguiente ahora; si ya no queda ninguna (o
+            // la cola es fija, como la de un álbum), se acaba: se para, o vuelve a empezar.
+            repeatContext(shouldPlay = shouldPlay)
         }
+    }
+
+    /**
+     * "Repetir todo" (ver [RepeatModeStore]) al acabarse la cola: se borra y vuelve a empezar desde
+     * la PRIMERA canción de lo que sonaba (no desde la que se tocó), igual que Spotify. Con el
+     * aleatorio de ese tipo puesto, empieza por una al azar y se vuelve a barajar. En una lista se
+     * vacía también su historial "sin repeticiones", para que la vuelta empiece de cero. Lo añadido
+     * a mano con "Añadir a cola" se pierde con la cola. Sin "repetir todo" no hace nada (se para).
+     */
+    private fun repeatContext(shouldPlay: Boolean) {
+        if (RepeatModeStore.mode.value != RepeatMode.ALL) return
+        val kind = _currentCollectionKind.value
+        val name = _currentPlaylistName.value
+        val shuffle = kind != null && CollectionShuffleStore.isOn(kind)
+        val g = growing
+        val base = (g?.pool ?: collectionBase ?: _queue.value).map(::freshCopy)
+        if (base.isEmpty()) return
+        val start = if (shuffle) base.indices.random() else 0
+        if (g != null) {
+            startGrowing(base, start, name, g.kind, shouldPlay)
+            return
+        }
+        if (kind == CollectionKind.LISTA && name != null) PlaylistHistoryStore.clear(name)
+        playCollection(base, start, name, kind, shouldPlay)
+    }
+
+    /** Darle a siguiente/anterior a mano con "repetir una" pasa a "repetir todo", como en Spotify. */
+    private fun leaveRepeatOne() {
+        if (RepeatModeStore.mode.value == RepeatMode.ONE) RepeatModeStore.set(RepeatMode.ALL)
     }
 
     /**
@@ -1122,6 +1187,7 @@ class PlaybackService : MediaSessionService() {
      * el usuario quiera repetir esta, no la anterior. Por debajo del umbral se comporta como siempre.
      */
     fun skipToPrevious() = withQueue {
+        leaveRepeatOne()
         if (player.currentPosition > SKIP_PREVIOUS_RESTART_THRESHOLD_MS) {
             player.seekTo(0)
         } else {
@@ -1130,16 +1196,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     fun skipToNext() = withQueue {
-        val idx = _currentIndex.value
-        if (idx >= _queue.value.lastIndex) {
-            if (_isLooseQueue.value) {
-                continueWithRandomSong(shouldPlay = player.playWhenReady)
-            } else {
-                growAndAdvance(shouldPlay = player.playWhenReady)
-            }
-            return@withQueue
-        }
-        jumpTo(idx + 1, forcePlay = false)
+        leaveRepeatOne()
+        // Mismo camino que el avance automático al acabarse una canción (incluido "repetir todo").
+        next()
     }
 
     fun jumpTo(d: Int, forcePlay: Boolean = true) {
@@ -1236,8 +1295,8 @@ class PlaybackService : MediaSessionService() {
             }
         }
         // Y por el mismo motivo (este es el único punto por el que pasa cualquier cambio de canción
-        // actual), aquí se cierra la sesión de escucha de la canción anterior -que es cuando se
-        // decide si llegó al 50% y se anota para UltiMusic Recount- y se abre la de esta. A
+        // actual), aquí se cierra la sesión de escucha de la canción anterior -que se anota para
+        // UltiMusic Recount en cuanto pasa del 70%, ver PlayTracker- y se abre la de esta. A
         // diferencia del historial de listas, el contador NO mira de qué colección venga la cola:
         // todo lo que suene cuenta, salga de una lista, de un género o de la cola suelta.
         playTracker.start(song)

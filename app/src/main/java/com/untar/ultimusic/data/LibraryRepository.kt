@@ -25,6 +25,7 @@ import com.untar.ultimusic.data.remote.YouTubeStatsApi
 import com.untar.ultimusic.data.remote.YouTubeStatsRefresh
 import com.untar.ultimusic.data.scan.MusicScanner
 import com.untar.ultimusic.model.AlbumSummary
+import com.untar.ultimusic.model.CountrySummary
 import com.untar.ultimusic.model.GenreSummary
 import com.untar.ultimusic.model.GreylistFolder
 import com.untar.ultimusic.model.LibraryRoot
@@ -36,6 +37,7 @@ import com.untar.ultimusic.util.AppStorage
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.CoverRef
+import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.util.LanguageDetector
 import com.untar.ultimusic.util.LyricsCache
 import com.untar.ultimusic.util.SafStorage
@@ -382,14 +384,107 @@ class LibraryRepository private constructor(
     fun songsOfGenre(genre: String): Flow<List<Song>> =
         songs.map { list -> list.filter { genre in it.genres } }.flowOn(Dispatchers.Default)
 
+    // --- Países (pestaña de Artistas con "Ver países", ver CountrySummary) ---
+    //
+    // Como los géneros, no hay tabla de países: se derivan en Kotlin del país de cada artista
+    // (ArtistEntity.country, que rellena ArtistCountryFetcher) a partir de [songs] y [albums], así
+    // que una canción oculta o un país recién encontrado se reflejan solos.
+
+    /** Todos los países con al menos un artista con canciones, ordenados por nombre. */
+    val countries: Flow<List<CountrySummary>> = combine(songs, albums) { songList, albumList ->
+        buildCountries(songList, albumList)
+    }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
+        .shareIn(observerScope, sharing, replay = 1)
+
+    /** El resumen de un país, para la cabecera de su ficha; null si ya no le queda ningún artista. */
+    fun country(code: String): Flow<CountrySummary?> =
+        countries.map { list -> list.firstOrNull { it.code == code } }
+
+    /** Canciones con al menos un artista de [code]. */
+    fun countrySongs(code: String): Flow<List<Song>> =
+        songs.map { list -> list.filter { song -> song.artists.any { it.countryCode() == code } } }
+            .flowOn(Dispatchers.Default)
+
+    /** Artistas de [code], para el carrusel de la ficha del país: de más a menos canciones. Sale de
+     *  la lista SIN agrupar en "Otros" (ver [artistGrouping]): el carrusel enseña a todos los que
+     *  cuenta la cabecera, aunque la ficha de uno pequeño acabe abriendo la de "Otros". */
+    fun countryArtists(code: String): Flow<List<PersonSummary>> =
+        rawArtists.map { list ->
+            list.filter { it.country?.uppercase() == code }
+                .sortedWith(compareByDescending<PersonSummary> { it.songCount }.thenBy { it.name.lowercase() })
+        }.flowOn(Dispatchers.Default)
+
+    /** Álbumes de algún artista de [code] (mismo criterio que [artistAlbums]: el string de artistas
+     *  del propio álbum), para el carrusel de la ficha del país. */
+    fun countryAlbums(code: String): Flow<List<AlbumSummary>> =
+        combine(songs, albums) { songList, albumList ->
+            val byName = countryByArtistName(songList)
+            albumList.filter { code in albumCountries(it, byName) }.sortedForCarousel()
+        }.flowOn(Dispatchers.Default)
+
+    private fun buildCountries(songList: List<Song>, albumList: List<AlbumSummary>): List<CountrySummary> {
+        class Acc {
+            var songs = 0
+            var duration = 0L
+            var albums = 0
+            val artists = HashSet<Long>()
+        }
+        val byCode = HashMap<String, Acc>()
+        for (song in songList) {
+            for (artist in song.artists) {
+                val code = artist.countryCode() ?: continue
+                byCode.getOrPut(code) { Acc() }.artists += artist.id
+            }
+            // Una vez por país: una colaboración de dos japoneses es UNA canción japonesa.
+            for (code in song.artists.mapNotNullTo(HashSet()) { it.countryCode() }) {
+                val acc = byCode.getValue(code)
+                acc.songs++
+                acc.duration += song.duration
+            }
+        }
+        val byName = countryByArtistName(songList)
+        for (album in albumList) {
+            for (code in albumCountries(album, byName)) byCode[code]?.let { it.albums++ }
+        }
+        return byCode.map { (code, acc) ->
+            CountrySummary(
+                code = code,
+                name = CountryFlags.displayName(appContext, code),
+                songCount = acc.songs,
+                albumCount = acc.albums,
+                artistCount = acc.artists.size,
+                totalDuration = acc.duration
+            )
+        }.sortedBy { it.name.lowercase() }
+    }
+
+    private fun com.untar.ultimusic.model.Artist.countryCode(): String? =
+        country?.takeIf { it.isNotBlank() }?.uppercase()
+
+    /** Nombre de artista en minúsculas -> su país, sacado de los artistas de [songList]. */
+    private fun countryByArtistName(songList: List<Song>): Map<String, String> {
+        val map = HashMap<String, String>()
+        for (song in songList) for (artist in song.artists) {
+            val code = artist.countryCode() ?: continue
+            map.putIfAbsent(artist.name.trim().lowercase(), code)
+        }
+        return map
+    }
+
+    /** Países de los artistas del string de artistas de [album] (ver [AlbumSummary.hasArtist]). */
+    private fun albumCountries(album: AlbumSummary, byName: Map<String, String>): Set<String> =
+        album.artistName.orEmpty().split(',')
+            .mapNotNullTo(HashSet()) { byName[it.trim().lowercase()] }
+
     // --- Pestaña de Etiquetas ---
     //
-    // Las 5 etiquetas predefinidas (ver Migrations.kt.seedDefaultTags) están sembradas en la tabla
+    // Las 4 etiquetas predefinidas (ver Migrations.kt.seedDefaultTags) están sembradas en la tabla
     // `tags` desde la instalación/migración, así que [tagEntities] siempre las trae; lo único que se
-    // calcula aquí es CUÁNTAS canciones tiene cada una y CUÁLES. Vídeo sincronizado y Remix / Cover
-    // usan membresía real ([tagCrossRefs], escrita desde
-    // SongTagsDialogFragment/TagPickerDialogFragment, o sincronizada sola por syncSyncedVideoTag/
-    // syncRemixCoverTag); las otras 3 se derivan al vuelo de [songs] en [resolveSongsOfTag]. "En
+    // calcula aquí es CUÁNTAS canciones tiene cada una y CUÁLES. Remix / Cover usa membresía real
+    // ([tagCrossRefs], escrita desde SongTagsDialogFragment/TagPickerDialogFragment, o sincronizada
+    // sola por syncRemixCoverTag); las otras 3 se derivan al vuelo de [songs] en [resolveSongsOfTag]. "En
     // ninguna lista" necesita saber qué
     // canciones están en alguna Lista, dato que vive en PlaylistRepository (archivos .txt, ajeno a
     // este repositorio): en vez de leerlo directamente -lo que acoplaría LibraryRepository a
@@ -453,7 +548,7 @@ class LibraryRepository private constructor(
         return crossRefs.filter { it.tagId in customTagIds }.mapTo(mutableSetOf()) { it.songId }
     }
 
-    /** Resúmenes de las 5 etiquetas predefinidas (más las personalizadas que haya en el futuro), para
+    /** Resúmenes de las 4 etiquetas predefinidas (más las personalizadas que haya en el futuro), para
      *  la pestaña de Etiquetas. [filenamesInAnyPlaylist] es el "bind" externo descrito arriba. */
     fun tagSummaries(filenamesInAnyPlaylist: Flow<Set<String>>): Flow<List<TagSummary>> =
         combine(tagEntities, tagCrossRefs, songs, filenamesInAnyPlaylist) { tags, crossRefs, allSongs, inPlaylist ->
@@ -504,7 +599,7 @@ class LibraryRepository private constructor(
     /** Añade/quita la membresía real de una canción en una etiqueta (ver
      *  [SongTagsDialogFragment][com.untar.ultimusic.ui.library.SongTagsDialogFragment]/
      *  [TagPickerDialogFragment][com.untar.ultimusic.ui.library.TagPickerDialogFragment]). Solo tiene
-     *  sentido para etiquetas SIN calcular (Favoritos o una personalizada): las 3 calculadas no
+     *  sentido para etiquetas SIN calcular (Remix / Cover o una personalizada): las 3 calculadas no
      *  tienen fila que insertar/borrar, y la UI ya no deja llegar hasta aquí para ellas (sin X que
      *  quitar, sin sitio en el buscador de añadir). No hace falta refrescar nada a mano:
      *  [dao.observeSongTagCrossRefs] reemite sola al escribir. */
@@ -1369,7 +1464,7 @@ class LibraryRepository private constructor(
      * idioma ha cambiado de verdad, quita la canción de la etiqueta ANTERIOR ([previousLanguage]) y la
      * mete en la NUEVA, creándola primero si no existe ya una etiqueta con ese nombre exacto.
      *
-     * A diferencia de [syncSyncedVideoTag] (un booleano: la etiqueta está o no está) aquí hay que
+     * A diferencia de [syncRemixCoverTag] (un booleano: la etiqueta está o no está) aquí hay que
      * saber de dónde viene la canción, no solo a dónde va -si el idioma pasa de "Inglés" a "Español" no
      * basta con añadir "Español", hay que soltar "Inglés" también-, así que hace falta [previousLanguage]
      * (ver el javadoc de [saveSongEdits]). Si no ha cambiado (incluido "seguir sin letra"), no toca nada.

@@ -70,6 +70,18 @@
             app:rippleColor="@color/um_ripple_white" />
     </RadioGroup>
 
+    <!-- Solo en la pestaña de Artistas: lista países en vez de artistas (ver
+         LibraryViewModel.showCountries). Oculta en el resto. -->
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/sortShowCountries"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:text="@string/sort_show_countries"
+        android:textColor="@color/um_on_background"
+        android:visibility="gone"
+        app:rippleColor="@color/um_ripple_white" />
+
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/sortInvertOrder"
         android:layout_width="match_parent"

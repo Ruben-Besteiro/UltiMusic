@@ -232,21 +232,19 @@ private fun backfillDateAdded(db: SupportSQLiteDatabase) {
 }
 
 /**
- * Siembra las etiquetas predefinidas, en el mismo orden del enunciado del feature (Favoritos,
- * Descargadas recientemente, En ninguna lista, Sin etiquetas personalizadas, Vídeo sincronizado,
- * Remix / Cover). Se llama tanto desde [migration17To18] (quien actualiza desde v17) como desde el
+ * Siembra las etiquetas predefinidas, en este orden: Descargadas recientemente, En ninguna lista,
+ * Sin etiquetas personalizadas y Remix / Cover. Se llama tanto desde [migration17To18] (quien actualiza desde v17) como desde el
  * `Callback` de [UltiMusicDatabase] (instalación nueva, que crea la tabla `tags` ya en v18 y nunca
  * pasa por ninguna migración) — mismo patrón que [seedDefaultLibraryRoots]. `INSERT OR IGNORE` sobre
  * `systemKey` la hace segura de repetir sin duplicar nada.
  *
- * Hubo dos filas más: "Debug" (ver [SystemTagKey]), sembrada por [migration18To19] y retirada por
- * [migration19To20] en cuanto dejó de hacer falta; y "Favoritos", sembrada aquí hasta que se retiró
- * por decisión de producto (ver [MIGRATION_27_28]). Ninguna de las dos aparece ya en esta lista,
- * aunque instalaciones viejas pasaran por sembrarlas. "Vídeo sincronizado" (ver [migration20To21]) y
- * "Remix / Cover" (ver [migration25To26]) no son de las calculadas -SÍ hace falta sembrarlas aquí para
- * una instalación nueva, usan membresía real- pero no hace falta backfill ninguno para ninguna de las
- * dos, porque una instalación nueva todavía no tiene ninguna canción con desplazamiento de vídeo ni
- * título original guardados.
+ * Hubo tres filas más: "Debug" (ver [SystemTagKey]), sembrada por [migration18To19] y retirada por
+ * [MIGRATION_19_20] en cuanto dejó de hacer falta; "Favoritos", sembrada aquí hasta que se retiró
+ * por decisión de producto (ver [MIGRATION_27_28]); y "Vídeo sincronizado" (ver [migration20To21]),
+ * retirada por [MIGRATION_32_33]. Ninguna aparece ya en esta lista, aunque instalaciones viejas
+ * pasaran por sembrarlas. "Remix / Cover" (ver [migration25To26]) no es de las calculadas -SÍ hace
+ * falta sembrarla aquí para una instalación nueva, usa membresía real- pero no necesita backfill,
+ * porque una instalación nueva todavía no tiene ninguna canción con título original guardado.
  *
  * Nombres y colores salen de `strings.xml`/`colors.xml` (`R.string.tag_*_name`/`R.color.um_tag_*`),
  * NO de literales sueltos aquí: son datos que el desarrollador edita en el sitio de siempre. El
@@ -285,7 +283,7 @@ internal fun seedDefaultTags(db: SupportSQLiteDatabase, context: Context, hasAut
  * v18 → v19: sembraba la etiqueta predefinida "Debug" (`SystemTagKey.DEBUG`, ya retirado del enum),
  * pensada para poder probar el flujo completo de añadir/quitar etiquetas de una canción antes de que
  * existieran etiquetas personalizadas de verdad. Se deja tal cual (no se borra ni se reescribe: una
- * migración ya aplicada no cambia) porque [migration19To20] limpia su resultado para quien pasara por
+ * migración ya aplicada no cambia) porque [MIGRATION_19_20] limpia su resultado para quien pasara por
  * aquí; sin cambio de esquema.
  */
 fun migration18To19(context: Context): Migration = object : Migration(18, 19) {
@@ -735,6 +733,39 @@ val MIGRATION_32_33 = object : Migration(32, 33) {
 val MIGRATION_33_34 = object : Migration(33, 34) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE songs ADD COLUMN missingSince INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/**
+ * v34 → v35: sin cambio de esquema. `play_events.year` pasa a ser el año DE RECOUNT: el Recount sale
+ * el 1 de diciembre y abarca de diciembre del año anterior a noviembre, así que las escuchas de
+ * diciembre cuentan para el año siguiente (ver `RecountRepository.yearOf`). Aquí se reasignan las
+ * que ya estaban guardadas con el año natural.
+ *
+ * El mes sale de `startedAt` con `'localtime'`, que es justo lo que [PlayEventEntity] evita en las
+ * consultas; aquí se acepta porque es una sola vez y coincide con la zona en la que se grabaron
+ * salvo que el usuario se haya mudado entre medias.
+ */
+val MIGRATION_34_35 = object : Migration(34, 35) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            UPDATE play_events SET year = year + 1
+            WHERE strftime('%m', startedAt / 1000, 'unixepoch', 'localtime') = '12'
+            """
+        )
+    }
+}
+
+/**
+ * v35 → v36: país del artista (ver [com.untar.ultimusic.data.db.entities.ArtistEntity.country]). Las
+ * dos columnas nuevas quedan a null en todos los artistas existentes, que es justo lo que hace que
+ * [com.untar.ultimusic.data.ArtistCountryFetcher] los busque en segundo plano.
+ */
+val MIGRATION_35_36 = object : Migration(35, 36) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE artists ADD COLUMN country TEXT")
+        db.execSQL("ALTER TABLE artists ADD COLUMN countryLookupName TEXT")
     }
 }
 

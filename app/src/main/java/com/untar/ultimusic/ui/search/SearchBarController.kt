@@ -348,7 +348,7 @@ class SearchBarController(
         // La casilla solo está disponible con la lista vacía (recién abierto o sin resultados).
         lyricsRow.isVisible = noResults && !sqlMode
         if (!noResults) return
-        emptyView.setTextColor(activity.getColor(R.color.um_on_surface_muted))
+        emptyView.setTextColor(activity.getColor(R.color.um_on_background))
 
         val query = viewModel.query.value.trim()
         emptyView.text =
@@ -390,7 +390,7 @@ class SearchBarController(
 
     /** Pinta el resultado del último comando (o la ayuda si todavía no hay ninguno). */
     private fun renderSql() {
-        val muted = activity.getColor(R.color.um_on_surface_muted)
+        val muted = activity.getColor(R.color.um_on_background)
         when (val outcome = viewModel.sqlOutcome.value) {
             is SqlOutcome.Rows -> {
                 adapter.submit(outcome.rows)

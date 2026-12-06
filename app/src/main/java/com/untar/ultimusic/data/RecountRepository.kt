@@ -8,6 +8,8 @@ import com.untar.ultimusic.data.db.relations.SongPlayTotalsRow
 import com.untar.ultimusic.model.GenreSlice
 import com.untar.ultimusic.model.HistogramBar
 import com.untar.ultimusic.model.HistogramData
+import com.untar.ultimusic.model.MusicalAge
+import com.untar.ultimusic.model.MusicalAgeDecade
 import com.untar.ultimusic.model.RecountData
 import com.untar.ultimusic.model.RecountEntry
 import com.untar.ultimusic.model.Song
@@ -25,33 +27,23 @@ import java.util.Calendar
 /**
  * Fachada de UltiMusic Recount. Hace dos cosas, y conviene verlas como dos mitades independientes:
  *
- * 1. **Anotar** ([record]): mete una fila en `play_events` por cada escucha que haya llegado al 50%.
+ * 1. **Anotar** ([record]): mete una fila en `play_events` por cada escucha que haya llegado al 70%.
  *    Es lo ÚNICO que se guarda. Quien decide cuándo llamar es
  *    [com.untar.ultimusic.playback.PlayTracker].
  * 2. **Derivar** ([recount], [histogram]): recalcula todo lo que se pinta cruzando
  *    esas filas con la fonoteca **tal y como está ahora mismo**.
  *
  * La segunda mitad no tiene ninguna caché, y es a propósito: los flujos cuelgan directamente de Room
- * ([LibraryDao.observePlayTotals], [LibraryRepository.songs], [LibraryDao.observeHiddenSongIds]), así
- * que una edición de metadatos reemite sola y el Recount se repinta al instante, sin nada que
- * invalidar a mano. La consecuencia buena es justo la regla del feature: si el usuario le cambia el
- * género a una canción, el top de géneros de 2024 cambia con ella, porque no había ningún "top de
- * 2024" guardado en ningún sitio — se acaba de calcular.
+ * ([LibraryDao.observePlayTotals], [LibraryRepository.songs]), así que una edición de metadatos
+ * reemite sola y el Recount se repinta al instante, sin nada que invalidar a mano. La consecuencia
+ * buena es justo la regla del feature: si el usuario le cambia el género a una canción, el top de
+ * géneros de 2024 cambia con ella, porque no había ningún "top de 2024" guardado en ningún sitio —
+ * se acaba de calcular.
  *
- * Los casos de un id de escucha que ya no está en la fonoteca no son el mismo caso, y de
- * distinguirlos va media clase:
- *
- * - **Oculta por la lista gris** → se descarta ENTERA. Para la app es como si no existiera: ni suma
- *   tiempo, ni sale en ningún top, ni pinta en la tarta. Si el usuario saca su carpeta de la lista
- *   gris, vuelve con todas sus escuchas intactas, porque nunca se borró nada.
- * - **Borrada de verdad** → va al cubo agregado "Canciones borradas", que compite por su puesto en
- *   el top 10 de canciones como una fila más.
- * - **Viva** → cuenta normal, y además reparte sus escuchas entre sus artistas y sus géneros.
- *
- * Del cubo de borradas no se sabe de quién era ni de qué género, así que aparece SOLO en el top de
- * canciones. Por eso las sumas de los tops de artistas y géneros no cuadran con
- * [RecountData.totalMs]: el total es lo que el usuario escuchó de verdad, y los otros dos solo
- * reparten lo atribuible.
+ * Una escucha cuyo id ya no está en la fonoteca visible (borrada de verdad, u oculta por la lista
+ * gris) se descarta ENTERA: ni suma tiempo, ni sale en ningún top, ni pinta en la tarta. Las filas
+ * de `play_events` no se tocan, así que si una canción oculta vuelve a la fonoteca, vuelve con todas
+ * sus escuchas.
  */
 class RecountRepository private constructor(
     private val dao: LibraryDao,
@@ -67,7 +59,7 @@ class RecountRepository private constructor(
      * El año se decide AQUÍ, una sola vez, con el calendario local del dispositivo, y ya no se
      * vuelve a tocar: ver la cabecera de [PlayEventEntity] sobre por qué no se calcula al consultar.
      */
-    suspend fun record(songId: Long, startedAt: Long, playedMs: Long) = withContext(Dispatchers.IO) {
+    suspend fun record(songId: Long, startedAt: Long, playedMs: Long): Long = withContext(Dispatchers.IO) {
         dao.insertPlayEvent(
             PlayEventEntity(
                 songId = songId,
@@ -78,21 +70,25 @@ class RecountRepository private constructor(
         )
     }
 
+    /** Actualiza el tiempo escuchado de la escucha [eventId], ya anotada con [record]. */
+    suspend fun updatePlayed(eventId: Long, playedMs: Long) = withContext(Dispatchers.IO) {
+        dao.updatePlayEventPlayedMs(eventId, playedMs)
+    }
+
     // --- Derivar ---
 
     /**
      * Todo lo que se pinta de [year]. Ver la cabecera de la clase sobre por qué se recalcula entero
      * cada vez en vez de guardarse.
      *
-     * Los tres flujos que se combinan son los tres ingredientes del cruce: lo que sonó, lo que sigue
-     * vivo en la fonoteca, y lo que está oculto por la lista gris (que no es lo mismo que borrado).
+     * Los dos flujos que se combinan son los dos ingredientes del cruce: lo que sonó y lo que sigue
+     * en la fonoteca visible.
      */
     fun recount(year: Int): Flow<RecountData> = combine(
         dao.observePlayTotals(year),
-        libraryRepository.songs,
-        dao.observeHiddenSongIds()
-    ) { totals, songs, hiddenIds ->
-        build(year, totals, songs, hiddenIds.toSet())
+        libraryRepository.songs
+    ) { totals, songs ->
+        build(year, totals, songs)
     }.flowOn(Dispatchers.Default)
 
     /**
@@ -108,28 +104,20 @@ class RecountRepository private constructor(
     private fun build(
         year: Int,
         totals: List<SongPlayTotalsRow>,
-        songs: List<Song>,
-        hiddenIds: Set<Long>
+        songs: List<Song>
     ): RecountData {
         // `songs` ya viene sin ocultas ni borradas (observeSongs filtra hiddenByGreylist), así que
-        // "no está en este mapa" significa una de las dos cosas, y hiddenIds es quien las separa.
+        // "no está en este mapa" es una escucha que no cuenta (ver la cabecera de la clase).
         val byId = songs.associateBy { it.id }
 
         val songEntries = mutableListOf<RecountEntry>()
-        var deletedPlays = 0
-        var deletedMs = 0L
         val artistTotals = LinkedHashMap<String, Accumulator>()
         val genreTotals = LinkedHashMap<String, Accumulator>()
+        val countryTotals = LinkedHashMap<String, Accumulator>()
+        val countryArtists = HashMap<String, MutableSet<String>>()
 
         for (row in totals) {
-            val song = byId[row.songId]
-            if (song == null) {
-                // Oculta por la lista gris: se descarta entera, no es una canción borrada.
-                if (row.songId in hiddenIds) continue
-                deletedPlays += row.plays
-                deletedMs += row.playedMs
-                continue
-            }
+            val song = byId[row.songId] ?: continue
             songEntries += RecountEntry(
                 label = song.title,
                 plays = row.plays,
@@ -147,24 +135,26 @@ class RecountRepository private constructor(
             for (artist in song.artists) {
                 artistTotals.getOrPut(artist.name) { Accumulator() }.add(row.plays, row.playedMs)
             }
+            // Países: la reproducción entera a cada país de la canción, pero UNA vez por país (una
+            // colaboración de dos japoneses es una escucha japonesa, no dos). Los artistas sin país
+            // conocido no suman a ninguno. Los artistas se cuentan distintos por país.
+            for (artist in song.artists) {
+                val country = artist.country ?: continue
+                countryArtists.getOrPut(country) { HashSet() } += artist.name
+            }
+            for (country in song.artists.mapNotNull { it.country }.distinct()) {
+                countryTotals.getOrPut(country) { Accumulator() }.add(row.plays, row.playedMs)
+            }
             for (genre in song.genres) {
                 genreTotals.getOrPut(genre) { Accumulator() }.add(row.plays, row.playedMs)
             }
         }
 
-        // El cubo de borradas entra en el top de canciones como una fila más y compite por su puesto.
-        // Va sin etiqueta: el texto sale de strings.xml al pintarlo (ver RecountTopAdapter), porque
-        // este repositorio no tiene por qué saber en qué idioma se llama.
-        if (deletedPlays > 0) {
-            songEntries += RecountEntry(
-                label = "",
-                plays = deletedPlays,
-                playedMs = deletedMs,
-                isDeletedBucket = true
-            )
-        }
-
         val artistCovers = artistCoversByName(songs)
+        val artistCountries = HashMap<String, String>()
+        for (song in songs) for (artist in song.artists) {
+            artist.country?.let { artistCountries.putIfAbsent(artist.name, it) }
+        }
         // El total del año se calcula antes que los tops porque es el denominador del porcentaje de
         // cada fila (ver RecountEntry.share): los tres tops se reparten sobre el MISMO total, el de
         // canciones, y no cada uno sobre la suma de su propia lista.
@@ -174,9 +164,114 @@ class RecountRepository private constructor(
             totalPlays = totalPlays,
             totalMs = songEntries.sumOf { it.playedMs },
             topSongs = songEntries.topTen(totalPlays),
-            topArtists = artistTotals.toEntries { name -> artistCovers[name] }.topTen(totalPlays),
+            topArtists = artistTotals.toEntries { name -> artistCovers[name] }
+                .map { it.copy(artistCountry = artistCountries[it.label]) }
+                .topTen(totalPlays),
+            topCountries = countryTotals.map { (code, value) ->
+                RecountEntry(
+                    label = code,
+                    plays = value.plays,
+                    playedMs = value.ms,
+                    country = code,
+                    artistCount = countryArtists[code]?.size ?: 0
+                )
+            }.topTen(totalPlays),
             topGenres = genreTotals.toEntries { null }.topTen(totalPlays),
-            genreSlices = slices(genreTotals)
+            genreSlices = slices(genreTotals),
+            musicalAge = musicalAge(year, totals, byId, songs)
+        )
+    }
+
+    /**
+     * La edad musical de [year] (ver [MusicalAge]). Paso a paso:
+     *
+     * 1. Lo esperado: el ratio medio de la fonoteca, reproducciones del año / canciones, ambos
+     *    contando solo canciones con un año válido ([MIN_MUSICAL_YEAR]..[year]). Un año de 1725
+     *    (música clásica con el año de composición) o una etiqueta rota no estiran la edad a 300.
+     * 2. Para cada año Y, una ventana de 5 años centrada en él (Y-2..Y+2; en los bordes se queda
+     *    recortada sola) y su saldo neto: reproducciones − canciones × ratio medio.
+     * 3. Las ventanas en negativo pesan 0, no restan: una época con muchas canciones que no se
+     *    escuchan no cuenta, pero tampoco quita edad. Tampoco cuentan las ventanas con menos de
+     *    [MIN_SONGS_PER_WINDOW] canciones distintas escuchadas: una sola canción vieja escuchada
+     *    en bucle no es una época.
+     * 4. El saldo de cada ventana que cuenta se reparte entre sus años en positivo, en proporción a
+     *    su saldo propio, y la edad es la media ponderada por ese peso de
+     *    (year − año + [FORMATIVE_AGE]): quien solo escucha música de este año tiene 16.
+     *
+     * Usar ventanas y no años sueltos evita que un año aislado que salga en positivo por azar,
+     * rodeado de vecinos que no se escuchan, cuente como una época.
+     */
+    private fun musicalAge(
+        year: Int,
+        totals: List<SongPlayTotalsRow>,
+        byId: Map<Long, Song>,
+        songs: List<Song>
+    ): MusicalAge? {
+        val validYears = MIN_MUSICAL_YEAR..year
+        val library = HashMap<Int, Int>()
+        for (song in songs) {
+            val y = song.year ?: continue
+            if (y in validYears) library[y] = (library[y] ?: 0) + 1
+        }
+        val plays = HashMap<Int, Int>()
+        val playedSongs = HashMap<Int, Int>()
+        var playsWithoutYear = 0
+        for (row in totals) {
+            val song = byId[row.songId] ?: continue
+            val y = song.year
+            if (y == null || y !in validYears) {
+                playsWithoutYear += row.plays
+                continue
+            }
+            plays[y] = (plays[y] ?: 0) + row.plays
+            playedSongs[y] = (playedSongs[y] ?: 0) + 1
+        }
+        val totalPlays = plays.values.sum()
+        val totalSongs = library.values.sum()
+        if (totalPlays < MIN_MUSICAL_AGE_PLAYS || totalSongs == 0) return null
+        val ratio = totalPlays.toDouble() / totalSongs
+
+        // Peso de cada año. La ventana decide CUÁNTO peso hay, pero ese peso no se apunta a su año
+        // central sino a los años de la ventana que están en positivo, en proporción a su saldo:
+        // si no, la ventana 1996-2000 le daría a 1998 (y a los 90 en la tabla) lo que en realidad
+        // es un pico de 2000. Así un año en negativo nunca recibe peso.
+        fun surplus(y: Int) = (plays[y] ?: 0) - ratio * (library[y] ?: 0)
+        val weights = HashMap<Int, Double>()
+        for (center in library.keys.min()..year) {
+            val window = center - 2..center + 2
+            val net = window.sumOf { surplus(it) }
+            val distinct = window.sumOf { playedSongs[it] ?: 0 }
+            if (net <= 0 || distinct < MIN_SONGS_PER_WINDOW) continue
+            val positive = window.filter { surplus(it) > 0 }
+            val positiveTotal = positive.sumOf { surplus(it) }
+            for (y in positive) {
+                weights[y] = (weights[y] ?: 0.0) + net * surplus(y) / positiveTotal
+            }
+        }
+        val totalWeight = weights.values.sum()
+        if (totalWeight <= 0) return null
+        fun ageOf(y: Int) = (year - y + FORMATIVE_AGE).toDouble()
+        val exact = weights.entries.sumOf { (y, w) -> ageOf(y) * w } / totalWeight
+
+        val decades = library.keys.map { it / 10 * 10 }.distinct().sorted().map { decade ->
+            val range = decade until decade + 10
+            val decadeSongs = range.sumOf { library[it] ?: 0 }
+            val decadeWeight = range.sumOf { weights[it] ?: 0.0 }
+            MusicalAgeDecade(
+                decade = decade,
+                songs = decadeSongs,
+                plays = range.sumOf { plays[it] ?: 0 },
+                expected = decadeSongs * ratio,
+                weight = decadeWeight / totalWeight,
+                yearsContributed = range.sumOf { y -> ageOf(y) * (weights[y] ?: 0.0) } / totalWeight
+            )
+        }
+        return MusicalAge(
+            age = Math.round(exact).toInt(),
+            exactAge = exact,
+            averageRatio = ratio,
+            playsWithoutYear = playsWithoutYear,
+            decades = decades
         )
     }
 
@@ -316,8 +411,18 @@ class RecountRepository private constructor(
         entry.copy(share = if (totalPlays > 0) entry.plays.toFloat() / totalPlays else 0f)
     }
 
-    private fun yearOf(epochMs: Long): Int =
-        Calendar.getInstance().apply { timeInMillis = epochMs }.get(Calendar.YEAR)
+    /**
+     * El año de Recount al que pertenece una escucha, que NO es el año natural: el Recount de un año
+     * sale el 1 de diciembre (ver [com.untar.ultimusic.recount.RecountReminder]) y abarca del 1 de
+     * diciembre del año anterior al 30 de noviembre. Así lo que suena en diciembre, cuando el Recount
+     * ya está publicado, no se pierde: pasa al del año siguiente. MIGRATION_34_35 aplica la misma
+     * regla a las filas que ya existían.
+     */
+    private fun yearOf(epochMs: Long): Int {
+        val calendar = Calendar.getInstance().apply { timeInMillis = epochMs }
+        val year = calendar.get(Calendar.YEAR)
+        return if (calendar.get(Calendar.MONTH) == Calendar.DECEMBER) year + 1 else year
+    }
 
     companion object {
         private const val TOP_SIZE = 10
@@ -328,6 +433,20 @@ class RecountRepository private constructor(
 
         /** "Más de 2 años seguidos sin nada" — a partir de 3, el hueco se resume con una raya. */
         private const val MIN_GAP_LENGTH = 3
+
+        // --- Edad musical (ver musicalAge) ---
+
+        /** Años de publicación anteriores no cuentan: suelen ser fechas de composición (1725). */
+        private const val MIN_MUSICAL_YEAR = 1950
+
+        /** Edad que se supone al salir una canción: el principio del rango 16-21 de Spotify. */
+        private const val FORMATIVE_AGE = 16
+
+        /** Canciones distintas escuchadas que necesita una ventana de 5 años para contar. */
+        private const val MIN_SONGS_PER_WINDOW = 3
+
+        /** Reproducciones con año por debajo de las cuales la edad no significaría nada. */
+        private const val MIN_MUSICAL_AGE_PLAYS = 20
 
         @Volatile
         private var instance: RecountRepository? = null

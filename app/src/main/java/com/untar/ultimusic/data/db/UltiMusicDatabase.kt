@@ -120,7 +120,7 @@ import java.io.File
     // seedDefaultTags ya no la siembra. El DELETE se lleva la fila de `tags` y, en cascada, la
     // membresía (`song_tag`) que hubiera de esa etiqueta.
     // v29: añade la tabla `play_events` (PlayEventEntity), el único dato que guarda UltiMusic
-    // Recount: una fila por escucha que haya llegado al 50% de la canción, con su id, cuándo empezó
+    // Recount: una fila por escucha que haya llegado al 70% de la canción, con su id, cuándo empezó
     // y cuánto sonó de verdad. Todo lo que enseña el Recount (top de canciones/artistas/géneros,
     // tiempos, tarta) se DERIVA de esas filas al mirarlo, cruzándolas con la fonoteca del momento,
     // así que una edición de metadatos reescribe también los Recounts de años pasados y una canción
@@ -146,8 +146,14 @@ import java.io.File
     // significar "adelantar la letra respecto del vídeo" (signo invertido); MIGRATION_32_33.
     // v34: `songs.missingSince` (MIGRATION_33_34): las canciones cuyo archivo desaparece se marcan
     // como perdidas en vez de borrarse, para que mover/renombrar archivos no pierda nada.
-    version = 34,
-    exportSchema = false
+    // v35: sin cambio de esquema (MIGRATION_34_35). `play_events.year` pasa a ser el año de Recount:
+    // las escuchas de diciembre cuentan para el año siguiente, porque el Recount sale el 1 de
+    // diciembre y abarca de diciembre del año anterior a noviembre.
+    // v36: `artists.country` y `artists.countryLookupName` (MIGRATION_35_36): país del artista
+    // sacado de MusicBrainz para enseñar su bandera (ver ArtistCountryFetcher). Las filas existentes
+    // quedan a null y se rellenan solas en segundo plano.
+    version = 36,
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class UltiMusicDatabase : RoomDatabase() {
@@ -187,13 +193,15 @@ abstract class UltiMusicDatabase : RoomDatabase() {
                         // de 4 etiquetas más el sembrado de "Remix / Cover"-, así que se construyen
                         // aquí, donde sí hay uno a mano; MIGRATION_19_20, MIGRATION_21_22,
                         // MIGRATION_24_25, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29 y
-                        // MIGRATION_29_30 son `val` porque ninguna lee ningún recurso. El resto de
-                        // saltos de versión anteriores nunca tuvieron migración, así que para esos (y
-                        // para cualquier salto futuro sin migración) sigue habiendo
-                        // fallbackToDestructiveMigration: el esquema se recrea vacío en vez de fallar
-                        // al abrir la base de datos.
+                        // MIGRATION_29_30 son `val` porque ninguna lee ningún recurso. Los saltos
+                        // antiguos que nunca tuvieron migración (desde v1-v11 y 13→14) se recrean
+                        // vacíos con fallbackToDestructiveMigrationFrom. Solo esos: un salto futuro
+                        // sin migración registrada debe petar al abrir la BD (en las pruebas), nunca
+                        // vaciar en silencio la fonoteca de los usuarios.
+                        // MIGRATION_12_13 no se registra: sin 13→14 una BD v12 nunca llegaba a la
+                        // actual (se recreaba vacía igualmente), y Room prohíbe que una versión del
+                        // fallback (el 13) sea inicio o fin de una migración registrada: peta al abrir.
                         .addMigrations(
-                            MIGRATION_12_13,
                             MIGRATION_14_15,
                             MIGRATION_15_16,
                             MIGRATION_16_17,
@@ -213,9 +221,13 @@ abstract class UltiMusicDatabase : RoomDatabase() {
                             MIGRATION_30_31,
                             MIGRATION_31_32,
                             MIGRATION_32_33,
-                            MIGRATION_33_34
+                            MIGRATION_33_34,
+                            MIGRATION_34_35,
+                            MIGRATION_35_36
                         )
-                        .fallbackToDestructiveMigration(dropAllTables = true)
+                        .fallbackToDestructiveMigrationFrom(
+                            true, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
+                        )
                         // Instalación nueva: `onCreate` es el único momento en el que se sabe que es
                         // de verdad nueva. `tags` (creada ya en v18) se siembra directamente con las 5
                         // etiquetas predefinidas vigentes (sin "Debug" ni "Favoritos"), sin pasar por

@@ -157,8 +157,10 @@ internal class ItemCardDecoration(density: Float) : RecyclerView.ItemDecoration(
         // Si esta ventana tiene la imagen de fondo (la actividad principal), las tarjetas llevan
         // dentro su versión borrosa y el color encima semitransparente; si no (diálogos), opacas.
         val background = BlurredBackground.backgroundOf(parent)
-        val blurShader = background?.let {
-            BlurredBackground.get(parent.context).shaderFor(it, parent)
+        // Si el desenfoque aún se está calculando en segundo plano, de momento opacas (ver
+        // BlurredBackground.ready).
+        val blurShader = background?.let { bg ->
+            BlurredBackground.ready()?.shaderFor(bg, parent)
         }
         blurPaint.shader = blurShader
         usesBlur = blurShader != null

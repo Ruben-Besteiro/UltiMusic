@@ -17,6 +17,13 @@ import androidx.room.PrimaryKey
  * vez al día que [com.untar.ultimusic.data.db.entities.SongEntity.youtubeViewCount]. Null mientras no
  * haya ningún canal válido (sin vídeos, o ninguno de sus canales responde todavía). Siempre van juntos
  * los dos o ninguno: no tiene sentido guardar el id de un canal sin sus suscriptores.
+ *
+ * [country] es el país del artista según MusicBrainz, en código ISO 3166-1 alfa-2 ("JP", "ES"...),
+ * y lo rellena [com.untar.ultimusic.data.ArtistCountryFetcher]. Se guarda el código tal cual
+ * aunque la app no tenga su bandera: así, al añadir banderas nuevas, aparecen sin volver a
+ * preguntar nada. [countryLookupName] es el nombre con el que se buscó: si es null (artista nuevo,
+ * o BD de antes de la v36) o ya no coincide con [name] (renombrado), toca buscar otra vez. Que
+ * [countryLookupName] esté puesto y [country] sea null significa "buscado y sin país".
  */
 @Entity(
     tableName = "artists",
@@ -28,5 +35,7 @@ data class ArtistEntity(
     val tagName: String,
     val imageName: String?,
     val youtubeChannelId: String? = null,
-    val youtubeChannelSubscriberCount: Long? = null
+    val youtubeChannelSubscriberCount: Long? = null,
+    val country: String? = null,
+    val countryLookupName: String? = null
 )

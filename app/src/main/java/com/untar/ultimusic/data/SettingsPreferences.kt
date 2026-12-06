@@ -30,6 +30,7 @@ object SettingsPreferences {
             SleepTimerPreferences.load(p)
             ThemePreferences.load(p)
             DynamicColorPreferences.load(p)
+            AccentThemePreferences.load(p)
             KeepScreenOnPreferences.load(p)
             MinDurationPreferences.load(p)
             ArtistSeparatorPreferences.load(p)
@@ -115,6 +116,54 @@ object DynamicColorPreferences {
     fun set(value: Boolean) {
         _enabled.value = value
         SettingsPreferences.edit { putBoolean(KEY, value) }
+    }
+}
+
+/**
+ * Tema de color: el color que sustituye al dorado de serie allí donde se usaría el dorado (sin
+ * carátula, o con el color dinámico apagado). No pisa al color dinámico. Lo lee
+ * [com.untar.ultimusic.util.DynamicColor.DEFAULT].
+ *
+ * [PRESETS] son las 13 opciones fijas del selector de Ajustes, en su orden; cualquier otro valor es
+ * uno elegido con el color picker (ya pasado por `DynamicColor.forTheme`).
+ */
+object AccentThemePreferences {
+    private const val KEY = "accent_theme_color"
+
+    /** El dorado de UltiMusic de toda la vida (tiene que valer lo mismo que `@color/um_gold`). */
+    const val GOLD = 0xFFFBC10E.toInt()
+
+    /** El gris del tema; también lo usa el color dinámico para carátulas sin color. */
+    const val GRAY = 0xFF808080.toInt()
+
+    val PRESETS: List<Int> = listOf(
+        0xFFEF3441.toInt(), // Rojo
+        0xFFF9761F.toInt(), // Naranja
+        GOLD,               // Amarillo (dorado)
+        0xFFA6DF20.toInt(), // Verde lima
+        0xFF31C456.toInt(), // Verde
+        0xFF23C796.toInt(), // Turquesa
+        0xFF23BFE7.toInt(), // Azul claro
+        0xFF3988EF.toInt(), // Azul
+        0xFF5A64ED.toInt(), // Azul marino
+        0xFF9A5AE2.toInt(), // Morado
+        0xFFE33BD2.toInt(), // Rosa fucsia
+        0xFFF04C8E.toInt(), // Rosa
+        GRAY,               // Gris
+    )
+
+    private val _color = MutableStateFlow(GOLD)
+    val color: StateFlow<Int> = _color
+
+    internal fun load(p: SharedPreferences) {
+        _color.value = p.getInt(KEY, GOLD) or 0xFF000000.toInt()
+    }
+
+    fun set(value: Int) {
+        val opaque = value or 0xFF000000.toInt()
+        if (_color.value == opaque) return
+        _color.value = opaque
+        SettingsPreferences.edit { putInt(KEY, opaque) }
     }
 }
 

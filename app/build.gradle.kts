@@ -55,8 +55,8 @@ android {
         applicationId = "com.untar.ultimusic"
         minSdk = 24
         targetSdk = 37
-        versionCode = 12
-        versionName = "2"
+        versionCode = 18
+        versionName = "4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -147,6 +147,13 @@ val translateStrings by tasks.registering {
 
 tasks.named("preBuild") { dependsOn(translateStrings) }
 
+// Room exporta el esquema de cada versión de la BD a app/schemas/<clase>/<versión>.json. Sirven para
+// escribir migraciones comparando el JSON de la versión anterior con el de la nueva (skill
+// room-migration). Se versionan en git: no borrar.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -180,12 +187,20 @@ dependencies {
     // la primera vez a través de Google Play Services y a partir de ahí funciona en el dispositivo,
     // sin mandar la letra a ningún servidor ni necesitar un proyecto de Firebase (ver LanguageDetector).
     implementation(libs.mlkit.language.id)
-    // WorkManager: SOLO para el aviso anual de UltiMusic Recount la última semana de diciembre
+    // WorkManager: SOLO para el aviso anual de UltiMusic Recount en diciembre
     // (ver RecountReminderWorker). Hace falta una de verdad y no el patrón oportunista de
     // YouTubeStatsRefresh.isDue -"compruébalo la próxima vez que se abra la app"- porque la gracia
     // del aviso es justo llegar cuando el usuario NO está usando la app; comprobarlo al abrirla lo
     // dejaría redundante con el diálogo de arranque, que ya sale ahí mismo.
     implementation(libs.androidx.work.runtime.ktx)
+    // Play In-App Updates: SOLO para preguntarle a la Play Store si hay una versión más nueva que la
+    // instalada (ver MainActivity.offerUpdateIfAvailable). El diálogo es nuestro; la librería no
+    // descarga ni instala nada.
+    implementation(libs.play.app.update)
+    // Play In-App Review: el diálogo NATIVO de valoración de la Play Store, sin salir de la app (ver
+    // ReviewPrompt). Cuándo se enseña de verdad lo decide Google con su propia cuota; nosotros solo
+    // decidimos cuándo pedirlo.
+    implementation(libs.play.review)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

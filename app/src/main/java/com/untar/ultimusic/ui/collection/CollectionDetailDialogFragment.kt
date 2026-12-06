@@ -40,6 +40,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
@@ -119,6 +120,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
         // null, y el `map` lo convierte en cadena vacía para no dejar el título a medio pintar.
         viewModel.bindTagSongs { id -> tagsViewModel.songsOfTag(id) }
         viewModel.bindTagName { id -> tagsViewModel.tags.map { list -> list.firstOrNull { it.id == id }?.name } }
+        viewModel.bindTagSystemKey { id -> tagsViewModel.tags.map { list -> list.firstOrNull { it.id == id }?.systemKey } }
     }
 
     /** El botón atrás del sistema, con una selección múltiple activa (ver
@@ -413,6 +415,12 @@ class CollectionDetailDialogFragment : DialogFragment() {
                             if (viewModel.selectedIds.value.isEmpty()) {
                                 toolbar.menu.findItem(R.id.action_collection_menu)?.isVisible = isCustom
                             }
+                            // "Descargada recientemente" ignora el ojo (ver
+                            // CollectionDetailViewModel.songs), así que no se enseña.
+                            tagIgnoresSort = tag?.systemKey == SystemTagKey.RECENTLY_ADDED.name
+                            if (viewModel.selectedIds.value.isEmpty()) {
+                                toolbar.menu.findItem(R.id.action_sort_collection_songs)?.isVisible = hasSortEye()
+                            }
                         }
                     }
                     else -> Unit
@@ -557,7 +565,12 @@ class CollectionDetailDialogFragment : DialogFragment() {
 
     /** Si esta ficha lleva ojo de ordenar: solo género y etiqueta (una lista tiene su orden manual). */
     private fun hasSortEye(): Boolean =
-        viewModel.currentKind == CollectionKind.GENRE || viewModel.currentKind == CollectionKind.TAG
+        viewModel.currentKind == CollectionKind.GENRE ||
+            (viewModel.currentKind == CollectionKind.TAG && !tagIgnoresSort)
+
+    /** Si la etiqueta de esta ficha es "Descargada recientemente", que no usa el ojo. Lo fija el
+     *  `collect` de `tagsViewModel.tags`. */
+    private var tagIgnoresSort = false
 
     /**
      * Repinta `R.id.action_shuffle` con [ShuffleToggleIcon] según el interruptor de este tipo de
@@ -682,7 +695,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
         AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
     }
 
-    /** Abre el diálogo de "añadir canciones de golpe" que toque según [CollectionKind.currentKind]:
+    /** Abre el diálogo de "añadir canciones de golpe" que toque según [CollectionDetailViewModel.currentKind]:
      *  [AddSongsToPlaylistDialogFragment] para una lista, [AddSongsToTagDialogFragment] para una
      *  etiqueta (con el botón "+" ya oculto para género y para una etiqueta calculada, ver el
      *  `launch` de `tagsViewModel.tags` de más arriba, esto no debería llegar a llamarse para

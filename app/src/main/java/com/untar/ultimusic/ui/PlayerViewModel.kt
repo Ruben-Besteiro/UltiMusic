@@ -15,6 +15,8 @@ import androidx.media3.session.MediaSessionService
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.playback.PlaybackService
 import com.untar.ultimusic.ui.common.SongSelection
+import com.untar.ultimusic.util.RepeatMode
+import com.untar.ultimusic.util.RepeatModeStore
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.Headphones
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,11 +45,14 @@ data class PlaybackProgress(val positionMs: Long = 0L, val durationMs: Long = 0L
  * la ficha de detalle (ver [com.untar.ultimusic.ui.library.DetailDialogFragment]).
  */
 enum class CollectionKind {
-    LISTA, GENRE, TAG, ALBUM, ARTIST;
+    LISTA, GENRE, TAG, ALBUM, ARTIST,
 
-    /** Si su cola va creciendo de una en una (artista, género, etiqueta) en vez de llenarse entera
-     *  de golpe (álbum, lista). Ver `PlaybackService.startGrowing`. */
-    val grows: Boolean get() = this == GENRE || this == TAG || this == ARTIST
+    /** Toda la fonoteca, desde la pestaña Canciones, en el orden de su ojo. */
+    SONGS;
+
+    /** Si su cola va creciendo de una en una (artista, género, etiqueta, Canciones) en vez de
+     *  llenarse entera de golpe (álbum, lista). Ver `PlaybackService.startGrowing`. */
+    val grows: Boolean get() = this == GENRE || this == TAG || this == ARTIST || this == SONGS
 }
 
 /** Volumen normal: sin amplificar. Es el mínimo del amplificador y su valor por defecto. */
@@ -308,6 +313,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ver `PlaybackService.canGrow`: la cola de un artista/género/etiqueta seguirá creciendo sola. */
     val canGrow: StateFlow<Boolean> = serviceState(false) { it.canGrow }
+
+    /** Botón de repetir del mini-reproductor (ver [RepeatModeStore]). */
+    val repeatMode: StateFlow<RepeatMode> = RepeatModeStore.mode
+    fun cycleRepeatMode(context: android.content.Context) = RepeatModeStore.cycle(context)
     val currentSong: StateFlow<Song?> = serviceState(null) { it.currentSong }
     val isPlaying: StateFlow<Boolean> = serviceState(false) { it.isPlaying }
     val progress: StateFlow<PlaybackProgress> = serviceState(PlaybackProgress()) { it.progress }
@@ -318,7 +327,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
      * que así dejan de ser amarillos y se tiñen con la canción. Mientras no hay nada sonando (o el
      * Service todavía no está listo) vale [DynamicColor.DEFAULT], el amarillo de toda la vida.
      */
-    val accentTarget: StateFlow<Int> = serviceState(DynamicColor.DEFAULT) { it.accentColor }
+    val accentTarget: StateFlow<Int> =
+        serviceFlow.flatMapLatest { it?.accentColor ?: com.untar.ultimusic.data.AccentThemePreferences.color }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, DynamicColor.DEFAULT)
 
     private val accentUpdate: StateFlow<PlaybackService.AccentUpdate> =
         serviceState(PlaybackService.AccentUpdate(null, 0)) { it.accentUpdate }
@@ -346,6 +357,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val accentColor: StateFlow<Int> = _accentColor.asStateFlow()
 
     init {
+        // Sin Service todavía no hay accentUpdate que dispare el fundido: el cambio de tema de
+        // color en Ajustes se aplica directamente (con Service, lo hace el propio Service).
+        viewModelScope.launch {
+            com.untar.ultimusic.data.AccentThemePreferences.color.collect { color ->
+                if (service == null) {
+                    accentFade?.cancel()
+                    _accentColor.value = color
+                }
+            }
+        }
         viewModelScope.launch {
             accentUpdate.collect { update ->
                 // La canción resaltada y el fundido del acento arrancan en el mismo instante.

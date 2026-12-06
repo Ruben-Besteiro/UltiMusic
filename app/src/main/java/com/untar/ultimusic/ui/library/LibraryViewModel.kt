@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.model.AlbumSummary
+import com.untar.ultimusic.model.CountrySummary
 import com.untar.ultimusic.model.GenreSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.util.LibraryTab
@@ -60,6 +61,21 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val (others, real) = list.partition { it.id == PersonSummary.OTHERS_ARTIST_ID }
         real.sortedByOption(option) + others
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Casilla "Ver países" del ojo de Artistas (ver [SortPreferences.showCountries]): con ella la
+     *  pestaña enseña [countries] en lugar de [artists]. */
+    private val _showCountries = MutableStateFlow(SortPreferences.showCountries())
+    val showCountries: StateFlow<Boolean> = _showCountries.asStateFlow()
+
+    /** Los países, con el mismo orden que la lista de artistas (el ojo es el mismo). */
+    val countries: StateFlow<List<CountrySummary>> = combine(repository.countries, _artistsSort) { list, option ->
+        list.sortedByOption(option)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setShowCountries(show: Boolean) {
+        _showCountries.value = show
+        SortPreferences.saveShowCountries(show)
+    }
 
     val genres: StateFlow<List<GenreSummary>> = combine(repository.genres, _genresSort) { list, option ->
         list.sortedByOption(option)

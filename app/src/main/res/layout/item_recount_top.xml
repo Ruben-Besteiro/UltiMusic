@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fila de cualquiera de los tres tops de UltiMusic Recount (canciones, artistas, géneros): la
-     misma para los tres, ver RecountTopAdapter.
+     misma para los tres, ver RecountTopRows.
 
      El puesto va delante con ancho fijo para que los nombres queden alineados en columna aunque el
      top llegue al 10. La imagen se oculta en el top de géneros (un género no tiene carátula, ver
-     GenreSummary) y en la fila de canciones borradas, y entonces el nombre se pega al número.
+     GenreSummary), y entonces el nombre se pega al número.
 
      No tiene `selectableItemBackground`: aquí no se puede pinchar nada. Es una foto de lo que se
      escuchó, no un atajo para reproducirlo. -->

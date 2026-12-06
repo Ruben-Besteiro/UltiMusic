@@ -8,6 +8,8 @@ import com.untar.ultimusic.R
 import com.untar.ultimusic.data.LibraryRepository
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.AlbumSummary
+import com.untar.ultimusic.model.CountrySummary
+import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.common.SongSelection
@@ -35,7 +37,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 
 /** Qué se está mirando en la ficha de detalle. */
-enum class DetailKind { ALBUM, ARTIST }
+/** Qué se está mirando en la ficha de detalle. COUNTRY es el "perfil de artista" de un país (ver
+ *  [com.untar.ultimusic.model.CountrySummary]); su código va codificado en el id (ver [countryId]). */
+enum class DetailKind { ALBUM, ARTIST, COUNTRY }
+
+/** El código de país (2-3 letras) como el `Long` que lleva la ficha por argumento. */
+fun countryId(code: String): Long = code.uppercase().fold(0L) { acc, c -> acc * 65536 + c.code }
+
+/** Inverso de [countryId]. */
+fun countryCode(id: Long): String {
+    val chars = StringBuilder()
+    var rest = id
+    while (rest > 0) {
+        chars.append((rest % 65536).toInt().toChar())
+        rest /= 65536
+    }
+    return chars.reverse().toString()
+}
 
 /** Una línea de datos de la cabecera: un icono a la izquierda y un texto a la derecha. */
 data class InfoLine(@DrawableRes val icon: Int, val text: String)
@@ -44,7 +62,12 @@ data class InfoLine(@DrawableRes val icon: Int, val text: String)
 data class DetailHeader(
     val title: String,
     val cover: CoverRef,
-    val lines: List<InfoLine>
+    val lines: List<InfoLine>,
+    /** País del artista para la bandera junto al título (ver CountryFlags); null en álbumes. */
+    val country: String? = null,
+    /** Solo en la ficha de un país: su bandera, que va en el hueco de la carátula ([cover] se
+     *  ignora entonces). */
+    @DrawableRes val flag: Int? = null
 )
 
 /**
@@ -118,6 +141,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     repository.albumArtistNames(t.second)
                 ) { summary, artistNames -> summary?.toHeader(artistNames) }
                 DetailKind.ARTIST -> repository.artist(t.second).map { it?.toHeader() }
+                DetailKind.COUNTRY -> repository.country(countryCode(t.second)).map { it?.toHeader() }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -138,6 +162,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 DetailKind.ARTIST -> combine(repository.artistSongs(t.second), songsSort) { list, sort ->
                     list.sortedByOption(sort)
                 }.flowOn(Dispatchers.Default)
+                // Un país usa el mismo ojo que las fichas de artista.
+                DetailKind.COUNTRY -> combine(repository.countrySongs(countryCode(t.second)), songsSort) { list, sort ->
+                    list.sortedByOption(sort)
+                }.flowOn(Dispatchers.Default)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -153,8 +181,18 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { t ->
             when (t?.first) {
                 DetailKind.ARTIST -> repository.artistAlbums(t.second)
+                DetailKind.COUNTRY -> repository.countryAlbums(countryCode(t.second))
                 DetailKind.ALBUM, null -> flowOf(emptyList())
             }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Carrusel de artistas, encima del de álbumes: solo en la ficha de un país (ver
+     *  [LibraryRepository.countryArtists]), de más a menos canciones. */
+    val artists: StateFlow<List<PersonSummary>> = resolvedTarget
+        .flatMapLatest { t ->
+            if (t?.first == DetailKind.COUNTRY) repository.countryArtists(countryCode(t.second))
+            else flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -166,6 +204,9 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
      * fija, a diferencia de [resolvedTarget] (compartido con `stateIn`, que tarda al menos un ciclo
      * de corrutina en reflejar el primer valor)-. */
     val currentKind: DetailKind? get() = target.value?.first
+
+    /** Si esta ficha ordena sus canciones con el ojo de las de artista (artista o país). */
+    fun sortsLikeArtist(): Boolean = currentKind == DetailKind.ARTIST || currentKind == DetailKind.COUNTRY
 
     /** El id del álbum en edición; solo tiene valor cuando [currentKind] es [DetailKind.ALBUM]. Lee
      *  [target] por el mismo motivo que [currentKind]: un álbum nunca se redirige. */
@@ -261,6 +302,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     private fun PersonSummary.toHeader() = DetailHeader(
         title = name,
         cover = cover,
+        country = country,
         lines = listOfNotNull(
             InfoLine(R.drawable.ic_album, albumsText(albumCount)),
             InfoLine(R.drawable.ic_music_note, songsText(songCount)),
@@ -269,6 +311,19 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             // entre las canciones donde esta persona es la artista principal (ver
             // PersonSummary.popularity).
             popularity?.let { InfoLine(R.drawable.ic_youtube, subscribersText(it)) }
+        )
+    )
+
+    private fun CountrySummary.toHeader() = DetailHeader(
+        title = CountryFlags.displayName(getApplication(), code),
+        cover = CoverRef(ownImage = null),
+        flag = CountryFlags.flagFor(code),
+        lines = listOf(
+            InfoLine(R.drawable.ic_person, getApplication<Application>().resources
+                .getQuantityString(R.plurals.recount_artist_count, artistCount, artistCount)),
+            InfoLine(R.drawable.ic_album, albumsText(albumCount)),
+            InfoLine(R.drawable.ic_music_note, songsText(songCount)),
+            InfoLine(R.drawable.ic_timer, TimeFormat.hhmmss(totalDuration))
         )
     )
 

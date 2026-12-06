@@ -35,7 +35,7 @@
       cuando el cierre viene de un arrastre, en vez de dar un salto. Se aplica en código
       ([IPodDialogFragment.onStart]), no desde el tema, porque además al abrir arrastrando el
       mini-reproductor tampoco debe llevar NINGUNA animación de ventana propia (ver
-      [MainActivity.setupMiniPlayerDrag]).
+      MiniPlayerController.setupDrag).
     -->
     <style name="Animation.UltiMusic.IPodEnterOnly" parent="">
         <item name="android:windowEnterAnimation">@anim/slide_in_up</item>

@@ -1,15 +1,15 @@
 package com.untar.ultimusic.model
 
 /**
- * Las 5 etiquetas predefinidas del sistema (ver `Migrations.kt.seedDefaultTags`), en vez de strings
+ * Las 4 etiquetas predefinidas del sistema (ver `Migrations.kt.seedDefaultTags`), en vez de strings
  * mágicos sueltos por el repositorio/migración/seeding. [TagEntity.systemKey] guarda `name` de este
  * enum como texto (Room necesita una columna primitiva); `null` en esa columna es una etiqueta
  * personalizada (ver [TagEditorDialogFragment][com.untar.ultimusic.ui.library.TagEditorDialogFragment]),
  * que no tiene entrada aquí.
  *
- * Hubo una sexta, `DEBUG`, funcionalmente idéntica a la antigua `FAVORITES` pero pensada solo para
+ * Hubo otra, `DEBUG`, funcionalmente idéntica a la antigua `FAVORITES` pero pensada solo para
  * probar el flujo de añadir/quitar etiquetas antes de que existieran las personalizadas de verdad; se
- * retiró (con migración de BD, ver `migration19To20` en `Migrations.kt`) en cuanto dejó de hacer
+ * retiró (con migración de BD, ver `MIGRATION_19_20` en `Migrations.kt`) en cuanto dejó de hacer
  * falta. `FAVORITES` en sí se retiró más tarde por decisión de producto, con el mismo mecanismo (ver
  * `MIGRATION_27_28`).
  *

@@ -57,6 +57,7 @@ import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
 import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
+import com.untar.ultimusic.util.RepeatMode
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
@@ -84,7 +85,7 @@ import java.util.Locale
  * mini-reproductor (sube deslizándose sola, ver [Animation.UltiMusic.IPodEnterOnly]) o arrastrando
  * el propio mini-reproductor hacia arriba, en cuyo caso esta ventana se crea ya al empezar el
  * arrastre —escondida bajo la pantalla— y [followOpenDrag] la va destapando en vivo con el dedo
- * (ver [MainActivity.setupMiniPlayerDrag] y [suppressEnterAnim]). Se cierra siempre igual, venga de
+ * (ver `MiniPlayerController.setupDrag` y [suppressEnterAnim]). Se cierra siempre igual, venga de
  * donde venga la apertura: pulsando la "X", con el botón atrás o arrastrando hacia abajo desde una
  * zona sin controles (ver [attachVerticalDrag]); las tres vías pasan por [animateClose], que
  * traslada la ventana hasta salir por abajo antes de destruirla, así el gesto se ve siempre
@@ -235,7 +236,7 @@ class IPodDialogFragment : DialogFragment() {
     /**
      * Traslada la ventana en vivo mientras el usuario mantiene el dedo arrastrando el
      * mini-reproductor hacia arriba: [fraction] 0f la deja escondida del todo bajo la pantalla y 1f
-     * la deja en su sitio. La llama [MainActivity.setupMiniPlayerDrag] en cada MOVE del gesto. No
+     * la deja en su sitio. La llama `MiniPlayerController.setupDrag` en cada MOVE del gesto. No
      * hace nada si la vista todavía no existe (el primer MOVE que crea esta ventana puede llegar
      * antes de que su vista esté lista).
      */
@@ -1230,6 +1231,10 @@ class IPodDialogFragment : DialogFragment() {
                 launch {
                     playerViewModel.canGrow.collect { updateInfoBox(queueList, tvTitle, tvMeta, queueExpandHint) }
                 }
+                // Y lo mismo con el botón de repetir del mini-reproductor (ver queueEndText).
+                launch {
+                    playerViewModel.repeatMode.collect { updateInfoBox(queueList, tvTitle, tvMeta, queueExpandHint) }
+                }
                 launch {
                     playerViewModel.queueSelectedIds.collect { ids ->
                         queueAdapter.setSelection(ids)
@@ -1370,6 +1375,11 @@ class IPodDialogFragment : DialogFragment() {
         if (playerViewModel.isLooseQueue.value) return getString(R.string.queue_hint_loose)
         // Artista/género/etiqueta con canciones aún por sonar: la siguiente se elige al acabar esta.
         if (playerViewModel.canGrow.value) return getString(R.string.queue_expand_hint)
+        when (playerViewModel.repeatMode.value) {
+            RepeatMode.ONE -> return getString(R.string.queue_repeat_one_hint)
+            RepeatMode.ALL -> return getString(R.string.queue_repeat_all_hint)
+            RepeatMode.OFF -> Unit
+        }
         return if (playerViewModel.currentCollectionKind.value == CollectionKind.LISTA) {
             getString(R.string.queue_hint_playlist)
         } else {
@@ -1686,7 +1696,7 @@ class IPodDialogFragment : DialogFragment() {
 
         /**
          * Instancia para abrir arrastrando el mini-reproductor hacia arriba (ver
-         * [MainActivity.setupMiniPlayerDrag]): sin animación de ventana propia y con [followOpenDrag]
+         * `MiniPlayerController.setupDrag`): sin animación de ventana propia y con [followOpenDrag]
          * disponible para trasladarla en vivo desde el primer momento.
          */
         fun forDrag() = IPodDialogFragment().apply {

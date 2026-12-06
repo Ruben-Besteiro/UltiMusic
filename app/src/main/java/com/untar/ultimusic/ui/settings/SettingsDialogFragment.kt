@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import android.net.Uri
 import android.text.TextUtils
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -48,6 +50,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.slider.Slider
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.AccentThemePreferences
 import com.untar.ultimusic.data.ArtistSeparatorPreferences
 import com.untar.ultimusic.data.DynamicColorPreferences
 import com.untar.ultimusic.data.KeepScreenOnPreferences
@@ -240,6 +243,12 @@ class SettingsDialogFragment : DialogFragment() {
     private lateinit var dynamicColorTitle: TextView
     private lateinit var dynamicColorSwitch: MaterialSwitch
     private var dynamicColorSwitchDefaultTrackTint: ColorStateList? = null
+    private lateinit var accentThemeTitle: TextView
+    private lateinit var accentThemeGrid: GridLayout
+    /** Una celda por color de [AccentThemePreferences.PRESETS], en su orden (ver [setupAccentTheme]). */
+    private val accentThemeCells = mutableListOf<Pair<Int, View>>()
+    /** La última celda: el botón del color picker, que también marca un color elegido con él. */
+    private lateinit var accentThemeCustomCell: View
     private lateinit var keepScreenOnSwitch: MaterialSwitch
     private var keepScreenOnSwitchDefaultTrackTint: ColorStateList? = null
     private lateinit var minDurationValue: EditText
@@ -329,6 +338,8 @@ class SettingsDialogFragment : DialogFragment() {
         dynamicColorTitle = view.findViewById(R.id.dynamicColorTitle)
         dynamicColorSwitch = view.findViewById(R.id.dynamicColorSwitch)
         dynamicColorSwitchDefaultTrackTint = dynamicColorSwitch.trackTintList
+        accentThemeTitle = view.findViewById(R.id.accentThemeTitle)
+        accentThemeGrid = view.findViewById(R.id.accentThemeGrid)
         keepScreenOnSwitch = view.findViewById(R.id.keepScreenOnSwitch)
         keepScreenOnSwitchDefaultTrackTint = keepScreenOnSwitch.trackTintList
         minDurationValue = view.findViewById(R.id.minDurationValue)
@@ -367,6 +378,7 @@ class SettingsDialogFragment : DialogFragment() {
         setupBackground(view.findViewById(R.id.backgroundRecycler))
         setupTheme()
         setupDynamicColor()
+        setupAccentTheme()
         setupKeepScreenOn()
         setupMinDuration()
         setupArtistSeparators(view.findViewById(R.id.btnAddArtistSeparator))
@@ -477,6 +489,123 @@ class SettingsDialogFragment : DialogFragment() {
         dynamicColorSwitch.setOnCheckedChangeListener { _, checked ->
             if (!updatingExtraUi) DynamicColorPreferences.set(checked)
         }
+    }
+
+    /**
+     * El selector del tema de color ([AccentThemePreferences]): 2 filas de 7 círculos, los 13 colores
+     * fijos y, al final, el botón del color picker (un arcoíris; con un color propio elegido, ese color
+     * en el centro del arcoíris). El anillo de seleccionado lo mueve [showAccentThemeSelection].
+     */
+    private fun setupAccentTheme() {
+        val inflater = LayoutInflater.from(accentThemeGrid.context)
+        val names = listOf(
+            R.string.accent_color_red, R.string.accent_color_orange, R.string.accent_color_yellow,
+            R.string.accent_color_lime, R.string.accent_color_green, R.string.accent_color_turquoise,
+            R.string.accent_color_light_blue, R.string.accent_color_blue, R.string.accent_color_navy,
+            R.string.accent_color_purple, R.string.accent_color_fuchsia, R.string.accent_color_pink,
+            R.string.accent_color_gray,
+        )
+        val columns = accentThemeGrid.columnCount
+        val rowGap = resources.getDimensionPixelSize(R.dimen.language_grid_row_gap)
+        val cellSize = (44 * resources.displayMetrics.density).toInt()
+        fun addCell(index: Int, description: String, onClick: () -> Unit): View {
+            val cell = inflater.inflate(R.layout.item_accent_swatch, accentThemeGrid, false)
+            cell.contentDescription = description
+            cell.setOnClickListener { onClick() }
+            // Tamaño fijo (el del XML), no wrap_content: con columnas de peso, una celda que se
+            // mide "a lo que quepa" se come la fila entera.
+            cell.layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns),
+                GridLayout.spec(index % columns, 1f),
+            ).apply {
+                width = cellSize
+                height = cellSize
+                setGravity(Gravity.CENTER)
+                if (index >= columns) topMargin = rowGap
+            }
+            accentThemeGrid.addView(cell)
+            return cell
+        }
+
+        accentThemeGrid.removeAllViews()
+        accentThemeCells.clear()
+        AccentThemePreferences.PRESETS.forEachIndexed { index, color ->
+            val cell = addCell(index, getString(names[index])) { AccentThemePreferences.set(color) }
+            cell.findViewById<View>(R.id.swatchColor).background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+            }
+            accentThemeCells += color to cell
+        }
+        accentThemeCustomCell = addCell(
+            AccentThemePreferences.PRESETS.size,
+            getString(R.string.settings_accent_theme_custom),
+            ::showAccentColorPicker,
+        )
+    }
+
+    /** Anillo en el círculo del color actual (o en el del picker si es uno propio) y su relleno. */
+    private fun showAccentThemeSelection(current: Int) {
+        val isCustom = current !in AccentThemePreferences.PRESETS
+        accentThemeCells.forEach { (color, cell) ->
+            cell.findViewById<View>(R.id.swatchSelectedRing).isVisible = color == current
+        }
+        accentThemeCustomCell.findViewById<View>(R.id.swatchSelectedRing).isVisible = isCustom
+        accentThemeCustomCell.findViewById<View>(R.id.swatchColor).background =
+            customSwatchDrawable(if (isCustom) current else null)
+    }
+
+    /**
+     * El círculo del botón del color picker: un arcoíris (todos los matices en círculo) y, si
+     * [custom] no es null, un círculo más pequeño de ese color en el centro.
+     */
+    private fun customSwatchDrawable(custom: Int?): android.graphics.drawable.Drawable {
+        val rainbow = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.SWEEP_GRADIENT
+            colors = intArrayOf(
+                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED,
+            )
+        }
+        if (custom == null) return rainbow
+        val center = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(custom)
+        }
+        val inset = (6 * resources.displayMetrics.density).toInt()
+        return android.graphics.drawable.LayerDrawable(arrayOf(rainbow, center)).apply {
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+    }
+
+    /**
+     * El color picker del tema (el mismo [com.untar.ultimusic.ui.library.colorpicker.ColorPickerView]
+     * de las etiquetas). Lo elegido pasa por [DynamicColor.forTheme] antes de guardarse.
+     */
+    private fun showAccentColorPicker() {
+        val accent = playerViewModel.accentTarget.value
+        val picker = com.untar.ultimusic.ui.library.colorpicker.ColorPickerView(requireContext())
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val content = android.widget.FrameLayout(requireContext()).apply {
+            setPadding(padding, padding / 2, padding, 0)
+            addView(picker)
+        }
+        picker.setAccentTint(accent)
+        picker.setColor(AccentThemePreferences.color.value)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.settings_accent_theme_custom)
+            .setView(content)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_ok) { _, _ ->
+                AccentThemePreferences.set(DynamicColor.forTheme(picker.getColor()))
+            }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(accent)
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(accent)
+            AccentTint.title(dialog, accent)
+        }
+        dialog.show()
     }
 
     private fun setupKeepScreenOn() {
@@ -1130,10 +1259,15 @@ class SettingsDialogFragment : DialogFragment() {
      * biblioteca.
      */
     private fun setupRecount(openButton: TextView) {
-        // Solo existe la última semana de diciembre, la misma en que se ofrece con la notificación y
-        // el aviso de arranque (ver RecountReminder.isInReminderWeek). Se decide al abrir Ajustes.
+        // Solo existe cuando hay Recount: en diciembre y con escuchas este año, igual que la
+        // notificación y el aviso de arranque (ver RecountReminder.isAvailable). Se decide al abrir
+        // Ajustes; arranca oculto hasta que responde la BD para que no aparezca y desaparezca.
         val recountGroup = requireView().findViewById<View>(R.id.recountGroup)
-        recountGroup.visibility = if (RecountReminder.isInReminderWeek()) View.VISIBLE else View.GONE
+        recountGroup.visibility = View.GONE
+        viewLifecycleOwner.lifecycleScope.launch {
+            val available = RecountReminder.isAvailable(requireContext().applicationContext)
+            recountGroup.visibility = if (available) View.VISIBLE else View.GONE
+        }
         openButton.setOnClickListener {
             // Entrar desde aquí también apaga el aviso de este año (ver RecountReminder.markSeen).
             RecountReminder.markSeen(requireContext())
@@ -1234,6 +1368,7 @@ class SettingsDialogFragment : DialogFragment() {
                 launch { SleepTimerPreferences.minutes.collect { showIntValue(sleepTimerValue, it) } }
                 launch { MinDurationPreferences.seconds.collect { showIntValue(minDurationValue, it) } }
                 launch { DynamicColorPreferences.enabled.collect { showSwitch(dynamicColorSwitch, it) } }
+                launch { AccentThemePreferences.color.collect(::showAccentThemeSelection) }
                 launch { KeepScreenOnPreferences.enabled.collect { showSwitch(keepScreenOnSwitch, it) } }
                 launch { ArtistSeparatorPreferences.separators.collect(::showArtistSeparators) }
                 launch {
@@ -1366,6 +1501,10 @@ class SettingsDialogFragment : DialogFragment() {
                         backgroundTitle.setTextColor(accent)
                         themeTitle.setTextColor(accent)
                         dynamicColorTitle.setTextColor(accent)
+                        accentThemeTitle.setTextColor(accent)
+                        (accentThemeCells.map { it.second } + accentThemeCustomCell).forEach { cell ->
+                            AccentTint.stroke(cell, R.id.swatchSelectedRing, accent, R.dimen.flag_selected_stroke_width)
+                        }
                         for (i in 0 until themeGroup.childCount) {
                             (themeGroup.getChildAt(i) as? MaterialRadioButton)?.buttonTintList = tint
                         }

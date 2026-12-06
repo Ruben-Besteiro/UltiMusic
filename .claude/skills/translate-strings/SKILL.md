@@ -1,6 +1,6 @@
 ---
 name: translate-strings
-description: Traduce a los 24 idiomas de UltiMusic los strings nuevos o cambiados de values/strings.xml, en la propia sesión y sin llamar a la API de traducción. Úsala SIEMPRE que se añada, cambie o borre un texto de app/src/main/res/values/strings.xml, o cuando el build avise de "string(s) sin traducir".
+description: Traduce a los 24 idiomas de UltiMusic los strings nuevos o cambiados de values/strings.xml, en la propia sesión y sin llamar a la API de traducción. Úsala SIEMPRE que se añada, cambie o borre un texto de app/src/main/res/values/strings.xml, o cuando el build avise de "string(s) sin traducir" o el hook check-strings avise al empezar la sesión de que hay strings pendientes.
 ---
 
 # Traducir los strings de UltiMusic

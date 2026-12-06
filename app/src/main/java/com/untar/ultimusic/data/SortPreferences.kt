@@ -49,6 +49,16 @@ object SortPreferences {
             ?.apply()
     }
 
+    /** Casilla "Ver países" del ojo de Artistas: la pestaña lista países en vez de artistas (ver
+     *  [com.untar.ultimusic.model.CountrySummary]). Desactivada por defecto. */
+    fun showCountries(): Boolean = prefs?.getBoolean(KEY_SHOW_COUNTRIES, false) ?: false
+
+    fun saveShowCountries(show: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_SHOW_COUNTRIES, show)?.apply()
+    }
+
+    private const val KEY_SHOW_COUNTRIES = "ARTISTS_show_countries"
+
     private fun fieldKey(tab: LibraryTab) = "${tab.name}_field"
     private fun directionKey(tab: LibraryTab) = "${tab.name}_direction"
 }

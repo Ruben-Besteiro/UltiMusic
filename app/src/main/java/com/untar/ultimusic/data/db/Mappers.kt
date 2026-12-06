@@ -34,7 +34,8 @@ import com.untar.ultimusic.util.GroupKind
 fun ArtistEntity.toDomain(): Artist = Artist(
     id = id,
     name = name,
-    imageName = imageName
+    imageName = imageName,
+    country = country
 )
 
 fun ProducerEntity.toDomain(): Producer = Producer(
@@ -129,7 +130,8 @@ fun PersonSummaryRow.toDomain(): PersonSummary = PersonSummary(
         ownImage = imageName,
         group = GroupCoverSource(GroupKind.ARTIST, id)
     ),
-    popularity = popularity
+    popularity = popularity,
+    country = country
 )
 
 // --- Orden de artistas/productores dentro de una canción ---

@@ -140,8 +140,8 @@ class SongTagsDialogFragment : DialogFragment() {
     }
 
     /**
-     * Calcula UNA VEZ ([pendingLoaded]) la intersección de etiquetas con membresía real (Favoritos o
-     * una personalizada; las 3 calculadas nunca cuentan aquí, no se pueden añadir/quitar a mano) que
+     * Calcula UNA VEZ ([pendingLoaded]) la intersección de etiquetas con membresía real (Remix / Cover
+     * o una personalizada; las 3 calculadas nunca cuentan aquí, no se pueden añadir/quitar a mano) que
      * tienen TODAS las canciones de [songIds]. Es una lectura puntual (`first()` de cada
      * [TagsViewModel.tagsOfSong]), no una colecta en vivo: a partir de aquí [pendingTags] vive en
      * LOCAL hasta que se acepte o se cierre el diálogo (ver KDoc de la clase).

@@ -13,11 +13,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.ui.MainActivity
 import java.util.Calendar
 
 /**
- * El aviso anual de UltiMusic Recount: la última semana de diciembre la app lo ofrece sola, con una
+ * El aviso anual de UltiMusic Recount: durante todo diciembre la app lo ofrece sola, con una
  * notificación y un diálogo al arrancar (ver [RecountReminderWorker] y
  * [com.untar.ultimusic.ui.MainActivity]).
  *
@@ -25,7 +26,7 @@ import java.util.Calendar
  * el usuario ENTRA al Recount -da igual por cuál de las dos, o incluso desde Ajustes-, ni la
  * notificación ni el diálogo vuelven a aparecer ese año. Descartar el diálogo con "Ahora no" no
  * marca nada: vuelve a salir en el siguiente arranque hasta que se entre o hasta que se acabe el
- * año. Es un aviso de una semana, no una campaña indefinida.
+ * año. Es un aviso de un mes, no una campaña indefinida.
  *
  * Se guarda un único entero, el último año ya visto, en vez de un booleano: así el aviso vuelve solo
  * cada diciembre sin que nadie tenga que acordarse de rearmarlo el 1 de enero.
@@ -40,8 +41,9 @@ object RecountReminder {
     private const val PREFS_NAME = "recount_reminder"
     private const val KEY_SEEN_YEAR = "seen_year"
 
-    /** El primer día de diciembre en que se empieza a avisar (la "última semana": del 25 al 31). */
-    private const val FIRST_REMINDER_DAY = 25
+    /** El primer día de diciembre en que se empieza a avisar: diciembre entero, del 1 al 31, para
+     *  coincidir más o menos con el Wrapped de Spotify. */
+    private const val FIRST_REMINDER_DAY = 1
 
     /** Canal e id propios: el canal `playback` y el id 1 son de la notificación de reproducción (ver
      *  [com.untar.ultimusic.playback.UltiMusicNotificationProvider]) y no se pueden reutilizar. */
@@ -54,43 +56,76 @@ object RecountReminder {
     @Volatile
     private var prefs: SharedPreferences? = null
 
+    /**
+     * Cuándo se instaló la app por primera vez (`PackageInfo.firstInstallTime`, que sobrevive a las
+     * actualizaciones). 0 si no se pudo leer, y entonces no se salta nada.
+     */
+    @Volatile
+    private var firstInstallTime: Long = 0L
+
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
     fun init(context: Context) {
         if (prefs != null) return
         synchronized(this) {
             if (prefs != null) return
+            firstInstallTime = runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+            }.getOrDefault(0L)
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         }
     }
 
     /**
-     * `true` si [now] cae en la última semana de diciembre, la ventana en la que el Recount se
-     * ofrece. Es independiente de si el usuario ya entró este año: el aviso se apaga al entrar
-     * ([shouldRemind]), pero el acceso desde Ajustes sigue disponible toda la semana.
+     * `true` si [now] cae en diciembre (a partir de [FIRST_REMINDER_DAY]), la ventana en la que el
+     * Recount se ofrece. Es independiente de si el usuario ya entró este año: el aviso se apaga al
+     * entrar ([shouldRemind]), pero el acceso desde Ajustes sigue disponible todo el mes.
+     *
+     * Si la app se instaló por primera vez en el mismo diciembre, el Recount de ese año se salta
+     * entero (ni aviso ni entrada en Ajustes): no hay historial que resumir.
      */
-    fun isInReminderWeek(now: Long = System.currentTimeMillis()): Boolean {
+    fun isInRecountWindow(now: Long = System.currentTimeMillis()): Boolean {
         val calendar = Calendar.getInstance().apply { timeInMillis = now }
-        return calendar.get(Calendar.MONTH) == Calendar.DECEMBER &&
+        val inDecember = calendar.get(Calendar.MONTH) == Calendar.DECEMBER &&
             calendar.get(Calendar.DAY_OF_MONTH) >= FIRST_REMINDER_DAY
+        return inDecember && !installedThisDecember(calendar.get(Calendar.YEAR))
+    }
+
+    /** `true` si la primera instalación cayó en diciembre de [year]. */
+    private fun installedThisDecember(year: Int): Boolean {
+        if (firstInstallTime <= 0L) return false
+        val installed = Calendar.getInstance().apply { timeInMillis = firstInstallTime }
+        return installed.get(Calendar.YEAR) == year &&
+            installed.get(Calendar.MONTH) == Calendar.DECEMBER
     }
 
     /**
-     * `true` si toca ofrecer el Recount ahora mismo: estamos en la última semana de diciembre y el
-     * usuario todavía no ha entrado este año.
+     * `true` si el Recount de este año existe: estamos en su ventana ([isInRecountWindow]) y hay
+     * alguna escucha que resumir. Con el historial del año vacío se salta entero, igual que si se
+     * hubiera instalado en diciembre: ni aviso ni entrada en Ajustes.
+     */
+    suspend fun isAvailable(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        if (!isInRecountWindow(now)) return false
+        val year = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
+        return UltiMusicDatabase.get(context).libraryDao().hasPlayEvents(year)
+    }
+
+    /**
+     * `true` si toca ofrecer el Recount ahora mismo: está disponible ([isAvailable]) y el usuario
+     * todavía no ha entrado este año.
      *
      * [now] entra por parámetro (y no se lee aquí dentro) para que el worker y la actividad puedan
      * hacerse la misma pregunta con el mismo instante, y para poder probarlo sin tocar el reloj.
      */
-    fun shouldRemind(now: Long = System.currentTimeMillis()): Boolean {
-        if (!isInReminderWeek(now)) return false
+    suspend fun shouldRemind(context: Context, now: Long = System.currentTimeMillis()): Boolean {
         val year = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
-        return prefs?.getInt(KEY_SEEN_YEAR, 0) != year
+        if (prefs?.getInt(KEY_SEEN_YEAR, 0) == year) return false
+        return isAvailable(context, now)
     }
 
     /**
      * El usuario ya ha entrado al Recount: se apaga el aviso de este año y se retira la notificación
      * si estaba puesta. Lo llama [MainActivity] al abrir la pantalla por cualquier vía, y Ajustes
-     * cuando se entra desde allí (solo posible en la ventana de [isInReminderWeek]).
+     * cuando se entra desde allí (solo posible en la ventana de [isInRecountWindow]).
      *
      * Es idempotente y barata.
      */

@@ -7,6 +7,8 @@ import com.untar.ultimusic.model.StoreLink
 import com.untar.ultimusic.util.TextMatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,17 +67,10 @@ object MusicBrainzApi {
     private val STORE_RELATION_TYPES = setOf("purchase for download", FREE_DOWNLOAD_TYPE)
 
     /** Status de release cuyos enlaces nunca se enseñan: los recopilatorios piratas que la comunidad
-     *  da de alta como "Bootleg" traen "download for free" a webs de piratería (p. ej. rsload.net). */
+     *  da de alta como "Bootleg" traen "download for free" a webs de piratería (p. ej. rsload.net).
+     *  Se aplica también a la grabación: si TODOS sus lanzamientos son Bootleg, tampoco se enseñan
+     *  los enlaces que cuelgan de ella (ver [downloadStores]). */
     private const val BOOTLEG_STATUS = "bootleg"
-
-    /** Dominios de descarga gratuita legítima. Si la canción ya está en alguna tienda de pago, un
-     *  enlace gratis a cualquier OTRO sitio es casi seguro piratería y se descarta (ver
-     *  [downloadStores]). Sin tiendas de pago se respetan todos: ahí lo normal es que el propio
-     *  artista la regale en su web. */
-    private val TRUSTED_FREE_HOSTS = setOf(
-        "bandcamp.com", "newgrounds.com", "soundcloud.com", "archive.org",
-        "jamendo.com", "freemusicarchive.org"
-    )
 
     private val rateLimitGuard = RateLimitGuard("MusicBrainz")
 
@@ -151,6 +146,87 @@ object MusicBrainzApi {
             }
         }
         return bestFallback?.optString("id")
+    }
+
+    // --- País del artista ---
+
+    /**
+     * País de [artistName] según MusicBrainz, en código ISO 3166-1 alfa-2 ("JP", "ES"...), o null
+     * si no hay ningún artista que case de verdad o el que casa no tiene país. Lo usa
+     * [com.untar.ultimusic.data.ArtistCountryFetcher].
+     *
+     * Solo vale una coincidencia EXACTA tras [countryNormalize] contra el nombre, el nombre de
+     * ordenación o cualquier ALIAS del candidato: así "Deco27" encuentra a "DECO*27" y "Jay Chou" a
+     * "周杰倫". A diferencia de [resolveArtistId] aquí no hay plan B por `score`: una bandera
+     * equivocada se ve mucho más que una discografía de más, y es preferible no poner ninguna.
+     * Entre varios homónimos exactos de países distintos decide cuál tiene grabaciones con
+     * [songTitles] (los títulos de las canciones de ese artista en la fonoteca).
+     *
+     * Solo cuenta el campo `country`: un artista cuya zona es una ciudad sin país enlazado se queda
+     * sin bandera. Un fallo de red o del servicio se deja subir, para no darlo por "sin país".
+     */
+    suspend fun artistCountry(artistName: String, songTitles: List<String>): String? = withContext(Dispatchers.IO) {
+        val wanted = countryNormalize(artistName)
+        if (wanted.isEmpty()) return@withContext null
+        val quoted = luceneQuote(artistName)
+        val url = "$BASE_URL/artist/?query=${URLEncoder.encode("artist:$quoted OR alias:$quoted", "UTF-8")}" +
+            "&fmt=json&limit=10"
+        val results = JSONObject(pacedWithRetries(url)).optJSONArray("artists") ?: return@withContext null
+        val exact = results.asList().filter { candidate ->
+            val names = buildList {
+                add(candidate.optString("name"))
+                add(candidate.optString("sort-name"))
+                candidate.optJSONArray("aliases")?.asList()?.forEach { add(it.optString("name")) }
+            }
+            names.any { countryNormalize(it) == wanted }
+        }
+        if (exact.isEmpty()) return@withContext null
+        fun JSONObject.country(): String? = optString("country").takeIf { it.length == 2 }?.uppercase()
+
+        // Un solo artista con ese nombre, o varios pero todos del mismo país: no hay duda.
+        if (exact.map { it.country() }.distinct().size == 1) return@withContext exact.first().country()
+
+        // Homónimos de países distintos. La relevancia del buscador no sirve para elegir: con "XI"
+        // ganaba un artista de Malawi (99) al japonés de "Freedom Dive" (86), y con "DIANA" una
+        // cantante suiza de música popular. Lo que decide es cuál tiene grabaciones con los títulos
+        // de las canciones que el usuario tiene de ese artista; si ninguno o varios empatados de
+        // países distintos, sin país.
+        val titles = songTitles.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_TITLES)
+        if (titles.isEmpty()) return@withContext null
+        val titleQuery = titles.joinToString(" OR ") { "recording:${luceneQuote(it)}" }
+        val hits = exact.take(MAX_HOMONYMS).map { candidate ->
+            val query = "arid:${candidate.optString("id")} AND ($titleQuery)"
+            val recordingsUrl = "$BASE_URL/recording/?query=${URLEncoder.encode(query, "UTF-8")}&fmt=json&limit=1"
+            candidate to JSONObject(pacedWithRetries(recordingsUrl)).optInt("count", 0)
+        }
+        val top = hits.maxOf { it.second }
+        if (top == 0) return@withContext null
+        val winners = hits.filter { it.second == top }.map { it.first.country() }.distinct()
+        winners.singleOrNull()
+    }
+
+    /** Títulos de canciones del usuario que se usan para desempatar homónimos (ver [artistCountry]). */
+    private const val MAX_TITLES = 5
+
+    /** Homónimos que se comprueban como mucho: cada uno es una petición más a 1 por segundo. */
+    private const val MAX_HOMONYMS = 4
+
+    /**
+     * Como [TextMatch.normalize] (sin mayúsculas ni signos, para que "DECO*27" y "Deco27" sean el
+     * mismo nombre) pero además quitando tildes de las letras latinas y pasando los caracteres de
+     * ancho completo a normales ("Ｂｅｙｏｎｃé" → "beyonce"). Las marcas que acompañan a otros
+     * alfabetos (el dakuten japonés, por ejemplo) se respetan: quitarlas juntaría nombres distintos.
+     */
+    private fun countryNormalize(value: String): String {
+        val decomposed = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFKD)
+        val out = StringBuilder()
+        var previous = ' '
+        for (c in decomposed) {
+            if (Character.getType(c) == Character.NON_SPACING_MARK.toInt() && previous.code < 0x250) continue
+            previous = c
+            if (c.isLetterOrDigit()) out.append(c.lowercaseChar())
+        }
+        return out.toString()
     }
 
     // --- Publicaciones (álbumes y EPs) ---
@@ -263,36 +339,31 @@ object MusicBrainzApi {
      *
      * Una fila por tienda (la primera que aparezca, con las de la grabación por delante de las de
      * los lanzamientos). Se descartan las de Apple: no se puede comprar ni descargar desde Android
-     * ni desde su web; también los releases Bootleg y, si hay alguna tienda de pago, las descargas
-     * gratis fuera de [TRUSTED_FREE_HOSTS] (webs de piratería). Vacía —sin lanzar— si no hay ninguna; los fallos de red o del servicio se
+     * ni desde su web; también todo lo Bootleg (los lanzamientos con ese status y las grabaciones
+     * que solo aparecen en ellos). Las descargas gratis solo se enseñan si no hay NINGUNA tienda de
+     * pago: ahí lo normal es que el propio artista la regale; si se vende, un enlace gratis es casi
+     * seguro piratería. Vacía —sin lanzar— si no hay ninguna; los fallos de red o del servicio se
      * dejan subir para distinguir "no hay tiendas" de "no se ha podido comprobar".
      */
     suspend fun downloadStores(title: String, artist: String, isrc: String?): List<StoreLink> =
         withContext(Dispatchers.IO) {
             val links = LinkedHashMap<String, StoreLink>()
             for (recordingId in recordingIdsFor(title, artist, isrc)) {
-                val recording = JSONObject(paced("$BASE_URL/recording/$recordingId?inc=url-rels&fmt=json"))
-                collectStoreLinks(recording.optJSONArray("relations"), links)
-
                 // Una sola petición trae los enlaces de TODAS las ediciones de esta grabación.
                 val releasesUrl = "$BASE_URL/release?recording=$recordingId&inc=url-rels&fmt=json&limit=100"
-                val releases = JSONObject(paced(releasesUrl)).optJSONArray("releases") ?: JSONArray()
-                releases.asList()
-                    .filter { !it.optString("status").equals(BOOTLEG_STATUS, ignoreCase = true) }
-                    .forEach { collectStoreLinks(it.optJSONArray("relations"), links) }
+                val releases = (JSONObject(paced(releasesUrl)).optJSONArray("releases") ?: JSONArray()).asList()
+                val legit = releases.filter { !it.optString("status").equals(BOOTLEG_STATUS, ignoreCase = true) }
+                // Grabación que solo existe en lanzamientos Bootleg: es bootleg ella también, y sus
+                // propios enlaces tampoco se enseñan. Sin ningún lanzamiento no hay nada que lo diga.
+                if (releases.isNotEmpty() && legit.isEmpty()) continue
+
+                val recording = JSONObject(paced("$BASE_URL/recording/$recordingId?inc=url-rels&fmt=json"))
+                collectStoreLinks(recording.optJSONArray("relations"), links)
+                legit.forEach { collectStoreLinks(it.optJSONArray("relations"), links) }
             }
             val all = links.values.toList()
-            if (all.none { !it.free }) {
-                all
-            } else {
-                all.filter { !it.free || isTrustedFreeHost(it.url) }
-            }
+            if (all.any { !it.free }) all.filter { !it.free } else all
         }
-
-    private fun isTrustedFreeHost(url: String): Boolean {
-        val host = Uri.parse(url).host?.lowercase()?.removePrefix("www.") ?: return false
-        return TRUSTED_FREE_HOSTS.any { host == it || host.endsWith(".$it") }
-    }
 
     /**
      * Las grabaciones de MusicBrainz que corresponden a la canción, como mucho [MAX_RECORDINGS].
@@ -336,7 +407,7 @@ object MusicBrainzApi {
     }
 
     /** Añade a [into] los enlaces de tienda de [relations] (el array `relations` de una grabación o
-     * de un lanzamiento), una vez por tienda: si ya hay uno de esa tienda no se pisa. */
+     * de un lanzamiento), una vez por tienda: si ya hay uno de esa tienda no se pisa, salvo un gratis por uno de pago. */
     private fun collectStoreLinks(relations: JSONArray?, into: MutableMap<String, StoreLink>) {
         for (relation in relations?.asList().orEmpty()) {
             val type = relation.optString("type")
@@ -346,7 +417,11 @@ object MusicBrainzApi {
             val host = Uri.parse(url).host?.lowercase()?.removePrefix("www.") ?: continue
             if (host == "apple.com" || host.endsWith(".apple.com")) continue
             val name = storeName(host)
-            into.putIfAbsent(name, StoreLink(name = name, url = url, free = type == FREE_DOWNLOAD_TYPE))
+            val link = StoreLink(name = name, url = url, free = type == FREE_DOWNLOAD_TYPE)
+            // El de pago pisa al gratis de la misma tienda: si no, al descartar los gratis en
+            // [downloadStores] se perdería la tienda entera.
+            val existing = into[name]
+            if (existing == null || (existing.free && !link.free)) into[name] = link
         }
     }
 
@@ -368,11 +443,42 @@ object MusicBrainzApi {
      * fallo.
      */
     private suspend fun paced(url: String): String {
-        val wait = MIN_INTERVAL_MS - (System.currentTimeMillis() - lastRequestAtMs)
-        if (wait > 0) delay(wait)
-        lastRequestAtMs = System.currentTimeMillis()
+        // El candado hace falta desde que hay dos clientes a la vez (la discografía y la búsqueda
+        // de países de ArtistCountryFetcher): sin él, los dos leerían la misma marca de tiempo y
+        // saldrían juntos.
+        pacingLock.withLock {
+            val wait = MIN_INTERVAL_MS - (System.currentTimeMillis() - lastRequestAtMs)
+            if (wait > 0) delay(wait)
+            lastRequestAtMs = System.currentTimeMillis()
+        }
         return HttpJson.get(url = url, service = "MusicBrainz", guard = rateLimitGuard, userAgent = USER_AGENT)
     }
+
+    private val pacingLock = Mutex()
+
+    /**
+     * [paced] reintentando cada petición por separado (esperas de [RETRY_WAITS_MS]). Lo usa la
+     * búsqueda del país ([artistCountry]): con homónimos encadena hasta 5 peticiones, y MusicBrainz
+     * contesta 503 a muchas aunque se respete el ritmo, así que reintentar solo la búsqueda entera
+     * hacía que artistas como BTS o Shakira no llegaran nunca a tener país (comprobado en el
+     * emulador el 4 dic 2026).
+     */
+    private suspend fun pacedWithRetries(url: String): String {
+        var last: Exception? = null
+        for (wait in RETRY_WAITS_MS) {
+            if (wait > 0) delay(wait)
+            try {
+                return paced(url)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                last = e
+            }
+        }
+        throw last ?: IllegalStateException()
+    }
+
+    private val RETRY_WAITS_MS = longArrayOf(0L, 2_000L, 5_000L)
 
     private fun JSONArray.asList(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 

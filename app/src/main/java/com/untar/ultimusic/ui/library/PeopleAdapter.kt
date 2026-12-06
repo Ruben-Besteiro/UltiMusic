@@ -13,6 +13,8 @@ import com.untar.ultimusic.R
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
+import androidx.core.view.isVisible
+import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.util.bindPersonSubscribers
 
 /**
@@ -44,6 +46,7 @@ class PeopleAdapter(
     class PersonViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val image: ShapeableImageView = itemView.findViewById(R.id.personImage)
         private val name: TextView = itemView.findViewById(R.id.personName)
+        private val flag: ImageView = itemView.findViewById(R.id.personFlag)
         private val subtitle: TextView = itemView.findViewById(R.id.personSubtitle)
         private val youtubeIcon: ImageView = itemView.findViewById(R.id.personYoutubeIcon)
         private val youtubeSubscribers: TextView = itemView.findViewById(R.id.personYoutubeSubscribers)
@@ -51,6 +54,9 @@ class PeopleAdapter(
         fun bind(person: PersonSummary, onPersonClick: (PersonSummary) -> Unit) {
             val context = itemView.context
             name.text = person.name
+            val flagRes = CountryFlags.flagFor(person.country)
+            flag.isVisible = flagRes != null
+            if (flagRes != null) flag.setImageResource(flagRes)
 
             // "3 álbumes | 27 canciones", con el plural correcto en cada mitad. Los plurales van en
             // <plurals> de strings.xml en vez de en un if: es lo que Android espera y lo que permite

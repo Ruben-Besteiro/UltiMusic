@@ -881,6 +881,37 @@
                 android:textColor="@color/um_on_surface_muted"
                 android:textSize="14sp" />
 
+            <!-- ===== Ajuste: tema de color (ver AccentThemePreferences) ===== -->
+
+            <TextView
+                android:id="@+id/accentThemeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_accent_theme_title"
+                android:textColor="@color/um_gold"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_accent_theme_subtitle"
+                android:textColor="@color/um_on_surface_muted"
+                android:textSize="14sp" />
+
+            <!-- 2 filas de 7: los 13 colores de AccentThemePreferences.PRESETS y el botón del color
+                 picker. Se rellena desde SettingsDialogFragment.setupAccentTheme con
+                 item_accent_swatch.xml. -->
+            <GridLayout
+                android:id="@+id/accentThemeGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:columnCount="7"
+                android:useDefaultMargins="false" />
+
             <!-- ===== Ajustes adicionales ===== -->
 
             <TextView
@@ -1176,7 +1207,7 @@
             <!--
               El resumen anual de lo que se ha escuchado (ver RecountDialogFragment). Va el último de
               todos y en grupo propio porque no configura nada: es una pantalla, no un ajuste. El
-              grupo entero solo es visible la última semana de diciembre, la misma en que se ofrece
+              grupo entero solo es visible en diciembre, el mismo mes en que se ofrece
               solo con una notificación y un aviso al arrancar (ver RecountReminder); fuera de ella
               lo oculta SettingsDialogFragment.setupRecount.
             -->

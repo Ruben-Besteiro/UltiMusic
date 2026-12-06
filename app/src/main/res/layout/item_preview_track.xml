@@ -55,7 +55,8 @@
     </LinearLayout>
 
     <!-- Abre el diálogo de tiendas donde conseguir el archivo (ver StoreLinksDialogFragment). Gris
-         apagado, no amarillo: solo el estado activo de la fila usa el acento dinámico. -->
+         apagado, no amarillo: solo el estado activo de la fila usa el acento dinámico. Carro de la
+         compra y no flecha de descarga, para no dar la impresión de que la app descarga música. -->
     <ImageButton
         android:id="@+id/previewStores"
         android:layout_width="40dp"
@@ -64,7 +65,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/preview_stores_desc"
         android:padding="8dp"
-        android:src="@drawable/ic_arrow_down"
+        android:src="@drawable/ic_shopping_cart"
         android:tint="@color/um_on_surface_muted" />
 
     <FrameLayout

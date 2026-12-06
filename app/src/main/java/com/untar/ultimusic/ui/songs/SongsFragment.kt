@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
@@ -100,8 +101,19 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
             // Con selección activa, tocar una fila la marca/desmarca en vez de reproducir; si no,
             // se reproduce como siempre (ver SongsViewModel.selectedIds).
             onSongClick = { song ->
-                if (songsViewModel.selectedIds.value.isEmpty()) playerViewModel.play(song)
-                else songsViewModel.toggleSelection(song.id)
+                if (songsViewModel.selectedIds.value.isEmpty()) {
+                    // Toda la fonoteca en el orden del ojo, a partir de la tocada: la cola va
+                    // creciendo de una en una (ver PlaybackService.startGrowing).
+                    val list = songsViewModel.songs.value
+                    val index = list.indexOfFirst { it.id == song.id }
+                    if (index >= 0) {
+                        playerViewModel.playCollection(list, index, collectionKind = CollectionKind.SONGS)
+                    } else {
+                        playerViewModel.play(song)
+                    }
+                } else {
+                    songsViewModel.toggleSelection(song.id)
+                }
             },
             // Mantener pulsada una canción empieza la selección con ella ya marcada. Si ya había
             // una selección en marcha, se limita a marcar/desmarcar esta también.

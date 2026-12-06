@@ -17,14 +17,7 @@ import com.untar.ultimusic.util.CoverRef
  * Una fila de cualquiera de los tres tops (canciones, artistas, géneros): quién es, cuántas veces
  * sonó y cuánto tiempo en total.
  *
- * [cover] es null en los géneros (no tienen imagen, ni ficha, ni id — ver [GenreSummary]) y en la
- * fila especial de canciones borradas.
- *
- * [isDeletedBucket] marca la ÚNICA fila que no representa nada real: el cubo "Canciones borradas",
- * que agrupa todas las escuchas cuyo id ya no corresponde a ninguna canción de la fonoteca. Compite
- * por su puesto en el top 10 de canciones como una más, pero la UI la pinta distinta (sin carátula,
- * en gris) y nunca aparece en los tops de artistas ni de géneros: de una canción que ya no existe no
- * se sabe de quién era ni de qué género.
+ * [cover] es null en los géneros (no tienen imagen, ni ficha, ni id — ver [GenreSummary]).
  *
  * [share] es qué parte del año se llevó esta fila, en reproducciones y NO en tiempo: dos canciones
  * con las mismas escuchas pesan lo mismo aunque una dure el triple que la otra. Se reparte siempre
@@ -40,7 +33,14 @@ data class RecountEntry(
     val share: Float = 0f,
     val songId: Long? = null,
     val cover: CoverRef? = null,
-    val isDeletedBucket: Boolean = false
+    /** Solo en el top de países: el código del país (entonces [label] es ese mismo código y el
+     *  nombre se resuelve al pintar, en el idioma de la app) y cuántos artistas distintos de ese
+     *  país sonaron en el año. */
+    val country: String? = null,
+    val artistCount: Int = 0,
+    /** Solo en el top de artistas: el país del artista, para pintar su bandera junto al nombre
+     *  como en el resto de la app. Null si no se conoce. */
+    val artistCountry: String? = null
 )
 
 /** Un sector de la tarta de géneros: qué género, qué fracción del total de reproducciones se lleva
@@ -54,10 +54,9 @@ data class GenreSlice(
 )
 
 /**
- * Todo lo que se pinta de un año concreto. [totalPlays]/[totalMs] son el total del año contando
- * también el cubo de canciones borradas (es tiempo que el usuario escuchó de verdad), mientras que
- * los tops de artistas y géneros y la tarta solo reparten lo que se puede atribuir a canciones que
- * siguen existiendo — de ahí que sus sumas no cuadren con el total, y es correcto que no cuadren.
+ * Todo lo que se pinta de un año concreto. [totalPlays]/[totalMs] son el total del año contando solo
+ * canciones que siguen en la fonoteca: las escuchas de canciones borradas u ocultas no cuentan para
+ * nada (ver [com.untar.ultimusic.data.RecountRepository]).
  *
  * [isEmpty] distingue "todavía no hay nada de este año" de "hay datos pero todo son ceros", para que
  * la pantalla pueda enseñar su estado vacío en vez de cuatro listas en blanco.
@@ -68,11 +67,51 @@ data class RecountData(
     val totalMs: Long,
     val topSongs: List<RecountEntry>,
     val topArtists: List<RecountEntry>,
+    val topCountries: List<RecountEntry>,
     val topGenres: List<RecountEntry>,
-    val genreSlices: List<GenreSlice>
+    val genreSlices: List<GenreSlice>,
+    /** Null si no hay datos suficientes para calcularla (ver [MusicalAge]): entonces la sección no
+     *  se enseña. */
+    val musicalAge: MusicalAge? = null
 ) {
     val isEmpty: Boolean get() = totalPlays == 0
 }
+
+/**
+ * La edad musical del año: a qué edad "suena" lo que más se escucha, comparado con lo que hay en la
+ * fonoteca. Idea copiada del "pico de reminiscencia" de Spotify (la música que más nos marca es la
+ * de los 16-21 años), pero sin servidor: en lugar de compararse con otros oyentes, cada época se
+ * compara con lo que pesa en la propia fonoteca. Ver [com.untar.ultimusic.data.RecountRepository]
+ * para el cálculo.
+ *
+ * [exactAge] es la media ponderada sin redondear (la suma de [MusicalAgeDecade.yearsContributed]);
+ * [age] es la que se pinta. [averageRatio] es el ratio medio de la fonoteca (reproducciones por
+ * canción) que sirve de "esperado", y [playsWithoutYear] las reproducciones del año que no han
+ * podido contar por no tener año (o tenerlo antes de 1950 o en el futuro).
+ */
+data class MusicalAge(
+    val age: Int,
+    val exactAge: Double,
+    val averageRatio: Double,
+    val playsWithoutYear: Int,
+    val decades: List<MusicalAgeDecade>
+)
+
+/**
+ * Una fila de la tabla de "Cómo se calcula la edad musical". [plays] y [expected] son los totales
+ * de la década (lo esperado es canciones × ratio medio); [weight] (0-1) y [yearsContributed] son
+ * el peso que las ventanas de 5 años repartieron a los años en positivo de esta década, que no
+ * tiene por qué coincidir en signo con plays − expected: una década escuchada por debajo de la
+ * media puede tener un año suelto que sí cuenta.
+ */
+data class MusicalAgeDecade(
+    val decade: Int,
+    val songs: Int,
+    val plays: Int,
+    val expected: Double,
+    val weight: Double,
+    val yearsContributed: Double
+)
 
 /**
  * Una columna del histograma de la fonoteca. [year] es el año de publicación

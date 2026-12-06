@@ -10,7 +10,7 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Se despierta una vez al día y, si estamos en la última semana de diciembre y el usuario todavía no
+ * Se despierta una vez al día y, si estamos en diciembre y el usuario todavía no
  * ha entrado a su Recount de este año, publica la notificación (ver [RecountReminder]).
  *
  * Es el único WorkManager de la app, y está aquí por una razón concreta: la gracia de la
@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * abra la app"- no serviría, porque para entonces ya está saliendo el diálogo de arranque y la
  * notificación sobraría.
  *
- * Que se despierte a diario y decida dentro, en vez de programarse para el 25 de diciembre, es
+ * Que se despierte a diario y decida dentro, en vez de programarse para el 1 de diciembre, es
  * deliberado: un trabajo periódico corto sobrevive a reinicios, cambios de hora y a que el sistema
  * lo retrase unas horas, mientras que una única cita a un año vista es justo lo que Android peor
  * conserva. El coste de comprobar 364 veces un mes y un día es cero.
@@ -31,7 +31,7 @@ class RecountReminderWorker(
 
     override suspend fun doWork(): Result {
         val now = System.currentTimeMillis()
-        if (RecountReminder.shouldRemind(now)) {
+        if (RecountReminder.shouldRemind(applicationContext, now)) {
             RecountReminder.notify(
                 applicationContext,
                 Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)

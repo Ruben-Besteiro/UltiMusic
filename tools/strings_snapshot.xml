@@ -104,8 +104,18 @@
          lista, ver CollectionShuffleStore): afecta a todas las fichas de ese tipo. -->
     <string name="shuffle_mode_on">Modo aleatorio activado</string>
     <string name="shuffle_mode_off">Modo aleatorio desactivado</string>
+    <!-- Descripción para accesibilidad del botón de repetir del mini-reproductor, en sus tres estados. -->
+    <string name="repeat_mode">Repetir</string>
+    <string name="repeat_mode_all">Repetir todo</string>
+    <string name="repeat_mode_one">Repetir una canción</string>
+    <!-- Toast al tocar el botón de repetir del mini-reproductor, según el modo en que queda. -->
+    <string name="repeat_mode_toast_all">Modo repetir activado</string>
+    <string name="repeat_mode_toast_one">Modo repetir una canción activado</string>
+    <string name="repeat_mode_toast_off">Modo repetir desactivado</string>
     <string name="no_albums">Todavía no hay ningún álbum</string>
     <string name="no_artists">Todavía no hay ningún artista</string>
+    <!-- Pestaña de Artistas con "Ver países": aún no se sabe el país (de MusicBrainz) de ningún artista. -->
+    <string name="no_countries">Todavía no hay ningún país</string>
     <!-- Perfil que agrupa a los artistas con pocas canciones (ver ArtistGroupingPreferences) -->
     <string name="artist_others">Otros</string>
     <string name="no_genres">Todavía no hay ningún género</string>
@@ -291,6 +301,8 @@
     <!-- Casilla que invierte el orden natural de cada criterio (ver SortField.naturalDirection):
          desmarcada es Nombre A-Z, Número de canciones/Duración/Popularidad de más a menos y Año de
          menos a más. -->
+    <!-- Casilla del ojo de Artistas: la pestaña lista países (con su bandera) en vez de artistas. -->
+    <string name="sort_show_countries">Ver países</string>
     <string name="sort_invert_order">Invertir orden</string>
     <string name="suggestion_cover_desc">Portada de la sugerencia</string>
     <!-- Separador de las partes del subtítulo de una sugerencia ("Artista | Álbum | Año"), el
@@ -341,6 +353,7 @@
     <string name="expand_player">Expandir reproductor</string>
     <string name="play_pause">Reproducir o pausar</string>
     <string name="nothing_playing">Toca donde quieras o dale aquí →</string>
+    <string name="nothing_playing_no_music">Toca donde quieras</string>
     <string name="updating_database_percent">Actualizando base de datos local… %d%%</string>
 
     <!-- Ventana del iPod -->
@@ -402,6 +415,9 @@
     <string name="queue_expand_hint">La cola de reproducción se expandirá automáticamente. Para añadir canciones a la cola, puedes arrastrar hacia la derecha o darle a los tres puntos y a \"Añadir a cola\"</string>
     <string name="queue_hint_playlist">Puedes añadir más música a la lista dándole a los tres puntos y a \"Añadir a lista\"</string>
     <string name="queue_end">Has llegado al final</string>
+    <!-- Igual que queue_end, pero con el botón de repetir del mini-reproductor puesto. -->
+    <string name="queue_repeat_all_hint">Al acabar, la cola volverá a empezar desde el principio</string>
+    <string name="queue_repeat_one_hint">La canción actual se repetirá hasta que quites el modo repetir</string>
     <!-- Igual que queue_end, pero para cuando no es que se haya acabado la cola/lista: es que
          está vacía de por sí (cola real sin ninguna canción, o lista navegada sin canciones). -->
     <string name="queue_empty">No hay cola de reproducción</string>
@@ -604,7 +620,7 @@
     <!-- Imagen de fondo -->
     <string name="settings_background_title">Imagen de fondo</string>
     <string name="settings_background_option_desc">Imagen de fondo %1$d</string>
-    <string name="settings_background_upload">Subir del dispositivo</string>
+    <string name="settings_background_upload">Subir</string>
     <string name="settings_background_upload_error">No se ha podido leer esa imagen</string>
 
     <!-- Tema (ver ThemePreferences) -->
@@ -615,7 +631,26 @@
 
     <!-- Color dinámico (ver DynamicColorPreferences) -->
     <string name="settings_dynamic_color_title">Color dinámico</string>
-    <string name="settings_dynamic_color_subtitle">No recomendado para dispositivos de gama baja. Si lo desactivas, el dorado de UltiMusic se usará siempre</string>
+    <string name="settings_dynamic_color_subtitle">No recomendado para dispositivos de gama baja. Si lo desactivas, se usará siempre el color que escogiste en la opción \"Color del acento\"</string>
+
+    <!-- Tema de color (ver AccentThemePreferences). Los nombres de color son la descripción de
+         accesibilidad de cada círculo del selector. -->
+    <string name="settings_accent_theme_title">Color del acento</string>
+    <string name="settings_accent_theme_subtitle">Sustituye el dorado por defecto por otro color. No sobrescribe el color dinámico, si éste está activado</string>
+    <string name="settings_accent_theme_custom">Elegir otro color</string>
+    <string name="accent_color_red">Rojo</string>
+    <string name="accent_color_orange">Naranja</string>
+    <string name="accent_color_yellow">Amarillo</string>
+    <string name="accent_color_lime">Verde lima</string>
+    <string name="accent_color_green">Verde</string>
+    <string name="accent_color_turquoise">Turquesa</string>
+    <string name="accent_color_light_blue">Azul claro</string>
+    <string name="accent_color_blue">Azul</string>
+    <string name="accent_color_navy">Azul marino</string>
+    <string name="accent_color_purple">Morado</string>
+    <string name="accent_color_fuchsia">Rosa fucsia</string>
+    <string name="accent_color_pink">Rosa</string>
+    <string name="accent_color_gray">Gris</string>
 
     <!-- Ajustes adicionales -->
     <string name="settings_keep_screen_on_title">Mantener dispositivo encendido en el UltiMusicPod</string>
@@ -732,16 +767,30 @@
     <string name="recount_histogram_empty">Todavía no hay canciones con año en tu fonoteca</string>
     <string name="recount_top_songs_title">Canciones más reproducidas</string>
     <string name="recount_top_artists_title">Artistas más reproducidos</string>
+    <string name="recount_top_countries_title">Países más reproducidos</string>
     <string name="recount_top_genres_title">Géneros más reproducidos</string>
     <string name="recount_pie_empty">Ninguna de las canciones que escuchaste tiene género</string>
-    <!-- La fila del top de canciones que agrupa las escuchas cuya canción ya no está en la fonoteca. -->
-    <string name="recount_deleted_songs">Canciones borradas</string>
     <!-- El sector de la tarta que agrupa los géneros demasiado pequeños para dibujarse aparte. -->
     <string name="recount_other_genres">Otros</string>
     <!-- Subtítulo de una fila de cualquiera de los tres tops:
          "42 reproducciones | 2:51:20 | 18%". El porcentaje es sobre las REPRODUCCIONES del año, no
          sobre el tiempo (ver RecountEntry.share); el %% es un porcentaje literal. -->
     <string name="recount_entry_stats">%1$s | %2$s | %3$d%%</string>
+    <!-- Una fila del top de países: "42 reproducciones | 3 artistas | 2:51:20 | 18%". El %% es un
+         porcentaje literal. -->
+    <string name="recount_country_stats">%1$s | %2$s | %3$s | %4$d%%</string>
+    <plurals name="recount_artist_count">
+        <item quantity="one">%d artista</item>
+        <item quantity="other">%d artistas</item>
+    </plurals>
+    <!-- Nombres de países desaparecidos que pueden venir de MusicBrainz como país de un artista
+         (los actuales los da el sistema). -->
+    <string name="country_soviet_union">Unión Soviética</string>
+    <string name="country_yugoslavia">Yugoslavia</string>
+    <string name="country_serbia_and_montenegro">Serbia y Montenegro</string>
+    <string name="country_czechoslovakia">Checoslovaquia</string>
+    <string name="country_east_germany">Alemania del Este</string>
+    <string name="country_netherlands_antilles">Antillas Neerlandesas</string>
     <!-- Una entrada de la leyenda de la tarta: "Rock 38%". El %% es un porcentaje literal. -->
     <string name="recount_legend_entry">%1$s %2$d%%</string>
     <string name="recount_year_empty">No escuchaste nada en %d</string>
@@ -753,17 +802,44 @@
         <item quantity="one">%d canción sin año</item>
         <item quantity="other">%d canciones sin año</item>
     </plurals>
+    <!-- Edad musical del Recount (ver RecountRepository.musicalAge). -->
+    <string name="recount_musical_age_title">Edad musical</string>
+    <string name="recount_musical_age_info">Toca aquí para ver cómo se calcula la edad</string>
+    <string name="recount_musical_age_dialog_title">Cómo se calcula la edad musical</string>
+    <string name="recount_musical_age_dialog_text">En UltiMusic, la edad musical se calcula obteniendo el número de reproducciones de más o de menos que hubo para cada período en comparación con la media de toda la fonoteca.</string>
+    <!-- Segundo párrafo del diálogo, más detallado. -->
+    <string name="recount_musical_age_dialog_detail">Cada período es una ventana de 5 años. Las ventanas que se escuchan menos que la media, o en las que se escucharon menos de 3 canciones distintas, no cuentan. Cada ventana que cuenta aporta la edad que tendrías ahora si hubieras tenido 16 años cuando salió esa música, según lo que se escuchó de más.</string>
+    <!-- Cabeceras de la tabla del diálogo: década, canciones en la fonoteca, reproducciones del
+         año, reproducciones esperadas, peso en la media (%) y años que aporta a la edad. Deben ser
+         cortas: son seis columnas en el ancho de un móvil. -->
+    <string name="recount_musical_age_col_decade">Década</string>
+    <string name="recount_musical_age_col_songs">Canc.</string>
+    <string name="recount_musical_age_col_plays">Repr.</string>
+    <string name="recount_musical_age_col_expected">Esper.</string>
+    <string name="recount_musical_age_col_weight">Peso</string>
+    <string name="recount_musical_age_col_years">Años</string>
+    <string name="recount_musical_age_total">Total</string>
+    <!-- "Media de la fonoteca: 0,36 reproducciones por canción". -->
+    <string name="recount_musical_age_ratio">Media de la fonoteca: %s reproducciones por canción</string>
+    <plurals name="recount_musical_age_without_year">
+        <item quantity="one">%d reproducción no cuenta por no tener año (o tenerlo antes de 1950)</item>
+        <item quantity="other">%d reproducciones no cuentan por no tener año (o tenerlo antes de 1950)</item>
+    </plurals>
 
     <!-- Entrada de Recount en la pantalla de Ajustes, la última de todas. -->
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Lo que más has escuchado este año</string>
     <string name="settings_recount_open">Ver UltiMusic Recount</string>
-
-    <!-- Aviso de la última semana de diciembre (RecountReminder/RecountReminderWorker). -->
+    <!-- Aviso de diciembre (RecountReminder/RecountReminderWorker). -->
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">¿Por qué no miras tu UltiMusic Recount de %d?</string>
     <string name="recount_reminder_text">Mira lo que más has escuchado este año</string>
     <string name="recount_reminder_see">Ver</string>
-    <string name="recount_reminder_later">Ahora no</string>
+    <string name="recount_reminder_not_interested">No me interesa</string>
+    <!-- Diálogo al abrir la app cuando la Play Store tiene una versión más nueva que la instalada. -->
+    <string name="update_available_title">Actualización disponible</string>
+    <string name="update_available_text">Hay una versión disponible que es más reciente que la que tienes en tu dispositivo</string>
+    <string name="update_available_go">Ir a la Play Store</string>
+    <string name="update_available_later">Ahora no</string>
 
 </resources>

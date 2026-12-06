@@ -73,7 +73,7 @@ class MetadataSuggestionsViewModel : ViewModel() {
     /**
      * Lanza la búsqueda la PRIMERA vez que se llama; si el sistema recrea el diálogo (p. ej. al
      * girar la pantalla) y vuelve a llamar con los mismos argumentos, no la repite — mismo guard
-     * que [MetadataEditorViewModel.setSongId].
+     * que [MetadataEditorViewModel.setSongIds].
      */
     fun search(kind: SuggestionKind, primaryQuery: String, secondaryQuery: String) {
         if (lastQuery != null) return

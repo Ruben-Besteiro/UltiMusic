@@ -54,6 +54,7 @@ class SortDialogFragment : DialogFragment() {
 
     private lateinit var fieldsGroup: RadioGroup
     private lateinit var invertCheckbox: CheckBox
+    private lateinit var countriesCheckbox: CheckBox
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val tab = this.tab
@@ -83,6 +84,16 @@ class SortDialogFragment : DialogFragment() {
             content.findViewById<RadioButton>(id).buttonTintList = ColorStateList.valueOf(accent)
         }
         invertCheckbox.buttonTintList = ColorStateList.valueOf(accent)
+
+        // "Ver países": solo en Artistas (ver LibraryViewModel.showCountries). Con ella encima, la
+        // separación hasta "Invertir orden" la pone ella y la de abajo se reduce.
+        countriesCheckbox = content.findViewById(R.id.sortShowCountries)
+        if (tab == LibraryTab.ARTISTS) {
+            countriesCheckbox.isVisible = true
+            countriesCheckbox.buttonTintList = ColorStateList.valueOf(accent)
+            countriesCheckbox.isChecked = libraryViewModel.showCountries.value
+            (invertCheckbox.layoutParams as android.view.ViewGroup.MarginLayoutParams).topMargin = 0
+        }
 
         val current = tab.sanitize(currentOption())
         fieldsGroup.check(fieldButtons.getValue(current.field))
@@ -179,8 +190,11 @@ class SortDialogFragment : DialogFragment() {
             LibraryTab.SONGS -> songsViewModel.setSort(option)
             LibraryTab.TAGS -> tagsViewModel.setSort(option)
             LibraryTab.PLAYLISTS -> playlistsViewModel.setSort(option)
-            LibraryTab.ALBUMS, LibraryTab.ARTISTS, LibraryTab.GENRES ->
+            LibraryTab.ALBUMS, LibraryTab.GENRES -> libraryViewModel.setSort(tab, option)
+            LibraryTab.ARTISTS -> {
                 libraryViewModel.setSort(tab, option)
+                libraryViewModel.setShowCountries(countriesCheckbox.isChecked)
+            }
             LibraryTab.ARTIST_SONGS, LibraryTab.GENRE_SONGS, LibraryTab.TAG_SONGS ->
                 FichaSort.set(tab, option)
         }

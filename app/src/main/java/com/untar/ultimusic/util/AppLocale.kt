@@ -130,7 +130,7 @@ object AppLocale {
         serbocroatian(),
         Language("ru", "Русский", R.drawable.flag_russia),
         Language("tr", "Türkçe", R.drawable.flag_turkey),
-        Language("sw", "Kiswahili", R.drawable.flag_tanzania),
+        Language("sw", "Kiswahili", R.drawable.flag_east_african_community),
         Language("he", "עברית", R.drawable.flag_israel, aliases = setOf("iw")),
         Language("ar", "العربية", R.drawable.flag_arabia),
         Language("fa", "فارسی", R.drawable.flag_iran, aliases = setOf("prs")),

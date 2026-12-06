@@ -60,7 +60,7 @@ object AccentTint {
      * Tiñe el icono de un botón cuyo FONDO ya se pintó con [accent] (un FAB, el círculo de la
      * portada...), con blanco o negro según haga falta para que se lea encima — igual que hace la
      * burbuja de letra de la barra de scroll con [DynamicColor.onColor]
-     * (ver [com.untar.ultimusic.ui.common.ScrollbarDrag]).
+     * (ver [com.untar.ultimusic.ui.common.attachScrollbarDrag]).
      *
      * Antes cada botón de estos llevaba su icono a un color FIJO en el XML (blanco el de la
      * portada, negro el de la varita y el de crear lista): se leían bien mientras el acento por

@@ -10,6 +10,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.untar.ultimusic.data.AccentThemePreferences
 import com.untar.ultimusic.data.DynamicColorPreferences
 import com.untar.ultimusic.data.ThemePreferences
 import java.util.concurrent.ConcurrentHashMap
@@ -42,21 +43,22 @@ import kotlinx.coroutines.withContext
 object DynamicColor {
 
     /**
-     * El amarillo de siempre: se usa mientras no hay carátula de la que sacar nada.
+     * El color del tema elegido en Ajustes ([AccentThemePreferences], el dorado por defecto): se usa
+     * mientras no hay carátula de la que sacar nada o con el color dinámico apagado.
      *
-     * Tiene que valer lo mismo que `@color/um_gold` (res/values/colors.xml). Está repetido aquí
-     * como constante, y no leído del recurso, porque hace falta como valor inicial en sitios que no
-     * tienen un `Context` a mano (los campos `accent` de los adaptadores, por ejemplo). Si se cambia
-     * el amarillo de la app hay que cambiarlo en los dos sitios.
+     * Se lee en cada acceso, no es una constante: cambiar el tema en Ajustes lo cambia al momento.
+     * Los `@color/um_gold*` del XML siguen siendo el dorado, pero solo como valor de arranque que el
+     * acento pisa en cuanto llega.
      */
-    const val DEFAULT = 0xFFFBC10E.toInt()
+    val DEFAULT: Int get() = AccentThemePreferences.color.value
 
     /**
-     * Para una carátula sin color real (blanco y negro o casi): más claro que el fondo negro de la
-     * app, pero sin inventar un matiz que no está en la imagen (ver el porqué en [pickSwatch], que
-     * es quien de verdad decide cuándo hace falta este recurso en vez de [DEFAULT]).
+     * Para una carátula sin color real (blanco y negro o casi): el mismo gris del tema "Gris",
+     * válido en modo claro y oscuro y sin inventar un matiz que no está en la imagen (ver el porqué
+     * en [pickSwatch], que es quien de verdad decide cuándo hace falta este recurso en vez de
+     * [DEFAULT]).
      */
-    private const val GRAYSCALE_FALLBACK = 0xFFA0A0A0.toInt()
+    private const val GRAYSCALE_FALLBACK = AccentThemePreferences.GRAY
 
     /**
      * Carga la imagen indicada (cualquier dato que entienda Coil: un [Uri], un
@@ -193,6 +195,20 @@ object DynamicColor {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(color, hsl)
         hsl[1] = hsl[1].coerceAtLeast(MIN_SATURATION)
+        hsl[2] = hsl[2].coerceIn(MIN_LIGHTNESS, MAX_LIGHTNESS)
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    /**
+     * Un color elegido con el color picker del tema, ajustado igual que [readable] (luminosidad en
+     * la franja media-alta y saturación mínima) para que no pueda quedar negro sobre negro ni tan
+     * claro que rompa los tonos [dark]/[faint]. Un gris (saturación por debajo de
+     * [MIN_SOURCE_SATURATION]) se queda gris en vez de recibir un matiz inventado.
+     */
+    fun forTheme(color: Int): Int {
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(color, hsl)
+        if (hsl[1] >= MIN_SOURCE_SATURATION) hsl[1] = hsl[1].coerceAtLeast(MIN_SATURATION)
         hsl[2] = hsl[2].coerceIn(MIN_LIGHTNESS, MAX_LIGHTNESS)
         return ColorUtils.HSLToColor(hsl)
     }

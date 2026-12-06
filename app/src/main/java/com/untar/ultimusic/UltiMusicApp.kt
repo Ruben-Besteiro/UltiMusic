@@ -62,9 +62,10 @@ class UltiMusicApp : Application() {
         PlaylistResumeStore.init(this)
         PlaylistHistoryStore.init(this)
         CollectionShuffleStore.init(this)
+        com.untar.ultimusic.util.RepeatModeStore.init(this)
         PlaylistRepository.init(this)
         RecountReminder.init(this)
-        // Deja encolado el trabajo diario que ofrece el Recount la última semana de diciembre. Es
+        // Deja encolado el trabajo diario que ofrece el Recount durante todo diciembre. Es
         // idempotente (ExistingPeriodicWorkPolicy.KEEP), así que llamarlo en cada arranque no
         // reinicia nada.
         RecountReminderWorker.schedule(this)
@@ -81,5 +82,8 @@ class UltiMusicApp : Application() {
         // UltiMusic de quien actualiza, quita carpetas sin permiso y repara imágenes que falten
         // tras restaurar una copia (ver LibraryRepository.prepareStorage).
         appScope.launch { LibraryRepository.get(this@UltiMusicApp).prepareStorage() }
+        // País de los artistas para su bandera: se queda observando la tabla de artistas mientras
+        // viva el proceso (ver ArtistCountryFetcher).
+        com.untar.ultimusic.data.ArtistCountryFetcher.start(this, appScope)
     }
 }

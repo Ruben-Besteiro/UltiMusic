@@ -25,7 +25,7 @@
         android:paddingHorizontal="24dp"
         android:gravity="center"
         android:text="@string/tags_no_custom_hint"
-        android:textColor="@color/um_on_surface_muted"
+        android:textColor="@color/um_on_background"
         android:textSize="16sp"
         android:visibility="gone" />
 

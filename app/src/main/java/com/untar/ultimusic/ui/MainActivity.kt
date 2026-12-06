@@ -1,7 +1,9 @@
 package com.untar.ultimusic.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +33,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.material.tabs.TabLayoutMediator
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.LibraryRepository
@@ -192,7 +196,84 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermissionIfNeeded()
         handleViewIntent(intent)       /** "Abrir con UltiMusic" desde un gestor de archivos **/
         handleRecountIntent(intent)    /** Toque en la notificación de UltiMusic Recount **/
-        offerRecountIfDue()            /** Última semana de diciembre: se ofrece solo **/
+        // Solo un aviso por arranque, por orden de prioridad: Recount > actualización > valoración. Si
+        // sale uno, los siguientes esperan al próximo arranque. Ni el de actualización ni el de
+        // valoración se repiten al recrear la actividad (girar la pantalla...).
+        // Corrutina porque saber si hay Recount exige mirar el historial en la BD.
+        val firstCreate = savedInstanceState == null
+        lifecycleScope.launch {
+            ReviewPrompt.recordFirstOpen(applicationContext)   /** Para las 24 h de la valoración **/
+            val recountOffered = offerRecountIfDue()   /** Diciembre con escuchas: se ofrece solo **/
+            if (!recountOffered && firstCreate) {
+                offerUpdateIfAvailable(               /** Hay una versión más nueva en la Play Store **/
+                    onNoUpdate = { offerReviewIfDue() } /** 24 h desde la primera apertura y ya escuchada: valoración **/
+                )
+            }
+        }
+    }
+
+    /**
+     * Le pregunta a la Play Store (Play In-App Updates) si hay una versión más nueva que la
+     * instalada y, si la hay, lo avisa con un diálogo propio. La librería solo se usa para SABER si
+     * hay actualización; "Ir a la Play Store" abre la ficha de la app y el usuario actualiza desde
+     * allí.
+     *
+     * Solo funciona con la app instalada desde Play: con una instalada por adb o de otra tienda, la
+     * consulta falla o dice que no hay nada, y no se enseña ningún diálogo. "Ahora no" no guarda
+     * nada: el aviso vuelve a salir en el siguiente arranque mientras siga habiendo actualización.
+     *
+     * [onNoUpdate] se llama cuando NO se enseña el aviso (no hay actualización o la consulta falló),
+     * para que el siguiente aviso de la cadena pueda salir en este arranque.
+     */
+    private fun offerUpdateIfAvailable(onNoUpdate: () -> Unit) {
+        AppUpdateManagerFactory.create(this).appUpdateInfo
+            .addOnSuccessListener { info ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) {
+                    onNoUpdate()
+                    return@addOnSuccessListener
+                }
+                showUpdateDialog()
+            }
+            // Sin Play Store, sin red o instalada fuera de Play: no se avisa de nada.
+            .addOnFailureListener { if (!isFinishing && !isDestroyed) onNoUpdate() }
+    }
+
+    /** El diálogo nativo de valoración de la Play Store, si toca (ver [ReviewPrompt]). */
+    private fun offerReviewIfDue() {
+        lifecycleScope.launch {
+            if (ReviewPrompt.isDue(applicationContext)) ReviewPrompt.launch(this@MainActivity)
+        }
+    }
+
+    private fun showUpdateDialog() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.update_available_title)
+            .setMessage(R.string.update_available_text)
+            .setPositiveButton(R.string.update_available_go) { _, _ -> openPlayStoreListing() }
+            .setNegativeButton(R.string.update_available_later, null)
+            .show()
+        // Mismo motivo que en offerRecountIfDue: el acento se sigue en vivo mientras esté abierto.
+        val accentJob = lifecycleScope.launch {
+            playerViewModel.accentColor.collect { accent -> AccentTint.buttons(dialog, accent) }
+        }
+        dialog.setOnDismissListener { accentJob.cancel() }
+    }
+
+    /** La ficha de UltiMusic en la app de Play Store o, si no está, en el navegador. */
+    private fun openPlayStoreListing() {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+            .setPackage("com.android.vending")
+        try {
+            startActivity(market)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+                )
+            )
+        }
     }
 
     /**
@@ -207,8 +288,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * UltiMusic Recount, cuando llega de fuera: el usuario ha tocado la notificación de la última
-     * semana de diciembre (ver [RecountReminder]). El extra se consume al leerlo para que, si el
+     * UltiMusic Recount, cuando llega de fuera: el usuario ha tocado la notificación de
+     * diciembre (ver [RecountReminder]). El extra se consume al leerlo para que, si el
      * sistema reentrega el mismo `Intent` -al girar la pantalla, por ejemplo-, la pantalla no se
      * vuelva a abrir sola encima de lo que estuviera haciendo.
      */
@@ -219,22 +300,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * El aviso de arranque de la última semana de diciembre. Es la otra mitad del recordatorio, y
+     * El aviso de arranque de diciembre. Es la otra mitad del recordatorio, y
      * existe además de la notificación porque no depende de ningún permiso: si el usuario denegó
      * `POST_NOTIFICATIONS`, esta es la única forma de que se entere.
      *
-     * "Ahora no" no marca nada a propósito: el aviso vuelve a salir en el siguiente arranque hasta
-     * que se entre al Recount o hasta que se acabe el año. Lo que sí lo apaga -las dos vías a la
-     * vez- es ENTRAR, y de eso se encarga [openRecount].
+     * Lo apagan -las dos vías a la vez, hasta el año siguiente- ENTRAR ([openRecount]) y "No me
+     * interesa", que marca el año como visto sin abrir nada: si se pulsa sin querer, el Recount
+     * sigue a mano en Ajustes todo diciembre. Cerrar el diálogo con atrás o tocando fuera no marca
+     * nada, y el aviso vuelve a salir en el siguiente arranque.
+     *
+     * Devuelve si ha enseñado el diálogo, para no apilarle encima el de actualización.
      */
-    private fun offerRecountIfDue() {
-        if (!RecountReminder.shouldRemind()) return
+    private suspend fun offerRecountIfDue(): Boolean {
+        if (!RecountReminder.shouldRemind(applicationContext)) return false
+        if (isFinishing || isDestroyed) return false
         val year = Calendar.getInstance().get(Calendar.YEAR)
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.recount_reminder_title, year))
             .setMessage(R.string.recount_reminder_text)
             .setPositiveButton(R.string.recount_reminder_see) { _, _ -> openRecount() }
-            .setNegativeButton(R.string.recount_reminder_later, null)
+            .setNegativeButton(R.string.recount_reminder_not_interested) { _, _ ->
+                RecountReminder.markSeen(this)
+            }
             .show()
         // Este aviso sale en el arranque, ANTES de que el servicio se enlace (ver
         // PlayerViewModel.accentColor y bindService en el propio ViewModel): un AccentTint.buttons
@@ -246,6 +333,7 @@ class MainActivity : AppCompatActivity() {
             playerViewModel.accentColor.collect { accent -> AccentTint.buttons(dialog, accent) }
         }
         dialog.setOnDismissListener { accentJob.cancel() }
+        return true
     }
 
     /**

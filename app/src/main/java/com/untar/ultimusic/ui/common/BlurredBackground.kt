@@ -68,12 +68,16 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
         private var builtLight: Boolean? = null
 
         /**
-         * La versión de las tarjetas. Al cambiar de imagen de fondo sigue devolviendo la anterior
-         * hasta que [lightBackground] (lanzada por MainActivity fuera del hilo principal) cambie
-         * las dos a la vez; solo se calcula aquí si todavía no hay ninguna.
+         * La versión de las tarjetas, o null si [lightBackground] (lanzada por MainActivity fuera
+         * del hilo principal) aún no la ha calculado. Al cambiar de imagen de fondo sigue
+         * devolviendo la anterior hasta que [lightBackground] cambie las dos a la vez.
+         *
+         * NUNCA la calcula aquí: se llama desde `onDraw`, y el desenfoque de 720 px de ancho en el
+         * hilo principal provocó un "UltiMusic no responde" (ANR del 3 dic 2026, justo al abrir la
+         * app tras instalarla, con el JIT aún frío). Mientras sea null, las tarjetas van opacas y
+         * MainActivity las repinta cuando termina el cálculo.
          */
-        fun get(context: Context): BlurredBackground =
-            instance ?: create(context, BackgroundPreferences.selected.value).also { instance = it }
+        fun ready(): BlurredBackground? = instance
 
         private fun create(context: Context, name: String?): BlurredBackground {
             // Desenfoque de verdad (no solo reducir y ampliar): las líneas finas, como las órbitas,
