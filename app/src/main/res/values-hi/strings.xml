@@ -54,6 +54,7 @@
     <string name="share_song_error">यह गाना शेयर नहीं किया जा सकता</string>
     <string name="delete_song">हटाएँ</string>
     <string name="delete_song_confirm">क्या <b>^1</b> को डिवाइस से हटाएँ?</string>
+    <string name="delete_song_failed">%1$s को हटाया नहीं जा सका</string>
     <string name="delete_album_confirm">क्या एल्बम <b>^1</b> और उसके सभी गाने डिवाइस से हटाएँ?</string>
     <string name="album_cover_desc">एल्बम कवर</string>
     <string name="song_cover_desc">गाने का कवर</string>

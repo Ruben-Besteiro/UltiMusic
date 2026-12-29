@@ -3,62 +3,54 @@ package com.untar.ultimusic.ui.playlists
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.PlaylistSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
 import com.untar.ultimusic.util.SortOption
 import com.untar.ultimusic.util.TextSearch
 import com.untar.ultimusic.util.sortedByOption
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
- * Estado de la pestaña de Listas. Vive en el ámbito de la ACTIVIDAD (`by activityViewModels()`)
- * para que lo compartan la pestaña de Listas, el diálogo de "añadir a lista" y la pestaña de
- * Canciones (que la usa para [forgetSong] al eliminar una canción).
+ * Estado de la pestaña de Listas. Vive en el ámbito de la ACTIVIDAD (`by activityViewModels()`) para
+ * que lo compartan la pestaña, la ficha de una lista y los diálogos de "añadir a lista".
  *
- * A diferencia de [LibraryViewModel], la fuente aquí son ARCHIVOS ([PlaylistRepository]), que no
- * reemiten solos al cambiar. Por eso hay un [tick]: cada vez que algo muta una lista se
- * incrementa, y los flujos derivados se recalculan. Combinamos además con la lista de canciones de
- * la biblioteca para poder resolver los nombres de archivo a canciones reales (recuento y duración).
+ * [PlaylistRepository] reemite solo con cada cambio, así que aquí no hay que refrescar nada a mano:
+ * basta cruzar los ids de cada lista con las canciones que se ven ahora mismo.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = PlaylistRepository.get()
     private val library = LibraryRepository.get(app)
-
-    /** Se incrementa tras cada cambio en disco para forzar la relectura de los flujos derivados. */
-    private val tick = MutableStateFlow(0)
 
     /** Criterio de orden de la pestaña, persistido (ver [SortPreferences]), igual que en
      *  [com.untar.ultimusic.ui.SongsViewModel] y [com.untar.ultimusic.ui.library.LibraryViewModel]. */
     private val _sort = MutableStateFlow(SortPreferences.get(LibraryTab.PLAYLISTS))
     val sort: StateFlow<SortOption> = _sort.asStateFlow()
 
-    /**
-     * Resúmenes de todas las listas (nombre, nº de canciones, duración total), ya ordenados. Depende
-     * del [tick], de la biblioteca y de [_sort]: si cambian los archivos, se reescanea la música o se
-     * cambia el orden, se repinta.
-     */
+    /** Resúmenes de todas las listas (nombre, nº de canciones, duración total), ya ordenados. */
     val playlists: StateFlow<List<PlaylistSummary>> =
-        combine(tick, library.songs, _sort) { _, songs, sort -> songs to sort }
-            .mapLatest { (songs, sort) -> buildSummaries(songs).sortedByOption(sort) }
+        combine(repository.playlists, library.songs, _sort) { lists, songs, sort ->
+            val byId = songs.associateBy { it.id }
+            lists.map { list ->
+                val resolved = list.songIds.mapNotNull { byId[it] }
+                PlaylistSummary(list.name, resolved.size, resolved.sumOf { it.duration })
+            }.sortedByOption(sort)
+        }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setSort(option: SortOption) {
@@ -66,118 +58,40 @@ class PlaylistsViewModel(app: Application) : AndroidViewModel(app) {
         SortPreferences.save(LibraryTab.PLAYLISTS, option)
     }
 
-    /**
-     * Unión de todos los nombres de archivo que están en alguna lista, reactiva al mismo [tick] que
-     * [playlists]. La usa [com.untar.ultimusic.ui.library.TagsViewModel] (vía
-     * `bindPlaylistFilenames`) para calcular la etiqueta predefinida "En ninguna lista" sin que
-     * [com.untar.ultimusic.data.LibraryRepository] tenga que depender de [PlaylistRepository]
-     * directamente (ver el comentario de `LibraryRepository.tagSummaries`).
-     */
-    val allFilenamesInPlaylists: StateFlow<Set<String>> =
-        tick.mapLatest { repository.allFilenamesInAnyPlaylist() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
-
-    /**
-     * Canciones de UNA lista, reactivas al [tick] compartido y a la biblioteca — igual que
-     * [playlists], pero resueltas para una sola lista en vez de resumidas para todas. La usa
-     * [com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment] para que su ficha se
-     * entere al instante de cualquier cambio de pertenencia hecho desde cualquier otra pantalla
-     * (p. ej. quitar la canción actual de esta misma lista desde su propio menú de 3 puntos, que
-     * pasa por [addSongs]/[removeSongs] y por tanto por este mismo [tick]).
-     */
+    /** Canciones de UNA lista, en su orden. Vacío si no existe. */
     fun songsOf(name: String): Flow<List<Song>> =
-        combine(tick, library.songs) { _, songs -> songs }
-            .mapLatest { songs ->
-                val byFilename = songs.associateBy { File(it.filePath).name }
-                repository.resolveSongs(name, byFilename)
-            }
+        combine(repository.playlists, library.songs) { lists, songs ->
+            val byId = songs.associateBy { it.id }
+            lists.firstOrNull { it.name == name }?.songIds.orEmpty().mapNotNull { byId[it] }
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     /**
      * Canciones que TODAVÍA no están en la lista [name], filtradas por [query] (buscador de
-     * [com.untar.ultimusic.ui.playlists.AddSongsToPlaylistDialogFragment]): con la caja de búsqueda
-     * vacía salen todas las que le falten. Mismo criterio "sin tildes/mayúsculas" que el resto de
-     * buscadores de la app (ver [TextSearch]) y mismo patrón que
-     * [com.untar.ultimusic.ui.library.TagsViewModel.songsNotInTag], pero resuelto contra un archivo
-     * de [PlaylistRepository] (nombres de archivo) en vez de contra `song_tag` (ids).
+     * [AddSongsToPlaylistDialogFragment]): con la caja de búsqueda vacía salen todas las que le falten.
+     * Mismo criterio "sin tildes/mayúsculas" que el resto de buscadores de la app (ver [TextSearch]).
      */
     fun songsNotIn(name: String, query: Flow<String>): Flow<List<Song>> =
-        combine(tick, library.songs, query) { _, songs, rawQuery -> songs to rawQuery }
-            .mapLatest { (songs, rawQuery) ->
-                val byFilename = songs.associateBy { File(it.filePath).name }
-                val inPlaylist = repository.resolveSongs(name, byFilename).mapTo(mutableSetOf()) { it.id }
-                val normalized = TextSearch.normalize(rawQuery)
-                songs.filter { it.id !in inPlaylist && TextSearch.contains(it.title, normalized) }
-            }
+        combine(repository.playlists, library.songs, query) { lists, songs, rawQuery ->
+            val inPlaylist = lists.firstOrNull { it.name == name }?.songIds.orEmpty().toSet()
+            val normalized = TextSearch.normalize(rawQuery)
+            songs.filter { it.id !in inPlaylist && TextSearch.contains(it.title, normalized) }
+        }.flowOn(Dispatchers.Default)
 
-    private suspend fun buildSummaries(songs: List<Song>): List<PlaylistSummary> {
-        val byFilename = songs.associateBy { File(it.filePath).name }
-        return repository.listPlaylistNames().map { name ->
-            val resolved = repository.resolveSongs(name, byFilename)
-            PlaylistSummary(
-                name = name,
-                songCount = resolved.size,
-                totalDuration = resolved.sumOf { it.duration }
-            )
-        }
-    }
+    // --- Mutaciones ---
 
-    /** Índice basename→canción de la biblioteca actual (para resolver una lista al abrirla). */
-    suspend fun songIndex(): Map<String, Song> =
-        library.songs.first().associateBy { File(it.filePath).name }
+    fun create(name: String) = launch { repository.createPlaylist(name) }
+    fun rename(oldName: String, newName: String) = launch { repository.renamePlaylist(oldName, newName) }
+    fun delete(name: String) = launch { repository.deletePlaylist(name) }
 
-    // --- Mutaciones (refrescan al terminar) ---
+    /** Si la lista no existe, la crea. */
+    fun addSongs(name: String, songIds: List<Long>) = launch { repository.addSongs(name, songIds) }
+    fun removeSongs(name: String, songIds: List<Long>) = launch { repository.removeSongs(name, songIds) }
 
-    fun create(name: String) = mutate { repository.createPlaylist(name) }
+    /** [songIds]: solo las que se ven en la ficha; las demás conservan su sitio (ver
+     *  [PlaylistRepository.reorder]). */
+    fun reorder(name: String, songIds: List<Long>) = launch { repository.reorder(name, songIds) }
 
-    /** Si el renombrado tiene éxito, el "Posición actual" guardado (ver [PlaylistResumeStore]) y el
-     *  historial de "ya reproducidas" (ver [PlaylistHistoryStore]) siguen a la lista con su nuevo
-     *  nombre en vez de quedarse huérfanos bajo el antiguo. (El aleatorio ya no es de cada lista sino
-     *  de todas a la vez, ver [com.untar.ultimusic.util.CollectionShuffleStore].) */
-    fun rename(oldName: String, newName: String) = mutate {
-        if (repository.renamePlaylist(oldName, newName)) {
-            PlaylistResumeStore.rename(oldName, newName)
-            PlaylistHistoryStore.rename(oldName, newName)
-        }
-    }
-
-    /** Borra también el "Posición actual" guardado y el historial de "ya reproducidas": sin esto, un
-     *  nombre reciclado para una lista nueva heredaría los de la borrada. */
-    fun delete(name: String) = mutate {
-        repository.deletePlaylist(name)
-        PlaylistResumeStore.clear(name)
-        PlaylistHistoryStore.clear(name)
-    }
-
-    fun addSongs(name: String, filenames: List<String>) = mutate { repository.addSongs(name, filenames) }
-    fun removeSongs(name: String, filenames: List<String>) = mutate { repository.removeSongs(name, filenames) }
-    fun reorder(name: String, filenames: List<String>) = mutate { repository.setFilenames(name, filenames) }
-
-    /**
-     * Saca una canción de TODAS las listas porque su archivo ya no existe. Lo dispara
-     * `MainActivity` cuando el reproductor no encuentra el archivo (ver `PlayerViewModel.missingFile`).
-     *
-     * Antes de tocar nada se comprueba que la carpeta de música sea legible: si no lo fuera, todas
-     * las canciones parecerían perdidas y vaciaríamos las listas del usuario, que son archivos
-     * suyos y no se pueden deshacer.
-     */
-    fun forgetSong(filename: String) = mutate {
-        if (library.libraryFolderReadable()) repository.removeSongFromAll(filename)
-    }
-
-    /** Igual que [forgetSong] pero para varios archivos a la vez (borrado desde la selección
-     *  múltiple de Canciones), en una sola pasada -no una llamada por canción- para no disparar
-     *  [tick] N veces seguidas. */
-    fun forgetSongs(filenames: List<String>) = mutate {
-        if (library.libraryFolderReadable()) filenames.forEach { repository.removeSongFromAll(it) }
-    }
-
-    /** Fuerza una relectura (p. ej. al volver a la pestaña, por si se editó el archivo desde fuera). */
-    fun refresh() { tick.value++ }
-
-    private fun mutate(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            block()
-            tick.value++
-        }
+    private fun launch(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 }

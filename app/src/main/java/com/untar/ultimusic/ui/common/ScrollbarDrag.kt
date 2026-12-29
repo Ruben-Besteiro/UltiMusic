@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
 
 private fun Int.dpToPx(density: Float): Int = (this * density).toInt()
@@ -62,6 +63,39 @@ class ScrollbarController internal constructor(
             it.setTextColor(DynamicColor.onColor(color))
         }
     }
+}
+
+/** A partir de cuántas alturas de lista de distancia un arrastre salta por posición (ver `dragTo`). */
+private const val FAR_JUMP_SCREENS = 2
+
+/** Filas por tipo que guarda el pool de reciclado de una lista con barra (ver el listener de hijos). */
+private const val POOL_PER_TYPE = 24
+
+/**
+ * Coloca la lista en el desplazamiento estimado [targetOffset] SIN pasar por las filas de en medio.
+ *
+ * Usa la misma estimación que `computeVerticalScrollOffset/Range` de `LinearLayoutManager` con
+ * `smoothScrollbarEnabled` (la de por defecto): alto medio por fila = rango / nº de filas. Así la
+ * lista acaba donde dice el pulgar. En una rejilla las "filas" son filas de la rejilla (es lo que
+ * cuenta GridLayoutManager para esas mismas cifras).
+ *
+ * Devuelve false si no sabe hacerlo (otro LayoutManager): entonces se usa `scrollBy`.
+ */
+private fun RecyclerView.jumpTo(targetOffset: Int, maxOffset: Int, scrollRange: Int, itemCount: Int): Boolean {
+    val lm = layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return false
+    if (lm.orientation != RecyclerView.VERTICAL || lm.reverseLayout || scrollRange <= 0) return false
+    val grid = lm as? androidx.recyclerview.widget.GridLayoutManager
+    val spanCount = grid?.spanCount ?: 1
+    val defaultSpans = grid == null || grid.spanSizeLookup is androidx.recyclerview.widget.GridLayoutManager.DefaultSpanSizeLookup
+    if (!defaultSpans) return false
+    val rowCount = (itemCount + spanCount - 1) / spanCount
+    val rowHeight = scrollRange.toFloat() / rowCount
+    if (rowHeight <= 0f) return false
+    val exactRow = targetOffset.coerceIn(0, maxOffset) / rowHeight
+    val row = exactRow.toInt().coerceIn(0, rowCount - 1)
+    val intoRowPx = ((exactRow - row) * rowHeight).toInt()
+    lm.scrollToPositionWithOffset(row * spanCount, -intoRowPx)
+    return true
 }
 
 /**
@@ -203,31 +237,52 @@ fun RecyclerView.attachScrollbarDrag(
 
     var isDraggingScrollbar = false
 
+    /** Dedo de un arrastre que no se pudo aplicar porque el salto anterior aún no se había maquetado. */
+    var deferredY: Float? = null
+
     /**
      * Salta al punto de la lista que corresponde a la altura [touchY] del dedo.
      *
-     * OJO: mueve la lista con [RecyclerView.scrollBy] sobre un desplazamiento en PÍXELES, calculado
-     * con la misma estimación (`computeVerticalScrollRange/Offset/Extent`) que ya usa el pulgar para
-     * su propia posición — así los dos coinciden siempre por construcción, nunca pueden desincronizarse.
+     * El destino se calcula en PÍXELES con la misma estimación (`computeVerticalScrollRange/Offset/
+     * Extent`) que usa el pulgar para su posición, así que los dos coinciden por construcción.
      *
-     * Antes se usaba `LinearLayoutManager.scrollToPositionWithOffset(position, 0)`, que en la
-     * rejilla de Álbumes (filas de alto variable por el subtítulo) provocaba que, sobre todo con
-     * arrastres rápidos, la lista se recolocara sola justo DESPUÉS de soltar el dedo — un efecto
-     * observado incluso con la fila reservando 2 líneas fijas de subtítulo. `scrollToPositionWithOffset`
-     * dispara un mecanismo de "ancla pendiente" propio de `LinearLayoutManager` (pensado para saltos
-     * puntuales tipo "ir al principio de la sección X"), no para redibujar en cada frame de un
-     * arrastre; encadenar muchos saltos por segundo dejaba ese mecanismo inestable durante varios
-     * pases de layout más. `scrollBy` es justo lo que usa el `FastScroller` nativo de
-     * `androidx.recyclerview` para esto mismo, y es el mismo camino que ya recorre un scroll normal
-     * con el dedo (que nunca mostró este problema).
+     * - Distancias cortas: [RecyclerView.scrollBy], el mismo camino que un scroll con el dedo y que
+     *   el `FastScroller` de androidx.
+     * - Distancias de más de [FAR_JUMP_SCREENS] pantallas: [jumpTo], por posición. `scrollBy` maqueta
+     *   y enlaza cada fila del camino: de arriba abajo con 2.000 canciones eran ~2 s congelada.
+     *
+     * Historia: antes se saltaba SIEMPRE con `scrollToPositionWithOffset`, y en la rejilla de Álbumes
+     * la lista se recolocaba sola justo después de soltar, por encadenar muchos saltos ("ancla
+     * pendiente" de `LinearLayoutManager`) antes de que se maquetara el anterior. Por eso ahora
+     * nunca hay dos pendientes: si el anterior no se ha maquetado aún (`isLayoutRequested`), este
+     * dedo se guarda en [deferredY] y se aplica después.
      */
     fun dragTo(touchY: Float) {
         val itemCount = adapter?.itemCount ?: 0
         if (itemCount == 0) return
+        // Ver CoverLoader.setPaused: las filas que solo se ven un fotograma no piden carátula.
+        CoverLoader.setPaused(true)
         val fraction = (touchY / height).coerceIn(0f, 1f)
-        val range = (computeVerticalScrollRange() - computeVerticalScrollExtent()).coerceAtLeast(1)
+        // Un salto por posición sigue pendiente de maquetar: las cifras de scroll aún son las de
+        // antes. No se encadena otro (ver jumpTo); se guarda el dedo y se aplica al acabar.
+        if (isLayoutRequested) {
+            deferredY = touchY
+            moveThumbTo(fraction)
+            return
+        }
+        deferredY = null
+        val scrollRange = computeVerticalScrollRange()
+        val range = (scrollRange - computeVerticalScrollExtent()).coerceAtLeast(1)
         val targetOffset = (fraction * range).toInt()
-        scrollBy(0, targetOffset - computeVerticalScrollOffset())
+        val delta = targetOffset - computeVerticalScrollOffset()
+        // `scrollBy` maqueta y enlaza TODAS las filas que hay por el camino (carátula, etiquetas,
+        // medida...): arrastrar de arriba abajo con miles de canciones eran miles de filas en un solo
+        // fotograma. Un salto lejano se hace por posición, que solo enlaza las filas visibles.
+        if (kotlin.math.abs(delta) > height * FAR_JUMP_SCREENS && jumpTo(targetOffset, range, scrollRange, itemCount)) {
+            // nada más: la lista se coloca en el próximo pase de maquetado
+        } else {
+            scrollBy(0, delta)
+        }
         // Mueve las dos vistas a la vez: la burbuja ya no se coloca a la altura del dedo por su
         // cuenta, va pegada al pulgar.
         moveThumbTo(fraction)
@@ -239,12 +294,49 @@ fun RecyclerView.attachScrollbarDrag(
 
     fun endDrag() {
         if (!isDraggingScrollbar) return
+        // El último dedo no llegó a aplicarse (salto pendiente): se aplica tras el maquetado, para
+        // que la lista acabe justo donde se soltó.
+        deferredY?.let { y ->
+            deferredY = null
+            fun applyWhenLaidOut() {
+                if (isDraggingScrollbar) return // ha empezado otro arrastre: manda ese
+                if (isLayoutRequested) { post { applyWhenLaidOut() }; return }
+                ignoreScrollSync = true
+                dragTo(y)
+                ignoreScrollSync = false
+            }
+            post { applyWhenLaidOut() }
+        }
         isDraggingScrollbar = false
         stopScroll()
         bubble?.animate()?.alpha(0f)?.setDuration(FADE_DURATION_MS)?.start()
         scheduleHide()
         ignoreScrollSync = false
+        CoverLoader.setPaused(false)
     }
+
+    // Si la lista desaparece en mitad de un arrastre (se cierra la ficha, cambia de pestaña) no
+    // llega el UP: sin esto las carátulas de TODA la app se quedarían en pausa.
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = Unit
+        override fun onViewDetachedFromWindow(v: View) {
+            if (isDraggingScrollbar) endDrag()
+        }
+    })
+
+    // Un salto lejano descarta todas las filas visibles y necesita otras tantas: con el pool por
+    // defecto (5 por tipo) se tiraban las sobrantes y en el siguiente salto había que inflar otras
+    // nuevas (~19 ms por salto medidos en el emulador). Con sitio para un par de pantallas, tras el
+    // primer salto ya no se infla ninguna.
+    val pooledTypes = HashSet<Int>()
+    addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+        override fun onChildViewAttachedToWindow(view: View) {
+            val type = getChildViewHolder(view)?.itemViewType ?: return
+            if (pooledTypes.add(type)) recycledViewPool.setMaxRecycledViews(type, POOL_PER_TYPE)
+        }
+
+        override fun onChildViewDetachedFromWindow(view: View) = Unit
+    })
 
     // OJO: esto NO puede ser un `setOnTouchListener`. Un RecyclerView es un ViewGroup, y un
     // ViewGroup reparte el toque a sus hijos ANTES de mirar su propio `OnTouchListener`; como las

@@ -63,7 +63,7 @@ import androidx.room.PrimaryKey
  *
  * [youtubeChannelId] es el canal que subió ese vídeo, refrescado junto con [youtubeViewCount] y por
  * el mismo motivo. Es un dato puramente interno: no se enseña en ninguna pantalla, solo sirve de
- * materia prima para que [com.untar.ultimusic.data.LibraryRepository.refreshYouTubeStatsIfDue]
+ * materia prima para que [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue]
  * calcule la "popularidad" de cada artista —el canal que más se repite entre las canciones donde ese
  * artista es el principal— y la guarde en
  * [com.untar.ultimusic.data.db.entities.ArtistEntity.youtubeChannelId]/
@@ -102,7 +102,7 @@ data class SongEntity(
     /**
      * Cuándo se creó el archivo en disco (`File.lastModified()`, milisegundos epoch), usado como
      * "fecha de creación" para la etiqueta predefinida "Canciones descargadas recientemente" (ver
-     * [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]). Se rellena al escanear (ver
+     * [com.untar.ultimusic.data.library.LibraryRepository.resolveSongsOfTag]). Se rellena al escanear (ver
      * `ScannedSong.toEntity`) y se conserva tal cual si la canción solo cambia de carpeta: mover un
      * archivo no debería resetear cuándo se "añadió" a la fonoteca. Default `0` solo para no romper
      * construcciones con nombre existentes; las filas ya guardadas antes de esta columna se

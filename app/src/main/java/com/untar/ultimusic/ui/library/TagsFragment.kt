@@ -21,7 +21,6 @@ import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
 import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.common.sectionLetter
-import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
 import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.launch
 
@@ -37,7 +36,6 @@ import kotlinx.coroutines.launch
 class TagsFragment : Fragment(R.layout.fragment_tags) {
 
     private val tagsViewModel: TagsViewModel by activityViewModels()
-    private val playlistsViewModel: PlaylistsViewModel by activityViewModels()
     private val playerViewModel: PlayerViewModel by activityViewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -99,14 +97,6 @@ class TagsFragment : Fragment(R.layout.fragment_tags) {
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Por si se editó un archivo de lista desde fuera de la app (mismo motivo que
-        // PlaylistsFragment.onResume/CollectionDetailDialogFragment.onResume): recalcula "En ninguna
-        // lista", la única etiqueta predefinida que depende de las Listas.
-        playlistsViewModel.refresh()
     }
 
     private fun showEditTagDialog(tag: TagSummary) {

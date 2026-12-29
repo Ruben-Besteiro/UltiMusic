@@ -653,7 +653,7 @@ class SettingsDialogFragment : DialogFragment() {
     }
 
     /**
-     * La cuadrícula de banderas del selector de idioma (ver [AppLocale]): 5 columnas x 5 filas, en el
+     * La cuadrícula de banderas del selector de idioma (ver [AppLocale]): 5 columnas x 6 filas, en el
      * orden de [AppLocale.LANGUAGES]. Tocar una cambia el idioma de toda la aplicación al instante
      * -[AppLocale.select] recrea sola cualquier Activity viva- y mueve el borde marcado a la bandera
      * recién elegida. Tocar la que ya está seleccionada no hace nada.
@@ -686,32 +686,48 @@ class SettingsDialogFragment : DialogFragment() {
     }
 
     /**
-     * Desplegable del alfabeto del serbocroata (latín / cirílico). Solo se ve mientras ese es el
-     * idioma activo (ver [updateLanguageSelection]). El valor inicial es el elegido antes o, si no
-     * hay, el que toca por el país del usuario ([AppLocale.serbocroatianScript]).
+     * Desplegable del alfabeto del idioma activo, si tiene varios ([AppLocale.scriptChoice]:
+     * serbocroata, persa, uzbeco, chino). Solo se ve mientras uno de ellos es el idioma activo, y sus
+     * opciones las monta [updateLanguageSelection] según cuál sea. El valor inicial es el elegido
+     * antes o, si no hay, el que toca por el país del usuario ([AppLocale.script]).
      */
     private fun setupScriptSpinner() {
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, SCRIPT_LABELS)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        scriptSpinner.adapter = adapter
-        scriptSpinner.setSelection(scriptPosition())
         scriptSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val choice = spinnerChoice ?: return
                 // El Spinner dispara esto al montarse con lo que ya había: no hay nada que cambiar.
-                if (position == scriptPosition()) return
-                AppLocale.setSerbocroatianScript(if (position == 1) AppLocale.SCRIPT_CYRILLIC else AppLocale.SCRIPT_LATIN)
+                if (position == scriptPosition(choice)) return
+                AppLocale.setScript(choice, choice.options[position].code)
                 rebuildLanguageGrid()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
     }
 
-    private fun scriptPosition(): Int = if (AppLocale.serbocroatianScript() == AppLocale.SCRIPT_CYRILLIC) 1 else 0
+    /** El idioma cuyas opciones tiene ahora mismo el desplegable de alfabeto (null si ninguno). */
+    private var spinnerChoice: AppLocale.ScriptChoice? = null
+
+    private fun scriptPosition(choice: AppLocale.ScriptChoice): Int =
+        choice.options.indexOfFirst { it.code == AppLocale.script(choice) }.coerceAtLeast(0)
+
+    /** Pone en el desplegable las opciones de [choice], con la suya marcada, si no las tenía ya. */
+    private fun bindScriptSpinner(choice: AppLocale.ScriptChoice?) {
+        scriptSpinner.isVisible = choice != null
+        if (choice == null || choice === spinnerChoice) return
+        spinnerChoice = choice
+        val labels = choice.options.map { it.label }
+        // Sin texto que traducir, a propósito: cada opción va en su propia escritura.
+        scriptSpinner.contentDescription = labels.joinToString(" / ")
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, labels)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        scriptSpinner.adapter = adapter
+        scriptSpinner.setSelection(scriptPosition(choice))
+    }
 
     /**
-     * Reconstruye la cuadrícula de banderas: la celda del serbocroata pasa a ser otro objeto al
-     * cambiar su alfabeto y la selección se decide por igualdad. Se le vuelve a poner el acento,
-     * que de otro modo solo se aplica al llegar un color nuevo.
+     * Reconstruye la cuadrícula de banderas: la celda de un idioma con varios alfabetos pasa a ser
+     * otro objeto al cambiar el suyo y la selección se decide por igualdad. Se le vuelve a poner el
+     * acento, que de otro modo solo se aplica al llegar un color nuevo.
      */
     private fun rebuildLanguageGrid() {
         setupLanguage()
@@ -723,7 +739,7 @@ class SettingsDialogFragment : DialogFragment() {
 
     private fun updateLanguageSelection() {
         val current = AppLocale.current()
-        scriptSpinner.isVisible = current.matches("sr")
+        bindScriptSpinner(AppLocale.scriptChoice(current))
         languageCells.forEach { (language, cell) ->
             cell.findViewById<View>(R.id.flagSelectedBorder).isVisible = language == current
         }
@@ -759,7 +775,7 @@ class SettingsDialogFragment : DialogFragment() {
      * Confirmación antes de quitar una carpeta raíz: a diferencia de la lista gris, aquí sí hay
      * riesgo real de perder datos (la próxima reconciliación borra de verdad las canciones exclusivas
      * de esa carpeta si no reaparecen con el mismo nombre en otra vigilada, ver
-     * [com.untar.ultimusic.data.LibraryRepository.removeLibraryRoot]).
+     * [com.untar.ultimusic.data.library.LibraryRepository.removeLibraryRoot]).
      */
     private fun showRemoveLibraryRootDialog(root: LibraryRoot) {
         val treeUri = Uri.parse(root.path)
@@ -1573,9 +1589,5 @@ class SettingsDialogFragment : DialogFragment() {
         )
 
         @Volatile
-        private var backupInProgress = false
-
-        /** Opciones del desplegable del alfabeto del serbocroata: cada una en su propia escritura. */
-        private val SCRIPT_LABELS = listOf("Latinica", "Ћирилица")
-    }
+        private var backupInProgress = false    }
 }

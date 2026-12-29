@@ -54,6 +54,7 @@
     <string name="share_song_error">Невозможно поделиться этим треком</string>
     <string name="delete_song">Удалить</string>
     <string name="delete_song_confirm">Удалить <b>^1</b> с устройства?</string>
+    <string name="delete_song_failed">Не удалось удалить %1$s</string>
     <string name="delete_album_confirm">Удалить альбом <b>^1</b> и все его треки с устройства?</string>
     <string name="album_cover_desc">Обложка альбома</string>
     <string name="song_cover_desc">Обложка трека</string>

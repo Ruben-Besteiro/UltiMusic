@@ -24,7 +24,9 @@ import com.untar.ultimusic.model.Song
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import okio.Buffer
+import okio.Path.Companion.toOkioPath
 import java.security.MessageDigest
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -248,9 +250,44 @@ class AudioCoverFetcher(
     private class NoEmbeddedArt : Exception()
 
     override suspend fun fetch(): FetchResult? {
-        val bytes = file?.let { extractEmbeddedArt(options.context, it) }
-            ?: fallbackThumbnail?.let { readBytesFromUri(options.context, it) }
-            ?: throw NoEmbeddedArt()
+        val context = options.context
+        // Con un tamaño de destino (una fila, una celda...), la miniatura ya reducida se guarda en
+        // disco: el siguiente arranque la lee en vez de volver a extraer el arte del archivo de audio
+        // y decodificarlo entero. La clave lleva la fecha de modificación de cada eslabón, así que
+        // cambiar la carátula (aquí o con otra app) nunca sirve la vieja (ver [CoverThumbs]).
+        val targetPx = thumbSidePx(options)
+        val key = targetPx?.let {
+            CoverThumbs.keyOrNull {
+                "audio|$it|${CoverThumbs.stamp(context, file)}|${CoverThumbs.stamp(context, fallbackThumbnail)}"
+            }
+        }
+        if (key != null) {
+            when (val hit = CoverThumbs.lookup(context, key)) {
+                CoverThumbs.Lookup.Empty -> throw NoEmbeddedArt()
+                is CoverThumbs.Lookup.Hit -> return CoverThumbs.result(hit.file)
+                CoverThumbs.Lookup.Miss -> Unit
+            }
+        }
+        val reads = ReadErrors()
+        val bytes = file?.let { extractEmbeddedArt(context, it, reads) }
+            ?: fallbackThumbnail?.let { readBytesFromUri(context, it, reads) }
+        if (bytes == null) {
+            // "Sin carátula" solo se recuerda si se pudo leer todo: un fallo pasajero (carpeta
+            // pendiente de re-conceder, error de E/S) no debe dejarla sin carátula para siempre.
+            if (!reads.any) key?.let { CoverThumbs.storeEmpty(context, it) }
+            throw NoEmbeddedArt()
+        }
+        if (key != null && targetPx != null) {
+            val bitmap = decodeSampled(bytes, targetPx, crop = false)
+            if (bitmap != null) {
+                CoverThumbs.store(context, key, bitmap)
+                return DrawableResult(
+                    drawable = BitmapDrawable(context.resources, bitmap.forDrawing(options)),
+                    isSampled = true,
+                    dataSource = DataSource.DISK
+                )
+            }
+        }
         return SourceResult(
             source = ImageSource(
                 source = Buffer().apply { write(bytes) },
@@ -267,10 +304,16 @@ class AudioCoverFetcher(
     }
 }
 
-/** Arte embebido de un archivo de audio, o null si no tiene (o no se ha podido leer). Lo usan
- * tanto [AudioCoverFetcher] (una sola canción) como [GroupCoverFetcher] (varias, para el
- * collage), así que vive aparte en vez de duplicarse en los dos. */
-private fun extractEmbeddedArt(context: Context, uri: Uri): ByteArray? = runCatching {
+/** Anota si alguna lectura de [extractEmbeddedArt]/[readBytesFromUri] FALLÓ (a diferencia de
+ *  "se leyó y no hay imagen"): con un fallo, el resultado no se guarda en [CoverThumbs]. */
+private class ReadErrors {
+    var any = false
+}
+
+/** Arte embebido de un archivo de audio, o null si no tiene (o no se ha podido leer: eso último se
+ * anota en [errors]). Lo usan tanto [AudioCoverFetcher] (una sola canción) como
+ * [GroupCoverFetcher] (varias, para el collage), así que vive aparte en vez de duplicarse en los dos. */
+private fun extractEmbeddedArt(context: Context, uri: Uri, errors: ReadErrors): ByteArray? = runCatching {
     val retriever = MediaMetadataRetriever()
     try {
         retriever.setDataSource(context, uri)
@@ -278,13 +321,14 @@ private fun extractEmbeddedArt(context: Context, uri: Uri): ByteArray? = runCatc
     } finally {
         runCatching { retriever.release() }
     }
-}.getOrNull()
+}.onFailure { errors.any = true }.getOrNull()
 
 /** Bytes crudos de un [uri] abrible (una imagen ya guardada en `files/images`, o una miniatura
- *  de YouTube cacheada). `openInputStream` acepta tanto `file://` como `content://`. */
-private fun readBytesFromUri(context: Context, uri: Uri): ByteArray? = runCatching {
+ *  de YouTube cacheada). `openInputStream` acepta tanto `file://` como `content://`. Un fallo se
+ *  anota en [errors]. */
+private fun readBytesFromUri(context: Context, uri: Uri, errors: ReadErrors): ByteArray? = runCatching {
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-}.getOrNull()
+}.onFailure { errors.any = true }.getOrNull()
 
 /**
  * Fetcher de Coil que resuelve la carátula de un álbum o artista SIN imagen propia (ver
@@ -319,24 +363,56 @@ class GroupCoverFetcher(
             GroupKind.ALBUM -> dao.collageCandidatesForAlbum(source.id)
             GroupKind.ARTIST -> dao.collageCandidatesForArtist(source.id)
         }
+        val targetPx = targetSidePx(options)
 
+        // El collage depende de qué canciones son candidatas, en qué orden y qué carátula tiene cada
+        // una: todo eso va en la clave de la miniatura en disco (ver [CoverThumbs]). Con ella, abrir
+        // la app ya no extrae el arte de TODAS las canciones de cada álbum/artista visible.
+        var key = CoverThumbs.keyOrNull {
+            buildString {
+                append("group|").append(targetPx)
+                for (candidate in candidates) {
+                    append('|').append(candidate.imageName)
+                    if (candidate.imageName == CoverArt.NO_COVER) continue
+                    append('|').append(CoverThumbs.stamp(context, CoverArt.imageUri(context, candidate.imageName)))
+                    append('|').append(CoverThumbs.stamp(context, SafStorage.uriForDomainPath(candidate.filePath)))
+                    append('|').append(CoverThumbs.stamp(context, CoverArt.imageUri(context, candidate.videoThumbnailName)))
+                }
+            }
+        }
+        if (key != null) {
+            when (val hit = CoverThumbs.lookup(context, key)) {
+                CoverThumbs.Lookup.Empty -> throw NoCollage()
+                is CoverThumbs.Lookup.Hit -> return CoverThumbs.result(hit.file)
+                CoverThumbs.Lookup.Miss -> Unit
+            }
+        }
+
+        val reads = ReadErrors()
         val seenHashes = HashSet<String>()
         val distinctCovers = ArrayList<ByteArray>()
         for (candidate in candidates) {
-            val bytes = resolveCandidateBytes(context, candidate) ?: continue
+            val bytes = resolveCandidateBytes(context, candidate, reads) ?: continue
             if (seenHashes.add(md5(bytes))) distinctCovers.add(bytes)
         }
+        // Con alguna lectura fallida el collage puede salir incompleto: se muestra, pero no se
+        // guarda, para que el próximo intento lo monte entero.
+        if (reads.any) key = null
 
         val side = sqrt(distinctCovers.size.toDouble()).toInt()
-        val targetPx = targetSidePx(options)
         val bitmap = if (side >= 2) {
             composeCollage(distinctCovers.take(side * side), side, targetPx)
         } else {
             distinctCovers.firstOrNull()?.let { decodeSampled(it, targetPx) }
-        } ?: throw NoCollage()
+        }
+        if (bitmap == null) {
+            key?.let { CoverThumbs.storeEmpty(context, it) }
+            throw NoCollage()
+        }
+        key?.let { CoverThumbs.store(context, it, bitmap) }
 
         return DrawableResult(
-            drawable = BitmapDrawable(context.resources, bitmap),
+            drawable = BitmapDrawable(context.resources, bitmap.forDrawing(options)),
             isSampled = true,
             dataSource = DataSource.DISK
         )
@@ -346,17 +422,21 @@ class GroupCoverFetcher(
      * suelta (imagen propia de la canción → arte embebido de su archivo → su miniatura de
      * YouTube), pero devolviendo los BYTES en vez de un dato para Coil, porque aquí hace falta
      * decidir duplicados y componer el collage a mano. */
-    private fun resolveCandidateBytes(context: Context, candidate: CollageCandidateRow): ByteArray? {
+    private fun resolveCandidateBytes(
+        context: Context,
+        candidate: CollageCandidateRow,
+        reads: ReadErrors
+    ): ByteArray? {
         // Carátula quitada a propósito: esta canción no aporta nada al collage.
         if (candidate.imageName == CoverArt.NO_COVER) return null
         CoverArt.imageUri(context, candidate.imageName)?.let { uri ->
-            readBytesFromUri(context, uri)?.let { return it }
+            readBytesFromUri(context, uri, reads)?.let { return it }
         }
         SafStorage.uriForDomainPath(candidate.filePath)?.let { uri ->
-            extractEmbeddedArt(context, uri)?.let { return it }
+            extractEmbeddedArt(context, uri, reads)?.let { return it }
         }
         CoverArt.imageUri(context, candidate.videoThumbnailName)?.let { uri ->
-            readBytesFromUri(context, uri)?.let { return it }
+            readBytesFromUri(context, uri, reads)?.let { return it }
         }
         return null
     }
@@ -382,10 +462,20 @@ private fun targetSidePx(options: Options): Int {
         .coerceAtLeast(MIN_COLLAGE_SIDE_PX)
 }
 
-/** Decodifica [bytes] recortados al cuadrado central, reduciendo la resolución de origen (con
- * `inSampleSize`) para no cargar una imagen entera cuando la casilla de destino es mucho más
- * pequeña. */
-private fun decodeSampled(bytes: ByteArray, targetPx: Int): Bitmap? {
+/** Lado de la miniatura en disco de una carátula de canción: el menor de los que pide la vista, o
+ * null si no pide un tamaño concreto ("original", p. ej. una vista a pantalla completa): esas no se
+ * guardan en disco y siguen el camino de siempre. */
+private fun thumbSidePx(options: Options): Int? {
+    val width = (options.size.width as? Dimension.Pixels)?.px ?: return null
+    val height = (options.size.height as? Dimension.Pixels)?.px ?: return null
+    return min(width, height).coerceAtLeast(MIN_COLLAGE_SIDE_PX)
+}
+
+/** Decodifica [bytes] reduciendo la resolución de origen (con `inSampleSize`) para no cargar una
+ * imagen entera cuando la casilla de destino es mucho más pequeña. Con [crop], recortada al cuadrado
+ * central (collages); sin él, conserva la proporción y se reduce hasta que su lado menor sea
+ * [targetPx] (la miniatura en disco de una canción, ver [AudioCoverFetcher]). */
+private fun decodeSampled(bytes: ByteArray, targetPx: Int, crop: Boolean = true): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -397,11 +487,144 @@ private fun decodeSampled(bytes: ByteArray, targetPx: Int): Bitmap? {
     val bitmap = BitmapFactory.decodeByteArray(
         bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }
     ) ?: return null
-    return bitmap.centerCropSquare()
+    if (crop) return bitmap.centerCropSquare()
+    val shortSide = min(bitmap.width, bitmap.height)
+    if (shortSide <= targetPx * 5 / 4) return bitmap
+    val scale = targetPx.toFloat() / shortSide
+    return Bitmap.createScaledBitmap(
+        bitmap,
+        (bitmap.width * scale).toInt().coerceAtLeast(1),
+        (bitmap.height * scale).toInt().coerceAtLeast(1),
+        true
+    ).also { if (it !== bitmap) bitmap.recycle() }
+}
+
+/**
+ * Miniaturas de carátulas ya reducidas al tamaño de la vista que las pidió, en
+ * `cacheDir/cover_thumbs`. Sin ellas, cada arranque en frío volvía a abrir cada archivo de audio
+ * visible con `MediaMetadataRetriever`, a decodificar su arte entero (a menudo de 1000-3000 px) y, para
+ * cada álbum o artista, a hacerlo con TODAS sus canciones para montar el collage.
+ *
+ * La clave de cada miniatura (ver [stamp]) lleva, de cada archivo del que sale, su fecha de
+ * modificación (persistente) y su [SafStorage.contentVersion] (la que sube la propia app al editar):
+ * una carátula cambiada desde la app o desde fuera da otra clave y nunca se sirve la vieja. Las
+ * entradas viejas no se borran una a una: se van al recortar la carpeta ([MAX_BYTES], las más
+ * antiguas primero), y Android puede vaciarla entera si le falta espacio, que solo cuesta volver a
+ * extraerlas.
+ *
+ * "Este archivo no tiene carátula" también se guarda (un archivo vacío), para no volver a abrir con
+ * `MediaMetadataRetriever` en cada arranque las canciones sin arte embebido, que son muchas.
+ */
+internal object CoverThumbs {
+    private const val DIR = "cover_thumbs"
+    private const val MAX_BYTES = 96L * 1024 * 1024
+    private const val TRIM_TO_BYTES = 64L * 1024 * 1024
+
+    sealed interface Lookup {
+        data class Hit(val file: java.io.File) : Lookup
+        data object Empty : Lookup
+        data object Miss : Lookup
+    }
+
+    @Volatile
+    private var trimmed = false
+
+    /** Versión de [uri] para la clave: dónde está, cuándo se modificó y su versión en esta sesión.
+     *  Lanza [UnknownVersion] si no se sabe cuándo se modificó: sin eso la clave no detectaría un
+     *  cambio hecho fuera de la app, así que quien llame no debe usar la caché en disco.
+     *  Hace E/S (ver [SafStorage.lastModified]): solo desde el fetcher, nunca en el hilo principal. */
+    fun stamp(context: Context, uri: Uri?): String {
+        if (uri == null) return "-"
+        val modified = SafStorage.lastModified(context, uri)
+        if (modified <= 0L) throw UnknownVersion()
+        return "$uri@$modified#${SafStorage.contentVersion(uri)}"
+    }
+
+    class UnknownVersion : Exception()
+
+    /** La clave de [build], o null si alguno de sus archivos no tiene fecha (ver [stamp]). */
+    inline fun keyOrNull(build: () -> String): String? =
+        try {
+            build()
+        } catch (_: UnknownVersion) {
+            null
+        }
+
+    private fun dir(context: Context) = java.io.File(context.cacheDir, DIR)
+
+    private fun fileFor(context: Context, key: String): java.io.File {
+        val digest = MessageDigest.getInstance("SHA-1").digest(key.toByteArray())
+        val name = digest.joinToString("") { "%02x".format(it) }
+        return java.io.File(dir(context), name)
+    }
+
+    fun lookup(context: Context, key: String): Lookup {
+        val file = fileFor(context, key)
+        if (!file.exists()) return Lookup.Miss
+        return if (file.length() == 0L) Lookup.Empty else Lookup.Hit(file)
+    }
+
+    fun result(file: java.io.File): FetchResult = SourceResult(
+        source = coil.decode.ImageSource(file = file.toOkioPath()),
+        mimeType = null,
+        dataSource = DataSource.DISK
+    )
+
+    fun store(context: Context, key: String, bitmap: Bitmap) = write(context, key) { out ->
+        val format = if (bitmap.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+        bitmap.compress(format, THUMB_QUALITY, out)
+    }
+
+    fun storeEmpty(context: Context, key: String) = write(context, key) { }
+
+    /** Escribe a un temporal y lo renombra: quien lea a la vez nunca ve una miniatura a medias. */
+    private fun write(context: Context, key: String, body: (java.io.OutputStream) -> Unit) {
+        runCatching {
+            val target = fileFor(context, key)
+            target.parentFile?.mkdirs()
+            val tmp = java.io.File(target.parentFile, "${target.name}.${Thread.currentThread().id}.tmp")
+            tmp.outputStream().buffered().use(body)
+            if (!tmp.renameTo(target)) tmp.delete()
+        }
+        if (!trimmed) {
+            trimmed = true
+            trim(context)
+        }
+    }
+
+    /** Una vez por proceso: si la carpeta pasa de [MAX_BYTES], borra las más antiguas hasta
+     *  [TRIM_TO_BYTES]. */
+    private fun trim(context: Context) = runCatching {
+        val files = dir(context).listFiles() ?: return@runCatching
+        var total = files.sumOf { it.length() }
+        if (total <= MAX_BYTES) return@runCatching
+        for (file in files.sortedBy { it.lastModified() }) {
+            if (total <= TRIM_TO_BYTES) break
+            total -= file.length()
+            file.delete()
+        }
+    }
+
+    private const val THUMB_QUALITY = 90
+}
+
+/**
+ * [this] pasado a bitmap de hardware si la petición lo admite (lo normal en Coil), como los que Coil
+ * decodifica él mismo. Un bitmap normal se sube a la GPU en el RenderThread al dibujarse por primera
+ * vez: medido en el emulador, `Bitmap#prepareToDraw` costaba ~16 ms por miniatura DENTRO del
+ * fotograma (tirones al hacer scroll), mientras que la copia a hardware se paga aquí, en el hilo de
+ * fondo del fetcher.
+ */
+private fun Bitmap.forDrawing(options: Options): Bitmap {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return this
+    if (options.config != Bitmap.Config.HARDWARE) return this
+    val hardware = runCatching { copy(Bitmap.Config.HARDWARE, false) }.getOrNull() ?: return this
+    recycle()
+    return hardware
 }
 
 /** Recorta [this] al cuadrado central, mismo criterio que
- * [com.untar.ultimusic.data.LibraryRepository.downloadVideoThumbnail] para la miniatura de
+ * [com.untar.ultimusic.data.library.LibraryRepository.downloadVideoThumbnail] para la miniatura de
  * YouTube: así ninguna carátula no cuadrada queda estirada. */
 private fun Bitmap.centerCropSquare(): Bitmap {
     val side = min(width, height)
@@ -433,7 +656,7 @@ private const val MIN_COLLAGE_SIDE_PX = 64
  * hilo principal por cada bind).
  *
  * El editor de metadatos reutiliza el MISMO nombre de archivo al reemplazar una carátula (ver
- * [LibraryRepository.importCoverImage][com.untar.ultimusic.data.LibraryRepository.importCoverImage]):
+ * [LibraryRepository.importCoverImage][com.untar.ultimusic.data.library.LibraryRepository.importCoverImage]):
  * si el título no cambia, el archivo viejo se borra y el nuevo se importa con el mismo nombre. Sin
  * esto, la clave de caché de Coil (por defecto, la ruta del archivo) sería idéntica antes y después,
  * así que la caché en memoria seguiría devolviendo el bitmap viejo en todos los sitios menos en la
@@ -479,10 +702,29 @@ object CoverLoader {
     @Volatile
     private var instance: ImageLoader? = null
 
+    /**
+     * Mientras es true (se está arrastrando una barra de scroll, ver `attachScrollbarDrag`) ninguna
+     * carátula se empieza a cargar: cada salto de la barra enlaza una pantalla entera de filas que
+     * solo se ven un fotograma, y cada una lanzaba su extracción de arte (MediaMetadataRetriever,
+     * collages...) compitiendo por la CPU con el propio arrastre. Retenidas aquí, Coil las cancela
+     * solo en cuanto la fila se vuelve a enlazar; al soltar, se cargan las que siguen en pantalla.
+     */
+    private val paused = MutableStateFlow(false)
+
+    fun setPaused(value: Boolean) {
+        paused.value = value
+    }
+
+    private val pauseInterceptor = coil.intercept.Interceptor { chain ->
+        if (paused.value) paused.first { !it }
+        chain.proceed(chain.request)
+    }
+
     fun get(context: Context): ImageLoader =
         instance ?: synchronized(this) {
             instance ?: ImageLoader.Builder(context.applicationContext)
                 .components {
+                    add(pauseInterceptor)
                     add(AudioCoverFetcher.Factory())
                     add(GroupCoverFetcher.Factory())
                     add(CoverFileKeyer())

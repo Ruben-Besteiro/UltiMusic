@@ -5,8 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.LibraryRepository
-import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.CountrySummary
 import com.untar.ultimusic.util.CountryFlags
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 
@@ -227,29 +225,6 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     fun startSelection(songId: Long) = selection.start(songId)
     fun toggleSelection(songId: Long) = selection.toggle(songId)
     fun clearSelection() = selection.clear()
-
-    /** Borra una canción de verdad (archivo y fila de la base de datos). */
-    fun deleteSong(song: Song) {
-        viewModelScope.launch { repository.deleteSong(song) }
-    }
-
-    /**
-     * Borra TODAS las canciones del álbum, una a una, y las saca de cualquier lista en la que
-     * estuvieran — exactamente lo mismo que si se borraran sueltas desde la pestaña de Canciones (ver
-     * [com.untar.ultimusic.ui.songs.SongsFragment.showDeleteDialog]).
-     *
-     * Es una función SUSPENDIDA, a diferencia de [deleteSong] (que lanza su propia corrutina y no
-     * espera), porque aquí quien llama SÍ necesita saber cuándo termina: la ficha debe cerrarse justo
-     * después, y cerrarla antes de tiempo cancelaría el borrado a medias (este ViewModel vive en el
-     * ámbito del propio diálogo).
-     */
-    suspend fun deleteAllSongs() {
-        val playlists = PlaylistRepository.get()
-        for (song in songs) {
-            repository.deleteSong(song)
-            playlists.removeSongFromAll(File(song.filePath).name)
-        }
-    }
 
     fun setTarget(kind: DetailKind, id: Long) {
         if (target.value != null) return

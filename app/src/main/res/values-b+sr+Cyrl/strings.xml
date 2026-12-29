@@ -54,6 +54,7 @@
     <string name="share_song_error">Ова пјесма се не може подијелити</string>
     <string name="delete_song">Избриши</string>
     <string name="delete_song_confirm">Избрисати <b>^1</b> с уређаја?</string>
+    <string name="delete_song_failed">%1$s није могуће избрисати</string>
     <string name="delete_album_confirm">Избрисати албум <b>^1</b> и све његове пјесме с уређаја?</string>
     <string name="album_cover_desc">Омот албума</string>
     <string name="song_cover_desc">Омот пјесме</string>

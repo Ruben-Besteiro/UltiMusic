@@ -4,7 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.CoverArt

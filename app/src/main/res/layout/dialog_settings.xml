@@ -817,7 +817,7 @@
                 android:textColor="@color/um_on_surface_muted"
                 android:textSize="14sp" />
 
-            <!-- Cuadrícula de 5 columnas x 5 filas con las 25 banderas, en el orden de
+            <!-- Cuadrícula de 5 columnas x 6 filas con las 30 banderas, en el orden de
                  AppLocale.LANGUAGES. Se rellena desde SettingsDialogFragment.setupLanguage con
                  item_language_flag.xml. -->
             <GridLayout
@@ -828,9 +828,11 @@
                 android:columnCount="5"
                 android:useDefaultMargins="false" />
 
-            <!-- Alfabeto del serbocroata (latín o cirílico): solo se ve mientras ese es el idioma
-                 activo (SettingsDialogFragment.setupScriptSpinner). Sin etiqueta, a propósito: las
-                 dos opciones van en su propia escritura y no hay texto que traducir.
+            <!-- Alfabeto del idioma activo, si tiene varios (serbocroata, persa, uzbeco, chino): solo
+                 se ve mientras uno de ellos es el idioma activo (SettingsDialogFragment.
+                 bindScriptSpinner, que pone también las opciones y el contentDescription). Sin
+                 etiqueta, a propósito: las opciones van en su propia escritura y no hay texto que
+                 traducir.
                  saveEnabled="false": la Activity se recrea al cambiar de alfabeto y Android
                  restauraría la posición que tenía el Spinner, pisando la que calcula el código (un
                  Spinner con la posición restaurada dispara onItemSelected y puede provocar un bucle
@@ -840,7 +842,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:contentDescription="@string/settings_script_desc"
                 android:saveEnabled="false"
                 android:visibility="gone" />
 

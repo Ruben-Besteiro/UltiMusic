@@ -3,7 +3,7 @@ package com.untar.ultimusic.ui.collection
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.Song
@@ -27,11 +27,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Estado de la ficha de una lista, un género o una etiqueta (ver [CollectionDetailDialogFragment]):
- * [CollectionKind.LISTA] va contra un archivo de [PlaylistRepository], [CollectionKind.GENRE] filtra
+ * [CollectionKind.LISTA] va contra una lista de [com.untar.ultimusic.data.playlist.PlaylistRepository], [CollectionKind.GENRE] filtra
  * la biblioteca por ese género, [CollectionKind.TAG] filtra por esa etiqueta (ver
  * [com.untar.ultimusic.ui.library.TagsViewModel]).
  *
@@ -55,10 +54,7 @@ class CollectionDetailViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Cómo resolver las canciones de UNA lista por nombre. Lo fija el fragmento con
      * [bindPlaylistSongs] apuntando al [com.untar.ultimusic.ui.playlists.PlaylistsViewModel]
-     * COMPARTIDO de la actividad (no uno propio de esta ficha): así, si se quita esta misma lista
-     * de una canción desde el propio menú de 3 puntos de esta pantalla —o desde cualquier otra—,
-     * el cambio llega aquí al instante por el mismo tick que ya usa la pestaña de Listas, en vez
-     * de quedarse con la lista vieja hasta que se vuelva a abrir esta ficha.
+     * COMPARTIDO de la actividad (no uno propio de esta ficha).
      */
     private val playlistSongsSource = MutableStateFlow<((String) -> Flow<List<Song>>)?>(null)
 
@@ -213,25 +209,6 @@ class CollectionDetailViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repository.renameGenre(key, trimmed)
             target.value = CollectionKind.GENRE to trimmed
-        }
-    }
-
-    /** Borra una canción de verdad (archivo y fila de la base de datos), y la olvida de toda lista. */
-    fun deleteSong(song: Song) {
-        viewModelScope.launch {
-            repository.deleteSong(song)
-            PlaylistRepository.get().removeSongFromAll(File(song.filePath).name)
-        }
-    }
-
-    /** Igual que [deleteSong] pero para varias a la vez (borrado desde la selección múltiple). */
-    fun deleteSongs(songs: List<Song>) {
-        viewModelScope.launch {
-            val playlists = PlaylistRepository.get()
-            for (song in songs) {
-                repository.deleteSong(song)
-                playlists.removeSongFromAll(File(song.filePath).name)
-            }
         }
     }
 }

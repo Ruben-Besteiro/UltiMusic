@@ -54,6 +54,7 @@
     <string name="share_song_error">Impossibile condividere questo brano</string>
     <string name="delete_song">Elimina</string>
     <string name="delete_song_confirm">Eliminare <b>^1</b> dal dispositivo?</string>
+    <string name="delete_song_failed">Impossibile eliminare %1$s</string>
     <string name="delete_album_confirm">Eliminare l\'album <b>^1</b> e tutti i suoi brani dal dispositivo?</string>
     <string name="album_cover_desc">Copertina dell\'album</string>
     <string name="song_cover_desc">Copertina del brano</string>

@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Cuándo tocó el último refresco de visitas de YouTube (ver [YouTubeStatsApi] y
- * [com.untar.ultimusic.data.LibraryRepository.refreshYouTubeStatsIfDue]), para no repetirlo más de
+ * [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue]), para no repetirlo más de
  * una vez al día aunque la aplicación se reabra varias veces en el mismo.
  *
  * Es un instante único por INSTALACIÓN, no uno por canción: guardar uno por canción sería más

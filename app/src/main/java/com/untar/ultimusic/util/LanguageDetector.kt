@@ -33,8 +33,8 @@ object LanguageDetector {
 
     /**
      * Como [detect], pero suspendida en vez de por callback: la usa
-     * [com.untar.ultimusic.data.LibraryRepository.setLyrics] (y su equivalente de arranque
-     * [com.untar.ultimusic.data.LibraryRepository.backfillMissingLanguageTags]) para poder deducir
+     * [com.untar.ultimusic.data.library.LibraryRepository.setLyrics] (y su equivalente de arranque
+     * [com.untar.ultimusic.data.library.LibraryRepository.backfillMissingLanguageTags]) para poder deducir
      * el idioma justo después de guardar una letra sin depender de que haya un formulario en pantalla
      * con el que sincronizarse, a diferencia de [detect].
      */
@@ -47,8 +47,8 @@ object LanguageDetector {
      * nombre en español; `null` en los mismos casos. NO se calcula a partir de
      * [Song.language][com.untar.ultimusic.model.Song.language] (que solo guarda el nombre en
      * español, ver [detect]; puede estar vacío para una canción con letra muy reciente hasta que
-     * [com.untar.ultimusic.data.LibraryRepository.setLyrics] o su backfill de arranque
-     * [com.untar.ultimusic.data.LibraryRepository.backfillMissingLanguageTags] terminen de deducirlo):
+     * [com.untar.ultimusic.data.library.LibraryRepository.setLyrics] o su backfill de arranque
+     * [com.untar.ultimusic.data.library.LibraryRepository.backfillMissingLanguageTags] terminen de deducirlo):
      * lo usa
      * [com.untar.ultimusic.ui.player.IPodDialogFragment] para decidir si el idioma de la letra en
      * pantalla difiere del idioma del sistema (botón "あ") y, con el mismo resultado, como idioma de

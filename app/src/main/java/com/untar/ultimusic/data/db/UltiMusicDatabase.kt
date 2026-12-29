@@ -1,17 +1,21 @@
 package com.untar.ultimusic.data.db
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.untar.ultimusic.data.db.library.LibraryDao
 import com.untar.ultimusic.data.db.entities.AlbumArtistCrossRef
 import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.data.db.entities.ArtistEntity
 import com.untar.ultimusic.data.db.entities.GreylistFolderEntity
 import com.untar.ultimusic.data.db.entities.LibraryRootEntity
 import com.untar.ultimusic.data.db.entities.PlayEventEntity
+import com.untar.ultimusic.data.db.entities.PlaylistEntity
+import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
 import com.untar.ultimusic.data.db.entities.ProducerEntity
 import com.untar.ultimusic.data.db.entities.SongAlbumCrossRef
 import com.untar.ultimusic.data.db.entities.SongArtistCrossRef
@@ -40,7 +44,9 @@ import java.io.File
         LibraryRootEntity::class,
         TagEntity::class,
         SongTagCrossRef::class,
-        PlayEventEntity::class
+        PlayEventEntity::class,
+        PlaylistEntity::class,
+        PlaylistEntryEntity::class
     ],
     // v15: añade SongEntity.youtubeChannelId (canal del vídeo de cada canción) y
     // ArtistEntity.youtubeChannelId/youtubeChannelSubscriberCount (popularidad del artista, ver
@@ -152,7 +158,10 @@ import java.io.File
     // v36: `artists.country` y `artists.countryLookupName` (MIGRATION_35_36): país del artista
     // sacado de MusicBrainz para enseñar su bandera (ver ArtistCountryFetcher). Las filas existentes
     // quedan a null y se rellenan solas en segundo plano.
-    version = 36,
+    // v37: tablas `playlists` y `playlist_entries` (MIGRATION_36_37): las listas dejan de ser archivos
+    // `.txt` con nombres de archivo y enlazan cada canción por su id, para que renombrar un archivo no
+    // la saque de sus listas. Los `.txt` existentes los importa PlaylistRepository.importLegacyFiles.
+    version = 37,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -170,6 +179,14 @@ abstract class UltiMusicDatabase : RoomDatabase() {
 
         @Volatile
         private var instance: UltiMusicDatabase? = null
+
+        /** SOLO para los tests: suelta la BD, como si se cerrara la app. El siguiente [get] hace un
+         *  arranque completo (restauración pendiente y migraciones incluidas). */
+        @VisibleForTesting
+        internal fun closeForTests() = synchronized(this) {
+            instance?.close()
+            instance = null
+        }
 
         fun get(context: Context): UltiMusicDatabase =
             instance ?: synchronized(this) {
@@ -223,7 +240,8 @@ abstract class UltiMusicDatabase : RoomDatabase() {
                             MIGRATION_32_33,
                             MIGRATION_33_34,
                             MIGRATION_34_35,
-                            MIGRATION_35_36
+                            MIGRATION_35_36,
+                            MIGRATION_36_37
                         )
                         .fallbackToDestructiveMigrationFrom(
                             true, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
@@ -268,11 +286,7 @@ abstract class UltiMusicDatabase : RoomDatabase() {
          */
         private fun restoreFromBackupIfNeeded(context: Context) {
             val dbFile = context.getDatabasePath(DB_NAME)
-            val staged = File(dbFile.parentFile, STAGED_RESTORE_NAME)
-            if (staged.exists()) {
-                for (suffix in listOf("", "-wal", "-shm")) File(dbFile.path + suffix).delete()
-                if (!staged.renameTo(dbFile)) staged.delete()
-            }
+            StagedRestore.apply(dbFile, File(dbFile.parentFile, STAGED_RESTORE_NAME))
         }
     }
 }

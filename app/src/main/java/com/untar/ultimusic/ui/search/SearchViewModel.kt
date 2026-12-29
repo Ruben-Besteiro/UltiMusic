@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
@@ -15,6 +15,10 @@ import com.untar.ultimusic.util.SqlPlan
 import com.untar.ultimusic.util.SqlSchema
 import com.untar.ultimusic.util.TextSearch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -219,54 +223,36 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Borra una canción de verdad (archivo y fila de la base de datos). */
-    fun deleteSong(song: Song) {
-        viewModelScope.launch { repository.deleteSong(song) }
+    // ------------------------------------------------------------------ índices (perezosos)
+
+    /**
+     * ¿Está el buscador desplegado? Lo marca [SearchBarController]. Antes el índice se construía al
+     * abrir la app (el controlador observa [results] desde el arranque, con el buscador cerrado) y se
+     * rehacía con CADA cambio de la fonoteca —letras de todas las canciones incluidas—, que al
+     * arrancar en frío son muchos (países de artistas, reconciliación, letras automáticas). Ahora,
+     * con el buscador cerrado, no hay ni suscripción a la fonoteca ni trabajo.
+     */
+    private val _active = MutableStateFlow(false)
+
+    fun setActive(active: Boolean) {
+        _active.value = active
     }
 
-    /**
-     * Resultados en el orden pedido: canciones, álbumes y artistas.
-     *
-     * [combine] es el operador que "casa" varios flujos: cada vez que CUALQUIERA de los cuatro emite
-     * (la consulta o una de las tres listas), se vuelve a ejecutar el bloque con el último valor
-     * de todos. [flowOn] manda ese trabajo a un hilo de cómputo, para que teclear rápido no bloquee
-     * el hilo de la interfaz mientras se recorre la biblioteca entera.
-     */
-    /** Un elemento de la biblioteca junto a su nombre visible YA normalizado (ver [TextSearch]). */
-    private class Indexed<T>(val item: T, val key: String)
+    /** Se comparten en el ámbito del ViewModel con 5 s de gracia: cerrar y reabrir enseguida, o pasar
+     *  de modo letra a título y volver, no vuelve a normalizar la fonoteca. `replayExpirationMillis
+     *  = 0` por lo mismo que en el repositorio: nunca servir un índice de antes de una edición. */
+    private val indexSharing = SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0)
 
-    /** La biblioteca lista para buscar: cada título/nombre se normaliza UNA vez por cambio de la
-     *  fonoteca, no una vez por título y por tecla pulsada (que con NFD + regex sobre miles de
-     *  títulos era lo que hacía ir a tirones el buscador al escribir). */
-    private class SearchIndex(
-        val songs: List<Indexed<Song>>,
-        val albums: List<Indexed<AlbumSummary>>,
-        val artists: List<Indexed<PersonSummary>>,
-        /** Canciones con letra, con la letra ya limpia (ver [lyricsKey]) y el título normalizado para desempatar. */
-        val lyrics: List<LyricsEntry>
-    )
+    private val titleIndex = combine(repository.songs, repository.albums, repository.artists) { songs, albums, artists ->
+        TitleIndex.build(songs, albums, artists)
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, indexSharing, replay = 1)
 
-    private class LyricsEntry(val song: Song, val lyricsKey: String, val titleKey: String)
+    /** Solo en modo letra: limpiar la letra de toda la fonoteca es lo más caro de todo el buscador. */
+    private val lyricsIndex = repository.songs.map { LyricsIndex.build(it) }
+        .flowOn(Dispatchers.Default).shareIn(viewModelScope, indexSharing, replay = 1)
 
-    private val index = combine(repository.songs, repository.albums, repository.artists) { songs, albums, artists ->
-        SearchIndex(
-            songs.map { Indexed(it, TextSearch.normalize(it.title)) },
-            albums.map { Indexed(it, TextSearch.normalize(it.title)) },
-            artists.map { Indexed(it, TextSearch.normalize(it.name)) },
-            songs.mapNotNull { s ->
-                val text = s.lyrics?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                LyricsEntry(s, lyricsKey(text), TextSearch.normalize(s.title))
-            }
-        )
-    }.flowOn(Dispatchers.Default)
-
-    /**
-     * Letra lista para comparar: sin marcas de tiempo LRC (`[01:23.45]`), sin tildes ni mayúsculas y
-     * con todo lo que no sea letra o número convertido en un único espacio, de modo que la puntuación
-     * y los saltos de línea no impidan encontrar una frase.
-     */
-    private fun lyricsKey(text: String): String =
-        NON_WORD.replace(LRC_STAMP.replace(text, " ").let(TextSearch::normalize), " ").trim()
+    private val titleMatcher = TitleMatcher()
+    private val lyricsMatcher = LyricsMatcher()
 
     // ------------------------------------------------------------------ búsqueda por letra
 
@@ -289,9 +275,24 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         .distinctUntilChanged()
         .debounce { if (it.isEmpty()) 0L else QUERY_DEBOUNCE_MS }
 
-    val results: StateFlow<List<SearchResult>> = combine(needle, index, _lyricsMode) { needle, index, lyricsMode ->
-        if (lyricsMode) buildByLyrics(needle, index) else build(needle, index)
-    }
+    /**
+     * Cerrado → lista vacía sin tocar la fonoteca. Abierto → [combine] de la aguja con el índice que
+     * toque: cada tecla solo filtra (el índice ya está hecho), y cada cambio de la fonoteca rehace el
+     * índice y vuelve a filtrar, así que los resultados se corrigen solos. [flatMapLatest] cambia de
+     * flujo al abrir/cerrar o al cambiar de modo, cancelando el anterior.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val results: StateFlow<List<SearchResult>> = combine(_active, _lyricsMode) { active, lyrics -> active to lyrics }
+        .distinctUntilChanged()
+        .flatMapLatest { (active, lyricsMode) ->
+            when {
+                !active -> flowOf(emptyList())
+                lyricsMode -> combine(needle, lyricsIndex) { n, idx ->
+                    lyricsMatcher.match(n, idx).map { SearchResult.SongRow(it) }
+                }
+                else -> combine(needle, titleIndex) { n, idx -> build(titleMatcher.match(n, idx)) }
+            }
+        }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -313,50 +314,15 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
      * buscar. Una canción no aparece por el nombre de su artista: para eso está la sección de
      * artistas, cuya ficha ya lista todas sus canciones.
      */
-    private fun build(needle: String, index: SearchIndex): List<SearchResult> {
-        if (needle.isEmpty()) return emptyList()
-
+    private fun build(matches: TitleMatcher.Matches): List<SearchResult> {
         val out = mutableListOf<SearchResult>()
-
-        index.songs.matching(needle)
-            .addSection(out, R.string.tab_songs) { SearchResult.SongRow(it) }
-
-        index.albums.matching(needle)
-            .addSection(out, R.string.tab_albums) { SearchResult.AlbumRow(it) }
-
-        index.artists.matching(needle)
-            .addSection(out, R.string.tab_artists) { SearchResult.PersonRow(it) }
-
+        matches.songs.addSection(out, R.string.tab_songs) { SearchResult.SongRow(it) }
+        matches.albums.addSection(out, R.string.tab_albums) { SearchResult.AlbumRow(it) }
+        matches.artists.addSection(out, R.string.tab_artists) { SearchResult.PersonRow(it) }
         return out
     }
 
-    private fun <T> List<Indexed<T>>.matching(needle: String): List<T> =
-        mapNotNull { if (it.key.contains(needle)) it.item else null }
-
-    /**
-     * Modo letra (binario: aquí NO se mira el título, y no hay álbumes ni artistas). Primero las
-     * canciones cuya letra contiene la frase entera; después las que tienen todas las palabras pero
-     * sueltas. Dentro de cada grupo, por orden alfabético del título.
-     */
-    private fun buildByLyrics(rawNeedle: String, index: SearchIndex): List<SearchResult> {
-        val phrase = NON_WORD.replace(rawNeedle, " ").trim()
-        if (phrase.isEmpty()) return emptyList()
-        val words = phrase.split(' ').distinct()
-
-        val byTitle = compareBy<LyricsEntry> { it.titleKey }
-        val exact = ArrayList<LyricsEntry>()
-        val loose = ArrayList<LyricsEntry>()
-        for (entry in index.lyrics) {
-            val key = entry.lyricsKey
-            if (key.contains(phrase)) exact += entry
-            else if (words.size > 1 && words.all { key.contains(it) }) loose += entry
-        }
-        return (exact.sortedWith(byTitle) + loose.sortedWith(byTitle)).map { SearchResult.SongRow(it.song) }
-    }
-
     private companion object {
-        val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
-        val LRC_STAMP = Regex("\\[\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?]|\\[[A-Za-z]+:[^\\]]*]")
         const val QUERY_DEBOUNCE_MS = 150L
         const val SQL_MAX_ROWS = 500
     }

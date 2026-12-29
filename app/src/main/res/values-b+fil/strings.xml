@@ -54,6 +54,7 @@
     <string name="share_song_error">Hindi maibahagi ang kantang ito</string>
     <string name="delete_song">Burahin</string>
     <string name="delete_song_confirm">Burahin ang <b>^1</b> sa device?</string>
+    <string name="delete_song_failed">Hindi nabura ang %1$s</string>
     <string name="delete_album_confirm">Burahin ang album na <b>^1</b> at lahat ng kanta nito sa device?</string>
     <string name="album_cover_desc">Cover ng album</string>
     <string name="song_cover_desc">Cover ng kanta</string>

@@ -22,7 +22,7 @@ import java.util.Locale
  *
  * Se usa `HttpURLConnection` (viene con el propio Android) en vez de una librería de red como
  * OkHttp o Retrofit: la app entera solo hace unos pocos tipos de llamada de red (esta, lrclib.net y
- * la miniatura de YouTube, ver [com.untar.ultimusic.data.LibraryRepository.downloadVideoThumbnail]),
+ * la miniatura de YouTube, ver [com.untar.ultimusic.data.library.LibraryRepository.downloadVideoThumbnail]),
  * así que no compensa la dependencia extra. Por el mismo motivo se parsean las respuestas a mano
  * con `org.json` (también viene con Android) en vez de con Gson o Moshi: son unos pocos campos de
  * un único tipo de respuesta, no vale la pena generar clases para ello.

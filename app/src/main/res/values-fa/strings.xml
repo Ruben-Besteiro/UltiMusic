@@ -54,6 +54,7 @@
     <string name="share_song_error">امکان اشتراک‌گذاری این آهنگ نیست</string>
     <string name="delete_song">حذف</string>
     <string name="delete_song_confirm"><b>^1</b> از دستگاه حذف شود؟</string>
+    <string name="delete_song_failed">حذف %1$s ممکن نشد</string>
     <string name="delete_album_confirm">آلبوم <b>^1</b> و همه آهنگ‌هایش از دستگاه حذف شوند؟</string>
     <string name="album_cover_desc">جلد آلبوم</string>
     <string name="song_cover_desc">جلد آهنگ</string>

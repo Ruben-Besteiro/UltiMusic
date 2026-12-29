@@ -14,7 +14,7 @@ import java.security.MessageDigest
  * no hay que volver a pedírselo a Google (y gastar peticiones, ver `RateLimitGuard`) cada vez que se
  * pulsa el botón. Sobrevive a reinstalar con la copia automática de Android y con el `.zip`.
  *
- *  - `conversions/Ado - Vivarium latin.lrc` (sufijo: `latin`, `katakana` o `bopomofo`,
+ *  - `conversions/Ado - Vivarium latin.lrc` (sufijo: `latin`, `pinyin`, `kana` o `phonetic`,
  *    el sistema de escritura de destino, ver [LyricsRomanizer.Target]; la carpeta se llama
  *    "conversions" y no "romanizations" porque no todos los destinos son el alfabeto latino);
  *  - `translations/Ado - Vivarium es.lrc` (sufijo: código del idioma de destino).
@@ -102,7 +102,7 @@ object LyricsCache {
 
     /**
      * La canción ha cambiado de título o de artistas: sus archivos pasan a llamarse como el nombre
-     * nuevo, igual que las carátulas ([com.untar.ultimusic.data.LibraryRepository.renameImage]), para
+     * nuevo, igual que las carátulas ([com.untar.ultimusic.data.library.LibraryRepository.renameImage]), para
      * no dejar archivos huérfanos. [oldBase]/[newBase] son [CoverArt.imageBaseName]. Best-effort.
      * Si ya existía un archivo con el nombre nuevo (de otra canción que se llamó así), el antiguo
      * se borra: es solo una caché y se rehará.

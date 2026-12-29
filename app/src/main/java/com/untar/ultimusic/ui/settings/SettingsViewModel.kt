@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.ArtistGroupingPreferences
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.model.GreylistFolder
 import com.untar.ultimusic.model.LibraryRoot
 import com.untar.ultimusic.util.SafStorage

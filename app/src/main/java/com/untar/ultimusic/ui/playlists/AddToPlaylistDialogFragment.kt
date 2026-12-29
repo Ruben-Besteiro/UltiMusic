@@ -31,9 +31,9 @@ import com.untar.ultimusic.util.AccentTint
  * pista): una casilla marcada significa que la lista contiene TODAS las canciones pasadas.
  *
  * La lista de listas y qué casillas van marcadas se calculan ANTES de abrir el diálogo (quien lo
- * lanza hace la lectura de disco en una corrutina) y llegan aquí por argumentos. Así este diálogo se
- * construye de forma síncrona y sobrevive a un giro de pantalla sin volver a tocar disco. Las
- * modificaciones se delegan en [PlaylistsViewModel], que refresca el estado compartido.
+ * lanza las lee en una corrutina, ver [com.untar.ultimusic.ui.common.SongActions]) y llegan aquí por argumentos. Así este diálogo se
+ * construye de forma síncrona y sobrevive a un giro de pantalla sin volver a leer nada. Las
+ * modificaciones se delegan en [PlaylistsViewModel].
  */
 class AddToPlaylistDialogFragment : DialogFragment() {
 
@@ -42,7 +42,7 @@ class AddToPlaylistDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val args = requireArguments()
-        val filenames = args.getStringArray(ARG_FILENAMES)!!.toList()
+        val songIds = args.getLongArray(ARG_SONG_IDS)!!.toList()
         val names = args.getStringArray(ARG_NAMES)?.toList() ?: emptyList()
         // Estado marcado/desmarcado; cada casilla lo va actualizando al tocarla.
         val checked = args.getBooleanArray(ARG_CHECKED) ?: BooleanArray(names.size)
@@ -66,10 +66,10 @@ class AddToPlaylistDialogFragment : DialogFragment() {
             // estaban (o no) en la lista.
             checkbox.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
-                    viewModel.addSongs(name, filenames)
-                    showAddedToast(name, filenames.size)
+                    viewModel.addSongs(name, songIds)
+                    showAddedToast(name, songIds.size)
                 } else {
-                    viewModel.removeSongs(name, filenames)
+                    viewModel.removeSongs(name, songIds)
                 }
             }
             fieldsContainer.addView(checkbox)
@@ -78,7 +78,7 @@ class AddToPlaylistDialogFragment : DialogFragment() {
         val dialog = AlertDialog.Builder(requireContext())
             .setTitle(R.string.add_to_playlist_title)
             .setView(content)
-            .setNeutralButton(R.string.playlist_create) { _, _ -> showCreateAndAdd(filenames) }
+            .setNeutralButton(R.string.playlist_create) { _, _ -> showCreateAndAdd(songIds) }
             .setPositiveButton(R.string.dialog_ok, null)
             .create()
 
@@ -107,7 +107,7 @@ class AddToPlaylistDialogFragment : DialogFragment() {
     }
 
     /** Pide un nombre, crea la lista y añade las canciones de una vez. */
-    private fun showCreateAndAdd(filenames: List<String>) {
+    private fun showCreateAndAdd(songIds: List<Long>) {
         // Al pulsar "Nueva lista…" el AlertDialog de este diálogo se cierra, y con él se DESANCLA
         // este DialogFragment. Por eso capturamos aquí (todavía anclados) el ViewModel de la actividad
         // y un contexto de la actividad: el segundo diálogo debe seguir funcionando aunque el fragmento
@@ -134,9 +134,8 @@ class AddToPlaylistDialogFragment : DialogFragment() {
                     !PlaylistRepository.get().isValidName(name) ->
                         Toast.makeText(context, R.string.playlist_name_invalid, Toast.LENGTH_SHORT).show()
                     else -> {
-                        vm.create(name)
-                        vm.addSongs(name, filenames)
-                        showAddedToast(name, filenames.size, context)
+                        vm.addSongs(name, songIds)   // la crea si no existe
+                        showAddedToast(name, songIds.size, context)
                     }
                 }
             }
@@ -162,18 +161,18 @@ class AddToPlaylistDialogFragment : DialogFragment() {
     }
 
     companion object {
-        private const val ARG_FILENAMES = "filenames"
+        private const val ARG_SONG_IDS = "songIds"
         private const val ARG_NAMES = "names"
         private const val ARG_CHECKED = "checked"
         const val TAG = "addToPlaylist"
 
         fun newInstance(
-            filenames: List<String>,
+            songIds: List<Long>,
             names: List<String>,
             checked: BooleanArray
         ) = AddToPlaylistDialogFragment().apply {
             arguments = bundleOf(
-                ARG_FILENAMES to filenames.toTypedArray(),
+                ARG_SONG_IDS to songIds.toLongArray(),
                 ARG_NAMES to names.toTypedArray(),
                 ARG_CHECKED to checked
             )

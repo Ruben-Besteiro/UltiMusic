@@ -54,6 +54,7 @@
     <string name="share_song_error">Dieser Titel kann nicht geteilt werden</string>
     <string name="delete_song">Löschen</string>
     <string name="delete_song_confirm"><b>^1</b> vom Gerät löschen?</string>
+    <string name="delete_song_failed">%1$s konnte nicht gelöscht werden</string>
     <string name="delete_album_confirm">Das Album <b>^1</b> und alle seine Titel vom Gerät löschen?</string>
     <string name="album_cover_desc">Albumcover</string>
     <string name="song_cover_desc">Titelcover</string>

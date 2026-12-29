@@ -1,176 +1,160 @@
 package com.untar.ultimusic.data.playlist
 
 import android.content.Context
-import com.untar.ultimusic.model.Song
+import androidx.annotation.VisibleForTesting
+import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.UltiMusicDatabase
+import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
 import com.untar.ultimusic.util.AppStorage
+import com.untar.ultimusic.util.PlaylistHistoryStore
+import com.untar.ultimusic.util.PlaylistResumeStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Almacén de listas de reproducción. A diferencia del resto de la biblioteca —que vive en una base
- * de datos Room— las listas son **archivos de texto** en `files/playlists` (almacenamiento interno,
- * ver [AppStorage]), uno por lista:
- *
- *   - El **nombre del archivo** (sin la extensión `.txt`) es el nombre de la lista.
- *   - El **contenido** es un nombre de archivo de canción por línea, en orden de reproducción. Se
- *     guarda solo el nombre del archivo (el "basename": `cancion.mp3`, no la ruta entera), tal como
- *     pidió el diseño del proyecto.
- *
- * Se eligió texto plano en disco (y no Room) porque una lista es, conceptualmente, un documento
- * del usuario. Sobrevive a reinstalaciones con la copia automática de Android y con el `.zip` de
- * Ajustes > Copia de seguridad.
- *
- * Como los archivos NO son reactivos (Room reemite solo; un archivo, no), quien observe estas
- * listas debe volver a leer tras cada cambio. De eso se encarga `PlaylistsViewModel`.
- *
- * Todas las operaciones van en el hilo de E/S ([Dispatchers.IO]) porque tocan disco.
+ * Aplica a [current] (la lista entera, tal como está guardada) el orden nuevo de los elementos
+ * [visible]: cada hueco que ocupaba uno visible lo ocupa el que toque según [visible], y los que no
+ * están en [visible] no se mueven. Nunca añade ni pierde nada: lo que venga en [visible] y ya no
+ * esté en la lista se ignora.
  */
-class PlaylistRepository private constructor(private val appContext: Context) {
+internal fun <T> mergeVisibleOrder(current: List<T>, visible: List<T>): List<T> {
+    val inList = current.toSet()
+    val moving = visible.filter { it in inList }
+    val movingSet = moving.toSet()
+    val next = moving.iterator()
+    val merged = current.mapNotNull { if (it !in movingSet) it else if (next.hasNext()) next.next() else null }
+    // Solo si [visible] traía repetidos que la lista no: nada se queda fuera por ello.
+    return merged + (movingSet - merged.toSet())
+}
 
-    /** `files/playlists` ([AppStorage]). Antes era `~/UltiMusic/playlists` vía SAF. */
-    private fun dir(): File = AppStorage.dir(appContext, AppStorage.PLAYLISTS)
+/** Las entradas que hay que añadir a una lista que ya tiene [existing] para que contenga las canciones
+ *  de [filenames], en su orden. Las que no están en [songByFilename] entran pendientes. */
+internal fun entriesToImport(
+    playlistId: Long,
+    existing: List<PlaylistEntryEntity>,
+    filenames: List<String>,
+    songByFilename: Map<String, Long>
+): List<PlaylistEntryEntity> {
+    val songs = existing.mapNotNullTo(HashSet()) { it.songId }
+    val pending = existing.filter { it.songId == null }.mapTo(HashSet()) { it.filename }
+    var position = (existing.maxOfOrNull { it.position } ?: -1) + 1
+    return filenames.mapNotNull { filename ->
+        val songId = songByFilename[filename]
+        val isNew = if (songId != null) songs.add(songId) else pending.add(filename)
+        if (!isNew) return@mapNotNull null
+        PlaylistEntryEntity(playlistId = playlistId, songId = songId, filename = filename, position = position++)
+    }
+}
 
-    /** El archivo de la lista [name]. Sin distinguir mayúsculas al buscarlo: las listas migradas de
-     *  `~/UltiMusic` pueden venir con otra capitalización. */
-    private fun fileOf(name: String): File {
-        val wanted = "$name$EXT"
-        return dir().listFiles()?.firstOrNull { it.isFile && it.name.equals(wanted, ignoreCase = true) }
-            ?: File(dir(), wanted)
+/** Una lista y los ids de sus canciones, en orden. Incluye canciones que ahora no se ven (lista gris,
+ *  perdidas...): quien pinte debe cruzarla con `LibraryRepository.songs`. */
+data class PlaylistContent(val name: String, val songIds: List<Long>)
+
+/**
+ * Listas de reproducción. Viven en la BD (`playlists` y `playlist_entries`) y guardan cada canción por
+ * su id, así que renombrar o mover un archivo no la saca de sus listas. El resto de la app se refiere
+ * a una lista por su nombre, que es único.
+ *
+ * Hasta la v36 cada lista era un `.txt` en `files/playlists` con un nombre de archivo por línea (ver
+ * [importLegacyFiles]).
+ */
+class PlaylistRepository @VisibleForTesting internal constructor(private val appContext: Context) {
+
+    // Perezoso: [init] se llama en el hilo principal al arrancar y esto abre la BD.
+    private val dao: LibraryDao by lazy { UltiMusicDatabase.get(appContext).libraryDao() }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Todas las listas, por orden alfabético sin mirar mayúsculas. Reemite sola con cada cambio. */
+    val playlists: Flow<List<PlaylistContent>> by lazy {
+        dao.observePlaylistRows()
+            .distinctUntilChanged()
+            .map { rows ->
+                rows.groupBy({ it.name }, { it.songId })
+                    .map { (name, ids) -> PlaylistContent(name, ids.filterNotNull()) }
+                    .sortedBy { it.name.lowercase() }
+            }
+            .shareIn(scope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), replay = 1)
     }
 
-    /** Nombres de todas las listas (archivos `.txt`), en orden alfabético e ignorando mayúsculas. */
-    suspend fun listPlaylistNames(): List<String> = withContext(Dispatchers.IO) {
-        dir().listFiles().orEmpty()
-            .filter { it.isFile && it.name.endsWith(EXT) }
-            .map { it.name.removeSuffix(EXT) }
-            .sortedBy { it.lowercase() }
-    }
+    /** Cada lista y si contiene TODAS las canciones [songIds] (las casillas de "Añadir a lista"). */
+    suspend fun membership(songIds: List<Long>): List<Pair<String, Boolean>> =
+        playlists.first().map { it.name to (songIds.isNotEmpty() && it.songIds.toSet().containsAll(songIds)) }
 
-    /** Los nombres de archivo (basenames) que contiene una lista, en orden. */
-    suspend fun readFilenames(name: String): List<String> = withContext(Dispatchers.IO) {
-        val file = fileOf(name)
-        if (!file.isFile) return@withContext emptyList()
-        runCatching { file.readLines(Charsets.UTF_8) }.getOrNull()
-            ?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-    }
-
-    /**
-     * Reescribe entero el archivo de una lista con [filenames] (para reordenar o para editar la
-     * pertenencia). Una escritura completa es más simple y segura que parchear líneas sueltas.
-     */
-    suspend fun setFilenames(name: String, filenames: List<String>) = withContext(Dispatchers.IO) {
-        runCatching { fileOf(name).writeText(filenames.joinToString("\n"), Charsets.UTF_8) }
-        Unit
-    }
-
-    /** Crea una lista vacía si no existía ya. Devuelve false si el nombre no es válido o chocaba. */
-    suspend fun createPlaylist(name: String): Boolean = withContext(Dispatchers.IO) {
+    /** Crea una lista vacía. Devuelve false si el nombre no es válido o ya existía. */
+    suspend fun createPlaylist(name: String): Boolean {
         val clean = name.trim()
-        if (clean.isEmpty() || !isValidName(clean)) return@withContext false
-        val file = fileOf(clean)
-        if (file.exists()) return@withContext false
-        runCatching { file.createNewFile() }.getOrDefault(false)
+        return clean.isNotEmpty() && isValidName(clean) && dao.createPlaylist(clean)
     }
 
-    /** Borra el archivo de la lista (best-effort). */
-    suspend fun deletePlaylist(name: String) = withContext(Dispatchers.IO) {
-        runCatching { fileOf(name).delete() }
-        Unit
+    /** Borra la lista, y con ella su "Posición actual" y su historial de "ya reproducidas": si no, una
+     *  lista nueva con el mismo nombre los heredaría. */
+    suspend fun deletePlaylist(name: String) {
+        dao.deletePlaylist(name)
+        forgetPlaybackOf(name)
     }
 
-    /** Renombra la lista (renombra su archivo). Devuelve false si el destino ya existe o falla.
-     *  Cambiar solo mayúsculas/minúsculas ("rock" → "Rock") sí se permite. */
-    suspend fun renamePlaylist(oldName: String, newName: String): Boolean = withContext(Dispatchers.IO) {
+    /** Devuelve false si el nombre no es válido o ya lo tiene otra lista. */
+    suspend fun renamePlaylist(oldName: String, newName: String): Boolean {
         val clean = newName.trim()
-        if (clean.isEmpty() || !isValidName(clean)) return@withContext false
-        val source = fileOf(oldName)
-        val target = fileOf(clean)
-        if (target.exists() && !target.name.equals(source.name, ignoreCase = true)) return@withContext false
-        runCatching { source.renameTo(File(dir(), "$clean$EXT")) }.getOrDefault(false)
+        if (clean.isEmpty() || !isValidName(clean) || !dao.renamePlaylist(oldName, clean)) return false
+        PlaylistResumeStore.rename(oldName, clean)
+        PlaylistHistoryStore.rename(oldName, clean)
+        return true
     }
 
-    /**
-     * Añade una o varias canciones al final de la lista, saltándose las que ya estuvieran.
-     * Sirve tanto para una canción suelta (lista de un elemento) como para un álbum entero de una
-     * vez (ver [com.untar.ultimusic.ui.library.DetailDialogFragment]): una sola escritura en vez
-     * de una por canción evita reescribir el archivo N veces para lo mismo.
-     */
-    suspend fun addSongs(name: String, filenames: List<String>) = withContext(Dispatchers.IO) {
-        val current = readFilenames(name)
-        val missing = filenames.filter { it !in current }
-        if (missing.isNotEmpty()) setFilenames(name, current + missing)
+    /** Añade canciones al final, saltándose las que ya estén. Si la lista no existe, la crea. */
+    suspend fun addSongs(name: String, songIds: List<Long>) = dao.addToPlaylist(name, songIds)
+
+    /** Quita canciones de la lista; si no queda ninguna, la lista se borra. */
+    suspend fun removeSongs(name: String, songIds: List<Long>) {
+        if (dao.removeFromPlaylist(name, songIds)) forgetPlaybackOf(name)
     }
 
-    /**
-     * Quita una o varias canciones de la lista. Si no queda ninguna, la lista entera deja de
-     * tener sentido (una lista vacía no aporta nada) y se borra en vez de dejar un archivo a 0
-     * canciones (ver [writeRemaining]).
-     */
-    suspend fun removeSongs(name: String, filenames: List<String>) = withContext(Dispatchers.IO) {
-        val current = readFilenames(name)
-        val remaining = current.filterNot { it in filenames }
-        if (remaining.size != current.size) writeRemaining(name, remaining)
-    }
+    /** Guarda el orden nuevo de las canciones que se ven; las que no se ven conservan su sitio. */
+    suspend fun reorder(name: String, visibleSongIds: List<Long>) = dao.reorderPlaylist(name, visibleSongIds)
 
     /**
-     * Quita [filename] de TODAS las listas que lo contengan, y devuelve cuáles se han tocado.
+     * Trae a la BD las listas `.txt` que haya en `files/playlists`. Las hay al actualizar desde una
+     * versión anterior a la v37 y al restaurar una copia hecha con ella, por eso se mira en cada
+     * arranque en vez de una sola vez.
      *
-     * Se usa cuando el archivo ha desaparecido de verdad de la fonoteca. Dejar la línea no serviría
-     * de nada: la canción seguiría apareciendo en la lista y volvería a fallar cada vez que se
-     * pulsara, porque `resolveSongs` ya no la encuentra en la biblioteca.
+     * Cada archivo importado se aparta a [AppStorage.IMPORTED_PLAYLISTS] en vez de borrarse: es un
+     * dato del usuario. Si algo falla, el archivo se queda en su sitio y se reintenta en el siguiente
+     * arranque.
      */
-    suspend fun removeSongFromAll(filename: String): List<String> = withContext(Dispatchers.IO) {
-        listPlaylistNames().filter { name ->
-            val current = readFilenames(name)
-            if (filename !in current) return@filter false
-            writeRemaining(name, current.filter { it != filename })
-            true
+    suspend fun importLegacyFiles() = withContext(Dispatchers.IO) {
+        val files = AppStorage.dir(appContext, AppStorage.PLAYLISTS).listFiles().orEmpty()
+            .filter { it.isFile && it.name.endsWith(EXT) }
+        for (file in files) {
+            val imported = runCatching {
+                val filenames = file.readLines(Charsets.UTF_8).map { it.trim() }.filter { it.isNotEmpty() }
+                dao.importPlaylist(file.name.removeSuffix(EXT), filenames)
+            }.isSuccess
+            if (!imported) continue
+            val done = AppStorage.dir(appContext, AppStorage.IMPORTED_PLAYLISTS)
+            val target = File(done, file.name).takeIf { !it.exists() }
+                ?: File(done, "${file.name.removeSuffix(EXT)} ${System.currentTimeMillis()}$EXT")
+            // Si se quedara aquí se volvería a importar en cada arranque, y las canciones que el
+            // usuario quite de la lista reaparecerían.
+            if (!file.renameTo(target)) file.delete()
         }
     }
 
-    /** Guarda lo que quede tras quitar una canción, o borra la lista si no queda ninguna. */
-    private suspend fun writeRemaining(name: String, remaining: List<String>) {
-        if (remaining.isEmpty()) deletePlaylist(name) else setFilenames(name, remaining)
-    }
-
     /**
-     * Nombres de las listas que contienen TODAS las canciones de [filenames] (para marcar las
-     * casillas del diálogo de "Añadir a lista"). Con una sola canción, "todas" es justo esa una;
-     * así sirve igual para una canción suelta que para un álbum entero.
-     */
-    suspend fun playlistsContainingAll(filenames: List<String>): Set<String> = withContext(Dispatchers.IO) {
-        if (filenames.isEmpty()) return@withContext emptySet()
-        listPlaylistNames().filter { name -> filenames.all { it in readFilenames(name) } }.toSet()
-    }
-
-    /**
-     * Unión de TODOS los nombres de archivo que aparecen en CUALQUIER lista, para la etiqueta
-     * predefinida "En ninguna lista" (ver [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]).
-     */
-    suspend fun allFilenamesInAnyPlaylist(): Set<String> = withContext(Dispatchers.IO) {
-        listPlaylistNames().flatMapTo(mutableSetOf()) { readFilenames(it) }
-    }
-
-    /**
-     * Resuelve los nombres de archivo de una lista a objetos [Song] reales, en orden. [byFilename]
-     * es un índice basename→canción que arma quien llama (a partir de la biblioteca cargada). Las
-     * entradas que ya no existen en la biblioteca (archivo borrado) se descartan.
+     * Rechaza los caracteres que no admite un nombre de archivo. Ya no hay un archivo por lista, pero
+     * se mantiene para que las listas se puedan exportar a uno.
      *
-     * Limitación asumida por el diseño: se casa por basename, así que si dos archivos en carpetas
-     * distintas comparten nombre, gana el que esté en el índice.
-     */
-    suspend fun resolveSongs(name: String, byFilename: Map<String, Song>): List<Song> =
-        readFilenames(name).mapNotNull { byFilename[it] }
-
-    /**
-     * Rechaza nombres con caracteres que ningún sistema de archivos admite: separadores de ruta y el
-     * resto de los que rechaza FAT32/exFAT. Aunque ahora viven en almacenamiento interno, se
-     * mantiene: el nombre acaba en el `.zip` exportado y en el nombre de archivo de la lista.
-     *
-     * Público (no `private`) para que la UI valide ANTES de tocar disco y pueda avisar con un toast
-     * en vez de que la creación falle sin más (ver
-     * `PlaylistsFragment.showNameDialog`/`AddToPlaylistDialogFragment.showCreateAndAdd`).
+     * Público para que la UI valide antes y pueda avisar con un toast.
      */
     fun isValidName(name: String): Boolean = INVALID_NAME_CHARS.none { it in name }
 
@@ -178,17 +162,28 @@ class PlaylistRepository private constructor(private val appContext: Context) {
         private const val EXT = ".txt"
         private val INVALID_NAME_CHARS = charArrayOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
 
+        /** Olvida la "Posición actual" y el historial de una lista que ya no existe. */
+        fun forgetPlaybackOf(name: String) {
+            PlaylistResumeStore.clear(name)
+            PlaylistHistoryStore.clear(name)
+        }
+
         @Volatile
         private var instance: PlaylistRepository? = null
 
-        /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store: hace falta un
-         *  [Context] para llegar a `files/playlists`, y así el resto de la app puede seguir pidiendo
-         *  la instancia con [get] sin tener que pasarlo cada vez. */
+        /** La llama [com.untar.ultimusic.UltiMusicApp], para que el resto de la app pueda pedir la
+         *  instancia con [get] sin un [Context]. */
         fun init(context: Context) {
             if (instance != null) return
             synchronized(this) {
                 if (instance == null) instance = PlaylistRepository(context.applicationContext)
             }
+        }
+
+        /** Suelta la instancia, que se queda con la base de datos del test que la creó. */
+        @VisibleForTesting
+        internal fun closeForTests() {
+            instance = null
         }
 
         fun get(): PlaylistRepository =

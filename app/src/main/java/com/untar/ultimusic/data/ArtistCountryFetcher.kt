@@ -2,6 +2,7 @@ package com.untar.ultimusic.data
 
 import android.content.Context
 import android.util.Log
+import androidx.room.withTransaction
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.remote.MusicBrainzApi
 import com.untar.ultimusic.util.unknownArtist
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
  *   mismo.
  *
  * En vez de engancharse a cada sitio donde se crea o renombra un artista, observa la tabla entera
- * ([com.untar.ultimusic.data.db.LibraryDao.observeArtistCountryStates]): así no se escapa ninguna
+ * ([com.untar.ultimusic.data.db.library.LibraryDao.observeArtistCountryStates]): así no se escapa ninguna
  * ruta nueva que alguien añada mañana. `conflate` hace que, si llegan muchos cambios mientras se
  * pregunta (un escaneo), solo se mire el último.
  *
@@ -52,7 +53,27 @@ object ArtistCountryFetcher {
     /** Se llama una vez por arranque desde [com.untar.ultimusic.UltiMusicApp] con su ámbito propio. */
     fun start(context: Context, scope: CoroutineScope) {
         val appContext = context.applicationContext
-        val dao = UltiMusicDatabase.get(appContext).libraryDao()
+        val db = UltiMusicDatabase.get(appContext)
+        val dao = db.libraryDao()
+
+        // Resultados pendientes de guardar. Cada escritura en `artists` hace que Room vuelva a leer
+        // la fonoteca ENTERA (observeSongs lleva los artistas como relación) y que se recalculen
+        // álbumes, artistas, géneros, países y el diff de cada pestaña. Guardando de uno en uno eran
+        // N recargas completas seguidas justo al arrancar; en lote, una por tanda.
+        val pending = ArrayList<Triple<Long, String, String?>>()
+        var lastFlush = System.currentTimeMillis()
+        suspend fun flush() {
+            lastFlush = System.currentTimeMillis()
+            if (pending.isEmpty()) return
+            val batch = pending.toList()
+            pending.clear()
+            db.withTransaction { for ((id, name, country) in batch) dao.setArtistCountry(id, name, country) }
+        }
+        suspend fun save(id: Long, name: String, country: String?) {
+            pending += Triple(id, name, country)
+            if (pending.size >= FLUSH_EVERY || System.currentTimeMillis() - lastFlush >= FLUSH_MS) flush()
+        }
+
         scope.launch {
             // Si la regla de coincidencia ha cambiado desde la última vez, todo lo buscado con la
             // regla vieja vuelve a buscarse (una sola vez por cambio de regla).
@@ -68,17 +89,20 @@ object ArtistCountryFetcher {
                     val lookup = row.countryLookupName
                     if (lookup != null && sameName(lookup, row.name)) continue
                     if (row.name.isBlank() || row.name == unknown) {
-                        dao.setArtistCountry(row.id, row.name, null)
+                        save(row.id, row.name, null)
                         continue
                     }
                     val result = lookupWithRetries(row.name, dao.songTitlesOfArtist(row.id, 5))
                     if (result.isSuccess) {
-                        dao.setArtistCountry(row.id, row.name, result.getOrNull())
+                        save(row.id, row.name, result.getOrNull())
                     } else {
                         Log.w(TAG, "No se pudo buscar el país de ${row.name}: ${result.exceptionOrNull()?.message}")
                         failedThisRun += row.id
                     }
                 }
+                // Lo que quede de la tanda, al acabar de recorrerla (si no, los últimos artistas no
+                // tendrían bandera hasta el siguiente cambio de la tabla).
+                flush()
             }
         }
     }
@@ -104,6 +128,11 @@ object ArtistCountryFetcher {
     }
 
     private val RETRY_WAITS_MS = longArrayOf(0L, 3_000L, 10_000L)
+
+    /** Tamaño máximo de tanda y tiempo máximo que una bandera ya encontrada espera a guardarse. A
+     *  ~1 artista por segundo (freno de MusicBrainz), 30 s son unas 20-30 búsquedas por recarga. */
+    private const val FLUSH_EVERY = 50
+    private const val FLUSH_MS = 30_000L
 
     /** Mismo nombre salvo mayúsculas y signos: no hace falta volver a preguntar. */
     private fun sameName(a: String, b: String): Boolean =

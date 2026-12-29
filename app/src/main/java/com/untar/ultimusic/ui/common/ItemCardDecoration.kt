@@ -113,12 +113,24 @@ internal class ItemCardDecoration(density: Float) : RecyclerView.ItemDecoration(
         // el XML, así que aquí no se tocan.
         if (lm != null && lm.orientation == RecyclerView.VERTICAL && position != RecyclerView.NO_POSITION && count > 0) {
             val grid = lm as? androidx.recyclerview.widget.GridLayoutManager
-            val row = grid?.spanSizeLookup?.getSpanGroupIndex(position, grid.spanCount) ?: position
-            val lastRow = grid?.spanSizeLookup?.getSpanGroupIndex(count - 1, grid.spanCount) ?: (count - 1)
+            val row = grid?.let { rowOf(it, position) } ?: position
+            val lastRow = grid?.let { rowOf(it, count - 1) } ?: (count - 1)
             if (row == 0) top += edge
             if (row == lastRow) bottom += edge
         }
         outRect.set(marginH.toInt(), top, marginH.toInt(), bottom)
+    }
+
+    /**
+     * Fila de la rejilla en la que cae [position]. Con el `SpanSizeLookup` por defecto (todas las
+     * celdas de una columna, como en Álbumes) es una división; `getSpanGroupIndex` sin caché recorre
+     * la lista desde 0 en CADA llamada, y aquí se llamaba dos veces por celda (una con la última
+     * posición), O(n) por fila maquetada.
+     */
+    private fun rowOf(grid: androidx.recyclerview.widget.GridLayoutManager, position: Int): Int {
+        val lookup = grid.spanSizeLookup
+        return if (lookup is androidx.recyclerview.widget.GridLayoutManager.DefaultSpanSizeLookup) position / grid.spanCount
+        else lookup.getSpanGroupIndex(position, grid.spanCount)
     }
 
     // El hueco del último depende de cuántos elementos haya: al añadir o quitar filas, la que

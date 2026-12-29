@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.DynamicDrawableSpan
 import android.text.style.ImageSpan
 import android.view.View
@@ -13,7 +12,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -28,35 +26,30 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.common.attachSwipeToQueue
 import com.untar.ultimusic.ui.common.sectionLetter
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.TimeFormat
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.SongsViewModel
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
-import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.joinNonBlank
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** Primer fragmento: lista de canciones. */
 class SongsFragment : Fragment(R.layout.fragment_songs) {
 
     private val songsViewModel: SongsViewModel by activityViewModels()
     private val playerViewModel: PlayerViewModel by activityViewModels()
-    private val playlistsViewModel: PlaylistsViewModel by activityViewModels()
     private val tagsViewModel: TagsViewModel by activityViewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
@@ -247,30 +240,12 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
      * canción, y abre el diálogo de casillas de pertenencia con esos datos.
      */
     private fun showAddToPlaylist(song: Song) {
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filename = File(song.filePath).name
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(listOf(filename))
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(listOf(filename), names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, listOf(song))
     }
 
     /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
     private fun showDeleteDialog(song: Song) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.delete_song_confirm), song.title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                songsViewModel.delete(song)
-                playlistsViewModel.forgetSong(File(song.filePath).name)
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
     }
 
     /**

@@ -540,7 +540,7 @@
           <li><code>ScanResult(newSongs, currentPaths)</code> — <code>newSongs</code> son las etiquetas de los archivos <b>no catalogados todavía</b>; <code>currentPaths</code>, los docPath de <b>todos</b> los archivos encontrados. Hace falta el segundo conjunto para que <a href="#f-dao">LibraryDao.reconcile</a> sepa qué canciones han desaparecido.</li>
           <li><code>scan(context, knownPaths, onProgress)</code> — recorre todas las <code>SafStorage.grantedRoots()</code> (<code>UltiMusic</code> + las raíces adicionales) y solo abre con <code>MediaMetadataRetriever</code> los archivos que <b>no</b> están en <code>knownPaths</code>. Releer las etiquetas de cada archivo ya conocido en cada arranque era la parte lenta y no servía para nada. <code>onProgress</code> alimenta el contador de escaneo de la interfaz.</li>
           <li><code>libraryFolderReadable(context)</code> — ¿se pueden leer ahora mismo <b>todas</b> las carpetas concedidas? Sin ninguna concedida tampoco cuenta como legible. Lo consulta quien vaya a dar una canción por perdida, para no confundir «la canción ya no está» con «la carpeta no se puede leer» (permiso revocado, etc.).</li>
-          <li><code>findByFilename(context, name)</code> — busca un archivo de audio por su <b>nombre</b> en las carpetas concedidas. Solo lista directorios, no abre archivos: muy rápido. Sirve para relocalizar al vuelo una canción que el usuario ha movido.</li>
+          <li><code>findMoved(context, filename, size, durationMs, knownPaths)</code> — busca el archivo de una canción que el usuario ha movido o renombrado, solo entre los que aún no están catalogados. El nombre no basta (hay un «01.mp3» por álbum): tiene que coincidir además el tamaño o la duración exactos. Ante la duda devuelve <code>null</code>.</li>
           <li><code>readTagsFromUri(context, uri)</code> — lee las etiquetas de un archivo <b>suelto</b> llegado por «Abrir con UltiMusic» desde otra app, con el mismo lector, para que se vea igual que uno de la fonoteca. Nunca se persiste.</li>
           <li><code>collectAudioEntries(context, treeUri, rootDocPath)</code> — lista los audios de una raíz sin leer etiquetas; lo usa <code>LibraryRepository.relinkAfterGrant</code> para reemparejar las canciones catalogadas antes de la migración a SAF.</li>
         </ul>
@@ -708,7 +708,7 @@
       </article>
 
       <article class="file" id="f-dao">
-        <header><span class="path">data/db/LibraryDao.kt</span><span class="role">@Dao · el corazón de la persistencia</span></header>
+        <header><span class="path">data/db/library/LibraryDao.kt</span><span class="role">@Dao · el corazón de la persistencia</span></header>
         <p>Define todas las operaciones sobre la base de datos. Es una <b>clase abstracta</b> (no interfaz) para poder incluir lógica propia (reconciliación, guardado del editor, renombrados, fusiones) dentro de <code>@Transaction</code>.</p>
         <aside class="concept">
           <span class="tag">Room · @Dao, @Query/@Insert/@Update y @Transaction</span>
@@ -820,8 +820,8 @@
       <p class="section-intro">La fachada de la biblioteca y las piezas de <code>data/</code> que no son ni Room ni red: preferencias persistidas y el proceso de «Añadir todas las letras». La fachada del Recount tiene su propia sección (ver <a href="#recount">UltiMusic Recount</a>).</p>
 
       <article class="file" id="f-repository">
-        <header><span class="path">data/LibraryRepository.kt</span><span class="role">fachada de la biblioteca · singleton</span></header>
-        <p>El único punto por el que el resto de la app accede a la biblioteca. Orquesta el escáner y la base de datos, y esconde los detalles. Se obtiene con <code>LibraryRepository.get(context)</code>. Tiene su propio <code>observerScope</code> (un <code>CoroutineScope</code> con <code>SupervisorJob</code> en <code>Dispatchers.IO</code>) para el trabajo que no debe morir con la pantalla que lo pidió.</p>
+        <header><span class="path">data/library/LibraryRepository.kt</span><span class="role">fachada de la biblioteca · singleton</span></header>
+        <p>El único punto por el que el resto de la app accede a la biblioteca. Orquesta el escáner y la base de datos, y esconde los detalles. Solo reparte el trabajo entre las piezas de su carpeta: <code>LibraryFlows</code> (listas y fichas), <code>LibraryCountries</code>, <code>LibraryTags</code>, <code>LibraryFolders</code> (carpetas, permisos y escaneo), <code>LibraryStorage</code>, <code>LibraryImages</code>, <code>LibraryEdits</code> y <code>YouTubeStats</code>. Se obtiene con <code>LibraryRepository.get(context)</code>. Tiene su propio <code>scope</code> (un <code>CoroutineScope</code> con <code>SupervisorJob</code> en <code>Dispatchers.IO</code>) para el trabajo que no debe morir con la pantalla que lo pidió.</p>
 
         <h4>Lecturas reactivas</h4>
         <ul class="tight">
@@ -874,7 +874,7 @@
         </aside>
         <aside class="concept">
           <span class="tag">Diseño · la ventana en la que una ruta guardada miente</span>
-          <p>La reconciliación no es instantánea y, con SAF, además solo se repite cada pocos minutos. Mientras tanto la BD puede seguir apuntando a la carpeta <b>antigua</b> de un archivo movido, y pasarle esa ruta a ExoPlayer lo dejaba clavado en 0:00 sin decir nada. <code>resolvePlayablePath()</code> cierra esa ventana: si el archivo no está, lo busca por nombre con <code>MusicScanner.findByFilename()</code> (barato) y, si aparece, <b>corrige la fila de paso</b>.</p>
+          <p>La reconciliación no es instantánea y, con SAF, además solo se repite cada pocos minutos. Mientras tanto la BD puede seguir apuntando a la carpeta <b>antigua</b> de un archivo movido, y pasarle esa ruta a ExoPlayer lo dejaba clavado en 0:00 sin decir nada. <code>resolvePlayablePath()</code> cierra esa ventana: si el archivo no está, lo busca con <code>MusicScanner.findMoved()</code> y, si aparece, <b>corrige la fila de paso</b>.</p>
         </aside>
         <aside class="concept">
           <span class="tag">SQLite · WAL y checkpoint</span>

@@ -54,6 +54,7 @@
     <string name="share_song_error">ไม่สามารถแชร์เพลงนี้ได้</string>
     <string name="delete_song">ลบ</string>
     <string name="delete_song_confirm">ลบ <b>^1</b> ออกจากอุปกรณ์ใช่ไหม</string>
+    <string name="delete_song_failed">ไม่สามารถลบ %1$s ได้</string>
     <string name="delete_album_confirm">ลบอัลบั้ม <b>^1</b> และเพลงทั้งหมดในอัลบั้มออกจากอุปกรณ์ใช่ไหม</string>
     <string name="album_cover_desc">ปกอัลบั้ม</string>
     <string name="song_cover_desc">ปกเพลง</string>

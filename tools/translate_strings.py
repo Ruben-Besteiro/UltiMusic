@@ -1,5 +1,5 @@
 """
-Mantiene los strings de UltiMusic en los 24 idiomas que no son el español. La traducción en sí la
+Mantiene los strings de UltiMusic en los 31 idiomas que no son el español (28 traducidos y 3 generados). La traducción en sí la
 hace Claude Code en la sesión (skill `.claude/skills/translate-strings`), y este script hace la
 parte mecánica: saber qué falta, validar y escribir. Solo llama a la API de Claude con --api.
 
@@ -11,8 +11,9 @@ entero como pendiente), y además:
   - quita de todos los idiomas los strings que se hayan borrado del español,
   - si el texto nuevo es IDÉNTICO al de otro string sin cambios, copia su traducción
     (`reuse_identical`),
-  - regenera `values-b+sr+Cyrl` (serbocroata en cirílico, el de Serbia) transliterando el latino
-    (`sync_cyrillic`).
+  - regenera los idiomas que se derivan de otro (`sync_generated`): `values-b+sr+Cyrl` y
+    `values-b+uz+Cyrl` transliterando el latino, y `values-b+zh+Hant` convirtiendo el chino
+    simplificado con OpenCC (`pip install opencc`; si falta, solo avisa).
 
 Un string que no se ha tocado en español conserva su traducción actual, así que las correcciones
 hechas a mano en un idioma sobreviven hasta que se cambie ese mismo string en español.
@@ -77,7 +78,11 @@ MAX_ATTEMPTS = 3
 
 # Carpeta values-xx -> (nombre del idioma para el prompt, cantidades de <plurals> que usa).
 LOCALES: dict[str, tuple[str, list[str]]] = {
-    "pt": ("portugués de Portugal", ["one", "many", "other"]),
+    "pt": ("portugués neutro, para Brasil y Portugal a la vez: trato de usted implícito (imperativo "
+           "'Toque', 'Verifique'; 'seu/sua'; sin 'tu' ni 'você' explícito) y palabras que se usan en "
+           "los dos países (arquivo, configurações, compartilhar, apagar, conexão, link, app, "
+           "tocar em). Si no hay forma común, la de Brasil (gerundio 'Carregando…', 'Gênero', "
+           "'salvar', 'fones de ouvido', 'banco de dados', comillas “”)", ["one", "many", "other"]),
     "en": ("inglés", ["one", "other"]),
     "fr": ("francés", ["one", "many", "other"]),
     "de": ("alemán", ["one", "other"]),
@@ -115,6 +120,20 @@ LOCALES: dict[str, tuple[str, list[str]]] = {
     "th": ("tailandés", ["other"]),
     "in": ("indonesio", ["other"]),
     "b+fil": ("filipino", ["one", "other"]),
+    "el": ("griego", ["one", "other"]),
+    "sv": ("sueco", ["one", "other"]),
+    "uk": ("ucraniano", ["one", "few", "many", "other"]),
+    "ms": ("malayo de Malasia (Bahasa Melayu), en alfabeto latino (rumi)", ["other"]),
+    # El persa de Tayikistán (AppLocale: el persa en cirílico). No se puede transliterar del
+    # persoárabe (que no escribe las vocales cortas), así que se traduce aparte.
+    "tg": ("tayiko (el persa de Tayikistán), en alfabeto cirílico tayiko, con ғ, ӣ, қ, ӯ, ҳ, ҷ "
+           "y el vocabulario propio del tayiko", ["one", "other"]),
+    # El cirílico (values-b+uz+Cyrl) NO se traduce: lo genera sync_uzbek_cyrillic() a partir de este.
+    "b+uz+Latn": ("uzbeco de Uzbekistán en el alfabeto latino oficial. Escribe oʻ y gʻ con la letra "
+                  "modificadora ʻ (U+02BB) y el tutuq belgisi con ʼ (U+02BC), NUNCA con el apóstrofo "
+                  "recto ni con comillas tipográficas", ["one", "other"]),
+    "b+uz+Arab": ("uzbeco del sur (el de Afganistán), en alfabeto persoárabe con la ortografía "
+                  "uzbeca afgana, que escribe todas las vocales", ["one", "other"]),
 }
 
 RESOURCE_TAGS = ("string", "plurals", "string-array")
@@ -144,7 +163,7 @@ las lleva escapadas, conserva el escape.
 contener los mismos marcadores que el quantity "other" del original (en "zero", "one" y "two" se \
 pueden omitir si el idioma escribe el número con palabras).
 - No traduzcas nombres propios ni de marcas: UltiMusic, UltiMusicPod, UltiMusic Recount, Untar \
-Technologies, Genius, iTunes, iTunes Store, Amazon Music, YouTube, YouTube Data API, MusicBrainz, \
+Technologies, Genius, iTunes, iTunes Store, YouTube, YouTube Data API, MusicBrainz, \
 lrclib.net. Tampoco los textos de botones de webs externas que el usuario tiene que buscar tal \
 cual: New API Client, Generate Access Token, Client Access Token, Client ID, Client Secret, \
 App Name, App Website URL.
@@ -253,8 +272,8 @@ DIGRAPH_EXCEPTIONS = ("konjug", "konjunk", "injek", "nadž", "podž", "odž", "p
 # Nombres que se quedan en latino aunque no los detecte la heurística de [is_foreign_token].
 FOREIGN_WORDS = {
     "Android", "Bluetooth", "Genius", "Google", "Spotify", "Recount", "Pod", "Technologies",
-    "Untar", "Amazon", "Music", "Store", "Data", "API", "New", "Client", "Generate", "Access",
-    "Token", "Secret", "App", "Name", "Website", "URL", "Hz", "kHz", "dB",
+    "Untar", "Store", "Data", "API", "New", "Client", "Generate", "Access",
+    "Token", "Secret", "App", "Name", "Website", "URL", "Hz", "kHz", "dB", "Play",
 }
 SQL_KEYWORDS = {"ALTER", "CREATE", "DELETE", "DROP", "INSERT", "PRAGMA", "SELECT", "UPDATE"}
 # Palabras inglesas que el latino usa tal cual y que en cirílico se escriben a la serbia.
@@ -353,6 +372,179 @@ def sync_cyrillic() -> None:
     if foreign:
         print("[translateStrings]   dejadas en latino por parecer ajenas al serbocroata: "
               + ", ".join(sorted(foreign)))
+
+
+def write_generated(folder: str, elements: list[ET.Element], note: str, origin: str) -> bool:
+    """Escribe un idioma generado (no traducido) solo si cambia. Devuelve si lo ha escrito."""
+    content = locale_content(elements, note)
+    path = RES / f"values-{folder}" / "strings.xml"
+    if path.exists() and path.read_text(encoding="utf-8") == content:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8", newline="\n")
+    print(f"[translateStrings] values-{folder}: regenerado a partir de {origin}")
+    return True
+
+
+def converted(source_folder: str, convert) -> list[ET.Element] | None:
+    """Los elementos de values-`source_folder` con `convert` aplicado a cada texto (None si no existe)."""
+    path = RES / f"values-{source_folder}" / "strings.xml"
+    if not path.exists():
+        return None
+    elements = []
+    for element, _ in parse_resources(path):
+        element = copy.deepcopy(element)
+        for node in element.iter():
+            node.text = convert(node.text)
+            node.tail = convert(node.tail)
+        elements.append(element)
+    return elements
+
+
+# ---------------------------------------------------------------------------------------------
+# Uzbeco en cirílico (derivado del latino, sin API)
+# ---------------------------------------------------------------------------------------------
+
+UZBEK_LATIN_FOLDER = "b+uz+Latn"
+UZBEK_CYRILLIC_FOLDER = "b+uz+Cyrl"
+UZBEK_CYRILLIC_NOTE = (
+    "    <!-- Generado por tools/translate_strings.py transliterando values-b+uz+Latn al cirílico.\n"
+    "         NO editar a mano: se sobrescribe entero cada vez que cambia el latino. -->\n"
+)
+UZBEK_LETTERS = {
+    "a": "а", "b": "б", "d": "д", "f": "ф", "g": "г", "h": "ҳ", "i": "и", "j": "ж", "k": "к",
+    "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "q": "қ", "r": "р", "s": "с", "t": "т",
+    "u": "у", "v": "в", "x": "х", "y": "й", "z": "з", "ʼ": "ъ",
+}
+# Por este orden: lo más largo primero. "e" va aparte (э a principio de palabra o tras vocal).
+UZBEK_DIGRAPHS = (("oʻ", "ў"), ("gʻ", "ғ"), ("sh", "ш"), ("ch", "ч"), ("yo", "ё"), ("yu", "ю"),
+                  ("ya", "я"), ("ye", "е"))
+UZBEK_VOWELS = set("aeiouў")
+# Préstamos del ruso que el latino escribe sin ь ni ц (por prefijo, en minúsculas): el latín los
+# pierde y el cirílico los conserva. Se añade aquí lo que salga mal al revisar el cirílico.
+UZBEK_LOANWORDS = {
+    "albom": "альбом", "filtr": "фильтр", "fayl": "файл", "yanvar": "январь", "fevral": "февраль",
+    "aprel": "апрель", "iyun": "июнь", "iyul": "июль", "sentabr": "сентябрь", "oktabr": "октябрь",
+    "noyabr": "ноябрь", "dekabr": "декабрь", "litsenziya": "лицензия", "konsert": "концерт",
+    "tsikl": "цикл", "kontsert": "концерт",
+    "stansiya": "станция", "profil": "профиль", "model": "модель",
+}
+# -tsiya / -ksiya son -ция en cirílico (pozitsiya, funksiya, aksiya); -rsiya y -nsiya no (versiya,
+# pensiya), salvo las de UZBEK_LOANWORDS (stansiya).
+UZBEK_TSIYA = re.compile(r"(?:ts|(?<=k)s)(?=iy)")
+# De FOREIGN_WORDS, las que en uzbeco son palabra corriente y van en cirílico (Token -> Токен).
+UZBEK_NATIVE_WORDS = {"Token"}
+# Textos de botones de webs externas que el usuario tiene que buscar tal cual (ver SYSTEM_PROMPT):
+# se quedan enteros en latino aunque alguna palabra suelta sí se transliteraría.
+UZBEK_PROTECTED = re.compile(CYRILLIC_PROTECTED.pattern + r"|Generate Access Token|Client Access Token")
+UZBEK_WORD = re.compile(r"[A-Za-zʻʼ‘][A-Za-zʻʼ‘0-9.]*")
+
+
+def is_foreign_uzbek(word: str) -> bool:
+    """Palabra que NO es uzbeco y se queda en latino (marcas, siglas, unidades). A diferencia del
+    serbocroata, q, x e y SÍ son letras uzbecas; c sin h y w no lo son."""
+    letters = word.strip(".")
+    if letters in UZBEK_NATIVE_WORDS:
+        return False
+    if letters in FOREIGN_WORDS or letters in SQL_KEYWORDS or any(ch.isdigit() for ch in word):
+        return True
+    lower = letters.lower()
+    if "w" in lower or re.search(r"c(?!h)", lower):
+        return True
+    if 2 <= len(letters) <= 3 and letters.isupper():
+        return True
+    return (any(ch.isupper() for ch in word[1:]) and not word.isupper()) or "." in letters
+
+
+def to_uzbek_cyrillic_word(word: str) -> str:
+    upper = word.isupper() and len(word) > 1
+    lower = word.lower().replace("‘", "ʻ")
+    for latin, cyrillic in UZBEK_LOANWORDS.items():
+        if lower.startswith(latin):
+            out = cyrillic + to_uzbek_cyrillic_word(lower[len(latin):]) if len(lower) > len(latin) else cyrillic
+            break
+    else:
+        lower = UZBEK_TSIYA.sub("ц", lower)
+        out_letters: list[str] = []
+        i = 0
+        while i < len(lower):
+            for latin, cyrillic in UZBEK_DIGRAPHS:
+                # "yoʻ" es й + ў (yoʻl → йўл), no ё + ʻ.
+                if lower.startswith(latin, i) and not (latin == "yo" and lower.startswith("yoʻ", i)):
+                    out_letters.append(cyrillic)
+                    i += len(latin)
+                    break
+            else:
+                ch = lower[i]
+                if ch == "e":
+                    out_letters.append("э" if not out_letters or out_letters[-1] in UZBEK_VOWELS else "е")
+                else:
+                    out_letters.append(UZBEK_LETTERS.get(ch, ch))
+                i += 1
+        out = "".join(out_letters)
+    if upper:
+        return out.upper()
+    if word[0].isupper():
+        return out[0].upper() + out[1:]
+    return out
+
+
+def to_uzbek_cyrillic(text: str | None) -> str | None:
+    if not text:
+        return text
+
+    def word(match: re.Match) -> str:
+        token = match.group(0)
+        return token if is_foreign_uzbek(token) else to_uzbek_cyrillic_word(token)
+
+    result = []
+    position = 0
+    for protected in UZBEK_PROTECTED.finditer(text):
+        result.append(UZBEK_WORD.sub(word, text[position:protected.start()]))
+        result.append(protected.group(0))
+        position = protected.end()
+    result.append(UZBEK_WORD.sub(word, text[position:]))
+    return "".join(result)
+
+
+def sync_uzbek_cyrillic() -> None:
+    elements = converted(UZBEK_LATIN_FOLDER, to_uzbek_cyrillic)
+    if elements is not None:
+        write_generated(UZBEK_CYRILLIC_FOLDER, elements, UZBEK_CYRILLIC_NOTE, "values-" + UZBEK_LATIN_FOLDER)
+
+
+# ---------------------------------------------------------------------------------------------
+# Chino tradicional (derivado del simplificado con OpenCC, sin API)
+# ---------------------------------------------------------------------------------------------
+
+CHINESE_SIMPLIFIED_FOLDER = "zh"
+CHINESE_TRADITIONAL_FOLDER = "b+zh+Hant"
+CHINESE_TRADITIONAL_NOTE = (
+    "    <!-- Generado por tools/translate_strings.py convirtiendo values-zh al chino tradicional con\n"
+    "         OpenCC (s2twp: caracteres y vocabulario de Taiwán). NO editar a mano: se sobrescribe\n"
+    "         entero cada vez que cambia el simplificado. -->\n"
+)
+
+
+def sync_traditional_chinese() -> None:
+    try:
+        import opencc
+    except ImportError:
+        print("[translateStrings] AVISO: falta OpenCC, values-b+zh+Hant no se actualiza. "
+              "Instálalo con: pip install opencc", file=sys.stderr)
+        return
+    converter = opencc.OpenCC("s2twp")
+    elements = converted(CHINESE_SIMPLIFIED_FOLDER, lambda text: converter.convert(text) if text else text)
+    if elements is not None:
+        write_generated(CHINESE_TRADITIONAL_FOLDER, elements, CHINESE_TRADITIONAL_NOTE,
+                        "values-" + CHINESE_SIMPLIFIED_FOLDER)
+
+
+def sync_generated() -> None:
+    """Los idiomas que no se traducen sino que se derivan de otro: siempre al final de cada pasada."""
+    sync_cyrillic()
+    sync_uzbek_cyrillic()
+    sync_traditional_chinese()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -792,7 +984,7 @@ def main() -> int:
 
     if not plans:
         if not args.dry_run:
-            sync_cyrillic()
+            sync_generated()
             if changed:
                 SNAPSHOT_FILE.write_bytes(BASE_FILE.read_bytes())
         return 0
@@ -864,7 +1056,7 @@ def main() -> int:
             elif name in existing:
                 elements.append(existing[name])
         write_locale(folder, elements)
-    sync_cyrillic()
+    sync_generated()
 
     if any(usage):
         cost = (usage[0] * PRICE_PER_MTOK[0] + usage[1] * PRICE_PER_MTOK[1]

@@ -25,6 +25,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -37,22 +38,21 @@ import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.material.tabs.TabLayoutMediator
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.scan.MusicScanner
 import com.untar.ultimusic.data.scan.ScannedSong
 import com.untar.ultimusic.model.Album
 import com.untar.ultimusic.model.Artist
 import com.untar.ultimusic.model.Producer
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.model.SongAlbumEntry
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.ui.common.BlurredBackground
 import com.untar.ultimusic.ui.common.MiniPlayerController
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
-import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
 import com.untar.ultimusic.ui.search.SearchBarController
 import com.untar.ultimusic.ui.search.SearchViewModel
 import com.untar.ultimusic.recount.RecountReminder
@@ -69,7 +69,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Calendar
 
 /** Clave del Bundle con la pestaña actual, para restaurarla al recrear la Activity (ver setupPager). */
@@ -88,11 +87,6 @@ class MainActivity : AppCompatActivity() {
     // ahora dentro de la propia toolbar (ver SearchBarController) el ViewModel se mueve aquí con
     // ella. Se olvida solo si la Activity muere de verdad, no cada vez que se colapsa la búsqueda.
     private val searchViewModel: SearchViewModel by viewModels()
-
-    // Ámbito de actividad, así que es la MISMA instancia que obtienen los fragmentos con
-    // activityViewModels(). Aquí solo se usa para sacar de las listas las canciones cuyo archivo
-    // ha desaparecido; al pasar por el ViewModel, su `tick` se encarga de repintar las pestañas.
-    private val playlistsViewModel: PlaylistsViewModel by viewModels()
 
     // Ámbito de actividad, MISMA instancia que obtienen los fragmentos/diálogos con
     // activityViewModels(). Se declara aquí (y no en TagsFragment, donde vivía antes) solo para
@@ -181,12 +175,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this, selectionBackCallback)
-        // La etiqueta predefinida "En ninguna lista" necesita saber qué canciones están en alguna
-        // Lista (ver TagsViewModel/LibraryRepository.tagSummaries). Se conecta AQUÍ, antes de que
-        // exista ningún fragmento, porque tagsViewModel ahora se observa desde más sitios que la
-        // pestaña Etiquetas (Canciones, un álbum/artista, una lista, el buscador, el iPod...) y
-        // cualquiera de ellos puede abrirse sin haber visitado nunca esa pestaña.
-        tagsViewModel.bindPlaylistFilenames { playlistsViewModel.allFilenamesInPlaylists }
         setupToolbar()
         setupSearch()
         setupPager(savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0)
@@ -421,8 +409,24 @@ class MainActivity : AppCompatActivity() {
         // (no está en primer plano mientras no suene nada). Lo revivimos aquí, al volver, en vez de
         // esperar a que el usuario toque una canción: así la cola y el mini-reproductor ya están de
         // vuelta cuando mira. Si el Service sigue vivo —el caso normal—, esto no hace nada.
-        playerViewModel.ensureServiceRunning()
+        //
+        // En el arranque en frío, después del primer fotograma: crear el Service son ~350 ms del
+        // hilo principal que no tienen por qué retrasar lo primero que se ve (ver PlayerViewModel.init).
+        if (firstFrameDrawn) {
+            playerViewModel.ensureServiceRunning()
+        } else {
+            window.decorView.doOnPreDraw { decor ->
+                // doOnPreDraw corre justo ANTES de dibujar ese fotograma; el post, justo después.
+                decor.post {
+                    firstFrameDrawn = true
+                    if (!isDestroyed) playerViewModel.ensureServiceRunning()
+                }
+            }
+        }
     }
+
+    /** Ver onResume: si ya se ha pintado algo, el Service se puede arrancar sin esperar. */
+    private var firstFrameDrawn = false
 
     /**
      * Al pasar a segundo plano, se pasa el WAL a `ultimusic.db` (ver
@@ -549,19 +553,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Igual que `SongsFragment.showAddToPlaylist`, pero para varias canciones a la vez: el propio
-     *  diálogo ya está pensado para una lista de archivos (ver [AddToPlaylistDialogFragment]). */
+     *  diálogo ya está pensado para una lista de canciones (ver [AddToPlaylistDialogFragment]). */
     private fun showAddToPlaylistForSelection(selected: List<Song>) {
         songsViewModel.clearSelection()
-        if (supportFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        lifecycleScope.launch {
-            val filenames = selected.map { File(it.filePath).name }
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(supportFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(this, supportFragmentManager, selected)
     }
 
     /** Abre el editor de metadatos en modo múltiple (ver [MetadataEditorDialogFragment]). Misma
@@ -590,16 +585,7 @@ class MainActivity : AppCompatActivity() {
      *  `SongsFragment.showDeleteDialog` pero con el mensaje en plural (ver delete_songs_confirm). */
     private fun showDeleteDialogForSelection(selected: List<Song>) {
         songsViewModel.clearSelection()
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.delete_song)
-            .setMessage(resources.getQuantityString(R.plurals.delete_songs_confirm, selected.size, selected.size))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                songsViewModel.delete(selected)
-                playlistsViewModel.forgetSongs(selected.map { File(it.filePath).name })
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(this, selected, playerViewModel.accentTarget.value)
     }
 
     /**
@@ -670,7 +656,21 @@ class MainActivity : AppCompatActivity() {
         // scroll suave. Con saltos > 3 páginas (Canciones -> Etiquetas) ViewPager2 encola un
         // smoothScroll; si el layout se invalidaba entonces, la página acababa siendo otra distinta
         // a la de la pestaña marcada.
-        viewPager.offscreenPageLimit = tabTitles.size - 1
+        //
+        // Pero no de golpe: creadas en el primer pase de maquetado, las 6 páginas se inflaban y
+        // maquetaban ANTES del primer fotograma (todo el arranque en frío esperando a pestañas que no
+        // se ven). Se pinta primero la actual y las demás se van creando de una en una cuando el hilo
+        // principal está libre, una por fotograma (en cuanto se pide el maquetado de la anterior, se
+        // espera a que acabe). En menos de un segundo están todas, como antes.
+        val maxLimit = tabTitles.size - 1
+        android.os.Looper.myQueue().addIdleHandler {
+            if (isDestroyed) return@addIdleHandler false
+            // Nunca con el pager en movimiento (arrastre o salto animado de animatePagerTo): invalidar
+            // su maquetado a mitad de recorrido es justo lo que lo dejaba en otra página.
+            val still = viewPager.scrollState == ViewPager2.SCROLL_STATE_IDLE && !viewPager.isFakeDragging
+            if (still && !viewPager.isLayoutRequested) viewPager.offscreenPageLimit = viewPager.offscreenPageLimit.coerceAtLeast(0) + 1
+            viewPager.offscreenPageLimit < maxLimit
+        }
         // Sin TabLayoutMediator: su clic en una pestaña llama a setCurrentItem(pos, smooth), que
         // para saltos > 3 páginas hace el truco del salto a medias + scroll encolado. Aquí el clic
         // anima con un fake drag (ver animatePagerTo) y la duración de Phonograph.
@@ -716,7 +716,8 @@ class MainActivity : AppCompatActivity() {
      * Mismo scroll que el ViewPager clásico de Phonograph al tocar una pestaña: duración
      * `(páginas + 1) * 100` ms con tope de 600, e interpolador quíntico `(t-1)^5 + 1`. Se hace con
      * fake drag porque ViewPager2 no deja fijar la duración de setCurrentItem(smooth). Todas las
-     * páginas existen ya (offscreenPageLimit), así que el recorrido no crea fragmentos.
+     * páginas existen ya (offscreenPageLimit, que se completa durante el primer segundo tras abrir,
+     * ver setupPager), así que el recorrido no crea fragmentos.
      */
     private fun animatePagerTo(viewPager: ViewPager2, target: Int) {
         pagerAnimator?.cancel()   // su onAnimationEnd cierra el fake drag anterior
@@ -899,16 +900,27 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Si al ir a reproducir resulta que el archivo ya no está, lo decimos (antes el
-                // reproductor se quedaba mudo en 0:00 sin explicar por qué) y además sacamos la
-                // canción de todas las listas: dejarla ahí solo serviría para que reapareciera
-                // en la lista y volviera a fallar en cuanto se pulsara.
+                // reproductor se quedaba mudo en 0:00 sin explicar por qué). No hace falta sacarla de
+                // las listas: PlaybackService reconcilia la fonoteca, y una canción perdida no se ve
+                // en ningún sitio hasta que su archivo reaparece.
                 playerViewModel.missingFile.collect { song ->
                     Toast.makeText(
                         this@MainActivity,
                         getString(R.string.song_file_missing, song.title),
                         Toast.LENGTH_LONG
                     ).show()
-                    playlistsViewModel.forgetSong(File(song.filePath).name)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Da igual desde qué ficha se borrase: todas están encima de esta Activity.
+                LibraryRepository.get(this@MainActivity).deleteFailed.collect { song ->
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.delete_song_failed, song.title),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         }

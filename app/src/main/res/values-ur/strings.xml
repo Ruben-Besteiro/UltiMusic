@@ -54,6 +54,7 @@
     <string name="share_song_error">یہ گانا شیئر نہیں ہو سکتا</string>
     <string name="delete_song">حذف کریں</string>
     <string name="delete_song_confirm">کیا <b>^1</b> کو ڈیوائس سے حذف کریں؟</string>
+    <string name="delete_song_failed">%1$s حذف نہیں ہو سکا</string>
     <string name="delete_album_confirm">کیا البم <b>^1</b> اور اس کے تمام گانے ڈیوائس سے حذف کریں؟</string>
     <string name="album_cover_desc">البم کا سرورق</string>
     <string name="song_cover_desc">گانے کا سرورق</string>

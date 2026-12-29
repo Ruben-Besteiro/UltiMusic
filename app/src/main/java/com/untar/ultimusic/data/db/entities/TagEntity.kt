@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
  *
  * Vídeo sincronizado y Remix / Cover usan membresía real (tabla `song_tag`, ver [SongTagCrossRef]):
  * las otras 3 predefinidas se calculan al vuelo a partir de la biblioteca (ver
- * [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]), sin ninguna fila en `song_tag`.
+ * [com.untar.ultimusic.data.library.LibraryRepository.resolveSongsOfTag]), sin ninguna fila en `song_tag`.
  */
 @Entity(tableName = "tags", indices = [Index(value = ["systemKey"], unique = true)])
 data class TagEntity(
@@ -25,7 +25,7 @@ data class TagEntity(
     val systemKey: String?,
     val sortOrder: Int,
     /**
-     * True para una etiqueta de IDIOMA (ver [com.untar.ultimusic.data.LibraryRepository.syncLanguageTag]):
+     * True para una etiqueta de IDIOMA (ver [com.untar.ultimusic.data.library.LibraryRepository.syncLanguageTag]):
      * se crea sola con el nombre del idioma detectado en la letra y no cuelga de [SystemTagKey] (hay
      * una por idioma, no un valor fijo del enum), así que necesita su propio candado. Tiene las mismas
      * restricciones que una predefinida -no se puede renombrar, recolorear, borrar ni asignar/quitar de

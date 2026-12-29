@@ -28,7 +28,6 @@ import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.SongCheckboxAdapter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Añadir varias canciones de golpe a una lista (botón "+" de
@@ -39,10 +38,7 @@ import java.io.File
  * Calco de [com.untar.ultimusic.ui.library.AddSongsToTagDialogFragment] -mismo layout
  * ([R.layout.dialog_add_songs]), mismo [SongCheckboxAdapter], mismo patrón de "marcar en LOCAL y
  * aplicar todo de golpe al pulsar el tick"-, pero volcando sobre [PlaylistsViewModel.addSongs] en
- * vez de [com.untar.ultimusic.ui.library.TagsViewModel.applyTagsToSongs]: una lista se guarda por
- * NOMBRE de archivo (ver [PlaylistRepository][com.untar.ultimusic.data.playlist.PlaylistRepository]),
- * no por id de canción, así que [checked] guarda ids de todas formas (para casar con
- * [SongCheckboxAdapter]/`songsNotIn`) y solo se convierten a nombre de archivo al aplicar.
+ * vez de [com.untar.ultimusic.ui.library.TagsViewModel.applyTagsToSongs].
  */
 class AddSongsToPlaylistDialogFragment : DialogFragment() {
 
@@ -56,8 +52,7 @@ class AddSongsToPlaylistDialogFragment : DialogFragment() {
     /** Ids marcados, pendientes de aplicar al pulsar el tick (ver la cabecera de la clase). */
     private val checked = MutableStateFlow<Set<Long>>(emptySet())
 
-    /** Snapshot de las canciones mostradas, para resolver [checked] a nombres de archivo al aplicar
-     *  sin tener que volver a consultar nada (ver [applyAndClose]). */
+    /** Las canciones mostradas: lo marcado se añade en este orden (ver [applyAndClose]). */
     private var currentSongs: List<Song> = emptyList()
 
     private lateinit var adapter: SongCheckboxAdapter
@@ -135,13 +130,11 @@ class AddSongsToPlaylistDialogFragment : DialogFragment() {
         }
     }
 
-    /** Aplica de golpe lo marcado ([PlaylistsViewModel.addSongs], resolviendo ids a nombres de
-     *  archivo contra [currentSongs]) y cierra. Sin nada marcado no hace ninguna escritura de más. */
+    /** Aplica de golpe lo marcado ([PlaylistsViewModel.addSongs]) y cierra. Sin nada marcado no hace ninguna escritura de más. */
     private fun applyAndClose() {
         val ids = checked.value
         if (ids.isNotEmpty()) {
-            val filenames = currentSongs.filter { it.id in ids }.map { File(it.filePath).name }
-            playlistsViewModel.addSongs(playlistName, filenames)
+            playlistsViewModel.addSongs(playlistName, currentSongs.map { it.id }.filter { it in ids })
         }
         dismiss()
     }

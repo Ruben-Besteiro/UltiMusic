@@ -14,14 +14,14 @@ import java.util.concurrent.TimeUnit
  * [com.untar.ultimusic.data.remote.ItunesApi]) a la caché de la app, y la deja lista como si
  * el usuario la hubiera elegido con el selector de fotos del sistema.
  *
- * A diferencia de [com.untar.ultimusic.data.LibraryRepository.downloadVideoThumbnail] (la
+ * A diferencia de [com.untar.ultimusic.data.library.LibraryRepository.downloadVideoThumbnail] (la
  * miniatura de YouTube), aquí no hace falta pasar por Coil ni recortar nada a cuadrado: las
  * carátulas de iTunes ya vienen cuadradas, así que basta con copiar los bytes tal cual.
  *
  * Se guarda en la caché (no directamente en `files/images`) porque todavía no se sabe si el
  * usuario va a guardar el formulario: la importación "de verdad", con el nombre final basado en el
  * título, la sigue haciendo
- * [com.untar.ultimusic.data.LibraryRepository.importCoverImage] al guardar — exactamente igual que
+ * [com.untar.ultimusic.data.library.LibraryRepository.importCoverImage] al guardar — exactamente igual que
  * con una foto elegida a mano. La `Uri` de un archivo (`Uri.fromFile`) la lee
  * `ContentResolver.openInputStream` sin más, sin necesitar ningún `FileProvider`: eso solo hace
  * falta para COMPARTIR un archivo con otra aplicación, no para que la propia app se lea sus

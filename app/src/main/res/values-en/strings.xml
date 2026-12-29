@@ -54,6 +54,7 @@
     <string name="share_song_error">This song cannot be shared</string>
     <string name="delete_song">Delete</string>
     <string name="delete_song_confirm">Delete <b>^1</b> from the device?</string>
+    <string name="delete_song_failed">Couldn\'t delete %1$s</string>
     <string name="delete_album_confirm">Delete the album <b>^1</b> and all its songs from the device?</string>
     <string name="album_cover_desc">Album cover</string>
     <string name="song_cover_desc">Song cover</string>

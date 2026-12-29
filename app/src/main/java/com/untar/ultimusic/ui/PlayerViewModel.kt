@@ -196,7 +196,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var bound = false
 
     init {
-        ensureServiceRunning()
+        // Sin ensureServiceRunning() aquí: crear el Service (reproductor, MediaSession, sondeo de
+        // efectos) son ~350 ms en el hilo principal que, lanzados desde aquí, caían ANTES del primer
+        // fotograma del arranque en frío (perfilador de ART). Lo arranca MainActivity.onResume justo
+        // después de pintar, y cualquier orden anterior (withService) lo arranca ella misma y espera
+        // en pendingAction.
 
         // Ejecuta la orden pendiente, si la hay, en cuanto el Service se publica. `Eagerly` no hace
         // falta pedirlo: `viewModelScope` ya es Dispatchers.Main.immediate, el hilo desde el que se

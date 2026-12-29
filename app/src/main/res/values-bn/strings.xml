@@ -54,6 +54,7 @@
     <string name="share_song_error">এই গানটি শেয়ার করা যাচ্ছে না</string>
     <string name="delete_song">মুছুন</string>
     <string name="delete_song_confirm"><b>^1</b> ডিভাইস থেকে মুছবেন?</string>
+    <string name="delete_song_failed">%1$s মোছা যায়নি</string>
     <string name="delete_album_confirm">অ্যালবাম <b>^1</b> এবং এর সব গান ডিভাইস থেকে মুছবেন?</string>
     <string name="album_cover_desc">অ্যালবামের প্রচ্ছদ</string>
     <string name="song_cover_desc">গানের প্রচ্ছদ</string>

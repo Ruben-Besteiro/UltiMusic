@@ -135,7 +135,14 @@ object BackupArchive {
             val restore = File(dbFile.parentFile, UltiMusicDatabase.STAGED_RESTORE_NAME)
             restore.delete()
             if (!stagedDb.renameTo(restore)) {
-                stagedDb.copyTo(restore, overwrite = true)
+                // Copiada con otro nombre y renombrada al final: si el proceso muriera a mitad, el
+                // siguiente arranque cambiaría la BD buena por una copia cortada.
+                val partial = File(restore.path + AppStorage.TEMP_SUFFIX)
+                stagedDb.copyTo(partial, overwrite = true)
+                if (!partial.renameTo(restore)) {
+                    partial.delete()
+                    return@withContext ImportResult.INVALID
+                }
             }
             // Las carpetas, sustituidas enteras.
             for (folder in AppStorage.ARCHIVED_FOLDERS) {

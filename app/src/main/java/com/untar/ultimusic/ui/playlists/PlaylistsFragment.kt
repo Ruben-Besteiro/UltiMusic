@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Pestaña de listas de reproducción. Muestra las listas (archivos de `~/UltiMusic/playlists`), deja
+ * Pestaña de listas de reproducción. Muestra las listas, deja
  * crearlas con el botón "+", renombrarlas/borrarlas desde el menú de 3 puntos de cada fila, y al
  * pinchar una abre su ficha intermedia mostrando su contenido para elegir qué sonará (ver
  * [CollectionDetailDialogFragment.showPlaylist]).
@@ -97,12 +97,6 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Por si el usuario editó los archivos de lista desde fuera de la app.
-        viewModel.refresh()
     }
 
     /** Diálogo con un campo de texto para crear una lista vacía. */

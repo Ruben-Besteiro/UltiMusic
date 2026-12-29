@@ -16,7 +16,7 @@ data class AlbumSummary(
     val artistName: String?,
     val year: Int?,
     /** Géneros propios del álbum (los del editor de álbum, no los de sus canciones): deciden en qué
-     *  fichas de género sale su tarjeta, ver [com.untar.ultimusic.data.LibraryRepository.genreAlbums]. */
+     *  fichas de género sale su tarjeta, ver [com.untar.ultimusic.data.library.LibraryRepository.genreAlbums]. */
     val genres: List<String>,
     val songCount: Int,
     val totalDuration: Long,
@@ -45,7 +45,7 @@ data class PersonSummary(
     /** Suscriptores del canal de YouTube que más se repite entre las canciones donde este artista es
      *  el PRINCIPAL (excluye colaboraciones donde solo aparece como invitado), o null si no hay
      *  ningún canal así (sin vídeos, sin datos todavía, o ninguno con datos válidos). Ver
-     *  [com.untar.ultimusic.data.db.LibraryDao.observeArtistSummaries]. */
+     *  [com.untar.ultimusic.data.db.library.LibraryDao.observeArtistSummaries]. */
     val popularity: Long?,
     /** País según MusicBrainz (ISO 3166-1 alfa-2), o null si no se sabe; su bandera la decide
      *  [com.untar.ultimusic.util.CountryFlags]. */
@@ -60,7 +60,7 @@ data class PersonSummary(
     companion object {
         /**
          * Id del perfil "Otros" (ver [com.untar.ultimusic.data.ArtistGroupingPreferences] y
-         * [com.untar.ultimusic.data.LibraryRepository.artists]): no es la fila de ningún artista
+         * [com.untar.ultimusic.data.library.LibraryRepository.artists]): no es la fila de ningún artista
          * real -Room nunca genera un id negativo con `INTEGER PRIMARY KEY AUTOINCREMENT`-, así que
          * no puede chocar con uno de verdad.
          */
@@ -70,7 +70,7 @@ data class PersonSummary(
 
 /**
  * Resumen de un país para la pestaña de Artistas con "Ver países" marcado (ver
- * [com.untar.ultimusic.data.LibraryRepository.countries]): el "perfil de artista" de un país,
+ * [com.untar.ultimusic.data.library.LibraryRepository.countries]): el "perfil de artista" de un país,
  * derivado del país de sus artistas ([Artist.country], de MusicBrainz). No es una entidad de la BD.
  *
  * [code] es el código de MusicBrainz (ISO 3166-1 alfa-2 o uno histórico, ver
@@ -99,7 +99,7 @@ data class CountrySummary(
  * todas. A diferencia de álbumes/artistas, un género no es una entidad propia de la base
  * de datos —no tiene ficha, id ni portada—: es solo el texto que trae cada canción en su lista de
  * géneros (ver [Song.genres]), agrupado aquí nada más que para pintar la pestaña (ver
- * [com.untar.ultimusic.data.LibraryRepository.genres]).
+ * [com.untar.ultimusic.data.library.LibraryRepository.genres]).
  */
 data class GenreSummary(
     val name: String,
@@ -119,7 +119,7 @@ data class GenreSummary(
  * duran entre todas. A diferencia de [GenreSummary], una etiqueta SÍ es una entidad propia de la
  * base de datos ([com.untar.ultimusic.data.db.entities.TagEntity]) — de ahí el [id] —, pero su
  * recuento de canciones se sigue calculando aquí en Kotlin (ver
- * [com.untar.ultimusic.data.LibraryRepository.resolveSongsOfTag]) porque 3 de las 4 predefinidas no
+ * [com.untar.ultimusic.data.library.LibraryRepository.resolveSongsOfTag]) porque 3 de las 4 predefinidas no
  * tienen membresía guardada en ninguna tabla, se derivan al vuelo de la biblioteca.
  *
  * [systemKey] (ver [com.untar.ultimusic.model.SystemTagKey]) va aquí, no solo en [Tag]/[TagEntity],

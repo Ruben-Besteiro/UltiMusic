@@ -1,11 +1,11 @@
 ---
 name: translate-strings
-description: Traduce a los 24 idiomas de UltiMusic los strings nuevos o cambiados de values/strings.xml, en la propia sesión y sin llamar a la API de traducción. Úsala SIEMPRE que se añada, cambie o borre un texto de app/src/main/res/values/strings.xml, o cuando el build avise de "string(s) sin traducir" o el hook check-strings avise al empezar la sesión de que hay strings pendientes.
+description: Traduce a los 28 idiomas de UltiMusic los strings nuevos o cambiados de values/strings.xml, en la propia sesión y sin llamar a la API de traducción. Úsala SIEMPRE que se añada, cambie o borre un texto de app/src/main/res/values/strings.xml, o cuando el build avise de "string(s) sin traducir" o el hook check-strings avise al empezar la sesión de que hay strings pendientes.
 ---
 
 # Traducir los strings de UltiMusic
 
-`app/src/main/res/values/strings.xml` (español) es la fuente de verdad. Hay 24 idiomas más en `values-*/strings.xml`. Las traducciones las haces **tú, en la sesión**: el usuario tiene un plan mensual fijo, y cada llamada a la API se paga aparte. La API (`--api`) solo se usa si el usuario lo pide.
+`app/src/main/res/values/strings.xml` (español) es la fuente de verdad. Hay 28 idiomas que se traducen (los de `LOCALES` en el script) y 3 que se generan solos, en `values-*/strings.xml`. Las traducciones las haces **tú, en la sesión**: el usuario tiene un plan mensual fijo, y cada llamada a la API se paga aparte. La API (`--api`) solo se usa si el usuario lo pide.
 
 El script `tools/translate_strings.py` hace la parte mecánica:
 - Sabe qué falta traducir.
@@ -13,7 +13,7 @@ El script `tools/translate_strings.py` hace la parte mecánica:
 - Escribe los archivos.
 - Quita las claves borradas.
 - Copia sola la traducción cuando un texto nuevo es idéntico a otro que ya está traducido.
-- Genera `values-b+sr+Cyrl` a partir del latino. **Nunca edites el cirílico.**
+- Genera tres idiomas a partir de otro, sin traducir: `values-b+sr+Cyrl` (del serbocroata latino), `values-b+uz+Cyrl` (del uzbeco latino) y `values-b+zh+Hant` (del chino simplificado, con OpenCC: `pip install opencc`). **Nunca los edites a mano**: si una palabra sale mal, arregla la transliteración en el script (p. ej. `UZBEK_LOANWORDS`).
 
 El build (`--gradle`) nunca llama a la API: si queda algo sin traducir, solo avisa.
 
@@ -44,6 +44,8 @@ El build (`--gradle`) nunca llama a la API: si queda algo sin traducir, solo avi
      - No traduzcas nombres propios ni de marcas (UltiMusic, YouTube, Genius…).
      - Usa siempre dígitos 0-9, también en árabe, persa, urdu, hindi y bengalí.
      - El serbocroata va solo en alfabeto latino.
+     - El uzbeco latino lleva `ʻ` (U+02BB) en oʻ/gʻ y `ʼ` (U+02BC) en el tutuq belgisi, nunca el apóstrofo recto: de ahí sale el cirílico.
+     - `tg` es el persa en cirílico (tayiko) y `b+uz+Arab` el uzbeco de Afganistán: se traducen aparte, no se transliteran.
    - **Calidad:** que suene a app nativa en ese idioma, no a traducción literal.
 
 4. **Escribe las traducciones** en `<scratchpad>/apply.xml` y aplícalas:
@@ -59,7 +61,7 @@ El build (`--gradle`) nunca llama a la API: si queda algo sin traducir, solo avi
    python tools/translate_strings.py --apply <scratchpad>/apply.xml
    ```
    - Si alguna no es válida, el script no escribe nada y dice por qué. Corrígela y vuelve a aplicar.
-   - Con muchos textos se puede aplicar por tandas, por ejemplo unos idiomas cada vez. Una clave se da por traducida cuando ya está en los 24.
+   - Con muchos textos se puede aplicar por tandas, por ejemplo unos idiomas cada vez. Una clave se da por traducida cuando ya está en los 28.
    - Escribir `apply.xml` con Write es correcto aquí. No hace falta editar los `values-*` uno a uno con Edit: los cambios se ven con `git diff`.
 
 5. **Comprueba y compila:** `python tools/translate_strings.py --check` y después compila como siempre. El build no debe avisar de nada pendiente.

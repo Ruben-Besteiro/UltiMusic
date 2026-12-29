@@ -3,7 +3,7 @@ package com.untar.ultimusic.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.common.SongSelection
@@ -86,16 +86,6 @@ class SongsViewModel(app: Application) : AndroidViewModel(app) {
     fun loadIfNeeded() {
         if (reconcileJob != null) return
         reload()
-    }
-
-    /** Borra una canción de verdad (archivo y fila de la base de datos). */
-    fun delete(song: Song) {
-        viewModelScope.launch { repository.deleteSong(song) }
-    }
-
-    /** Igual que [delete] pero para varias a la vez (borrado desde la selección múltiple). */
-    fun delete(songs: List<Song>) {
-        viewModelScope.launch { songs.forEach { repository.deleteSong(it) } }
     }
 
     /** Reconcilia siempre (detecta archivos nuevos/borrados). Cancela cualquier reconciliación en curso

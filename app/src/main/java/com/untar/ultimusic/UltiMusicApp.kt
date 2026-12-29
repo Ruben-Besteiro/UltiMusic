@@ -2,7 +2,7 @@ package com.untar.ultimusic
 
 import android.app.Application
 import com.untar.ultimusic.data.ArtistGroupingPreferences
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SettingsPreferences
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.data.playlist.PlaylistRepository
@@ -75,6 +75,9 @@ class UltiMusicApp : Application() {
         // Ídem para los temporales que deja NetworkImage.download en cacheDir: ver
         // NetworkImage.pruneOldTempFiles.
         appScope.launch { NetworkImage.pruneOldTempFiles(this@UltiMusicApp) }
+        // Ídem para el historial del Recount: borra los años que ya no se enseñan (ver
+        // RecountRepository.pruneOldPlayEvents).
+        appScope.launch { com.untar.ultimusic.data.RecountRepository.get(this@UltiMusicApp).pruneOldPlayEvents() }
         // Etiqueta de idioma de canciones que se quedaron con letra pero sin ella (ver
         // LibraryRepository.backfillMissingLanguageTags).
         appScope.launch { LibraryRepository.get(this@UltiMusicApp).backfillMissingLanguageTags() }

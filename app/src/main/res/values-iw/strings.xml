@@ -54,6 +54,7 @@
     <string name="share_song_error">לא ניתן לשתף את השיר הזה</string>
     <string name="delete_song">מחיקה</string>
     <string name="delete_song_confirm">למחוק את <b>^1</b> מהמכשיר?</string>
+    <string name="delete_song_failed">לא ניתן היה למחוק את %1$s</string>
     <string name="delete_album_confirm">למחוק את האלבום <b>^1</b> ואת כל השירים שלו מהמכשיר?</string>
     <string name="album_cover_desc">עטיפת האלבום</string>
     <string name="song_cover_desc">עטיפת השיר</string>

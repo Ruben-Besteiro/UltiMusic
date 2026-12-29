@@ -19,7 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.player.IPodDialogFragment
 import com.untar.ultimusic.util.AccentTint

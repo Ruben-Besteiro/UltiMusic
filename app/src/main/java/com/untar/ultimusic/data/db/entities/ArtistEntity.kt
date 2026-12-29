@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
  * [com.untar.ultimusic.model.PersonSummary.popularity]): el canal de YouTube que más se repite entre
  * las canciones donde este artista es el PRINCIPAL (`song_artist.position = 0`) y el número de
  * suscriptores de ese canal. Se calculan y guardan aquí mismo —no en una tabla aparte— en
- * [com.untar.ultimusic.data.LibraryRepository.refreshYouTubeStatsIfDue], con el mismo límite de una
+ * [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue], con el mismo límite de una
  * vez al día que [com.untar.ultimusic.data.db.entities.SongEntity.youtubeViewCount]. Null mientras no
  * haya ningún canal válido (sin vídeos, o ninguno de sus canales responde todavía). Siempre van juntos
  * los dos o ninguno: no tiene sentido guardar el id de un canal sin sus suscriptores.

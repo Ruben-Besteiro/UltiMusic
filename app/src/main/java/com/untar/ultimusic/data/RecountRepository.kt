@@ -1,7 +1,8 @@
 package com.untar.ultimusic.data
 
+import com.untar.ultimusic.data.library.LibraryRepository
 import android.content.Context
-import com.untar.ultimusic.data.db.LibraryDao
+import com.untar.ultimusic.data.db.library.LibraryDao
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.db.entities.PlayEventEntity
 import com.untar.ultimusic.data.db.relations.SongPlayTotalsRow
@@ -73,6 +74,20 @@ class RecountRepository private constructor(
     /** Actualiza el tiempo escuchado de la escucha [eventId], ya anotada con [record]. */
     suspend fun updatePlayed(eventId: Long, playedMs: Long) = withContext(Dispatchers.IO) {
         dao.updatePlayEventPlayedMs(eventId, playedMs)
+    }
+
+    /**
+     * Recorta el historial para que `play_events` no crezca sin fin: borra todo lo de años de
+     * Recount anteriores al año natural actual. Solo se enseña el Recount de ese año (ver
+     * RecountViewModel.year), así que lo anterior ya no lo lee nadie.
+     *
+     * El corte va el 1 de ENERO y no el 1 de diciembre a propósito: durante diciembre de 2026 se
+     * sigue enseñando el Recount de 2026, y las escuchas de ese diciembre ya se anotan con año 2027
+     * (ver [yearOf]), así que no hay que tocar ninguno de los dos. El 1 de enero de 2027 se borra el
+     * 2026 y el diciembre de 2026 sigue dentro, contando para el Recount de 2027.
+     */
+    suspend fun pruneOldPlayEvents(): Int = withContext(Dispatchers.IO) {
+        dao.deletePlayEventsBefore(Calendar.getInstance().get(Calendar.YEAR))
     }
 
     // --- Derivar ---

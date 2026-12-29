@@ -3,7 +3,7 @@ package com.untar.ultimusic.ui.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.CountrySummary

@@ -54,6 +54,7 @@
     <string name="share_song_error">تتعذّر مشاركة هذه الأغنية</string>
     <string name="delete_song">حذف</string>
     <string name="delete_song_confirm">هل تريد حذف <b>^1</b> من الجهاز؟</string>
+    <string name="delete_song_failed">تعذّر حذف %1$s</string>
     <string name="delete_album_confirm">هل تريد حذف الألبوم <b>^1</b> وكل أغانيه من الجهاز؟</string>
     <string name="album_cover_desc">غلاف الألبوم</string>
     <string name="song_cover_desc">غلاف الأغنية</string>

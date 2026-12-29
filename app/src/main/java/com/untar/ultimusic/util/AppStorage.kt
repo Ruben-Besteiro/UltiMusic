@@ -20,7 +20,12 @@ object AppStorage {
 
     const val IMAGES = "images"
     const val BACKGROUNDS = "backgrounds"
+    /** Listas `.txt` de antes de la v37 de la BD que aún no se han importado (ver
+     *  `PlaylistRepository.importLegacyFiles`). Vacía casi siempre, pero una copia de seguridad antigua
+     *  puede volver a traerlas, así que sigue en [LEGACY_FOLDERS] y [ARCHIVED_FOLDERS]. */
     const val PLAYLISTS = "playlists"
+    /** Las `.txt` ya importadas, guardadas por si acaso. */
+    const val IMPORTED_PLAYLISTS = "playlists-imported"
     const val CONVERSIONS = "conversions"
     const val TRANSLATIONS = "translations"
     const val CRASH_LOGS = "crash-logs"
@@ -47,6 +52,24 @@ object AppStorage {
      * con el sufijo, y la escritura fallaría siempre.
      */
     fun tempFileIn(dir: File): File = File(dir, "${java.util.UUID.randomUUID()}$TEMP_SUFFIX")
+
+    /**
+     * Escribe [text] en [target] de una pieza: primero entero en un temporal de su misma carpeta y
+     * luego, con un renombrado (que es atómico), en su sitio. Si falla (disco lleno...) o el proceso
+     * muere a mitad, [target] se queda como estaba. Devuelve si se ha guardado.
+     */
+    fun writeTextAtomically(target: File, text: String): Boolean {
+        val tmp = tempFileIn(target.parentFile ?: return false)
+        val written = runCatching {
+            tmp.outputStream().use { out ->
+                out.write(text.toByteArray(Charsets.UTF_8))
+                // A disco ya: si no, un apagón podría dejar hecho el renombrado y perdido el contenido.
+                out.fd.sync()
+            }
+        }.isSuccess && tmp.renameTo(target)
+        if (!written) tmp.delete()
+        return written
+    }
 
     /** Borra los temporales que dejara un proceso muerto a mitad de escritura (ver [tempFileIn]). */
     fun deleteStaleTempFiles(context: Context) {

@@ -1,7 +1,6 @@
 package com.untar.ultimusic.ui.search
 
 import android.graphics.drawable.ColorDrawable
-import android.text.TextUtils
 import android.transition.AutoTransition
 import android.transition.Transition
 import android.transition.TransitionListenerAdapter
@@ -31,8 +30,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
@@ -40,13 +39,11 @@ import com.untar.ultimusic.ui.common.attachSwipeToQueue
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.SqlConsole
 import com.untar.ultimusic.util.SqlPlan
 import kotlinx.coroutines.launch
-import java.io.File
 
 private const val ANIM_DURATION_MS = 180L
 private const val EDITOR_TAG = "metadataEditor"
@@ -279,6 +276,9 @@ class SearchBarController(
         if (expanded) return
         expanded = true
         backCallback.isEnabled = true
+        // Empieza a preparar el índice ya, mientras se anima la barra y sale el teclado: así la
+        // primera tecla no espera (ver SearchViewModel.setActive).
+        viewModel.setActive(true)
 
         // Mientras dura la animación se recoloca el scroll interno del campo en cada fotograma: la
         // transición le cambia el tamaño sin volver a maquetarlo, así que el EditText no recalcula su
@@ -329,6 +329,7 @@ class SearchBarController(
         hideKeyboard()
         searchInput.clearFocus()
         searchInput.setText("") // dispara doAfterTextChanged -> viewModel.setQuery("")
+        viewModel.setActive(false)
 
         TransitionManager.beginDelayedTransition(topBar, AutoTransition().setDuration(ANIM_DURATION_MS))
         btnSettings.visibility = View.VISIBLE
@@ -487,33 +488,12 @@ class SearchBarController(
 
     /** Igual que en la pestaña «Canciones»: ver `SongsFragment.showAddToPlaylist`. */
     private fun showAddToPlaylist(song: Song) {
-        if (activity.supportFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        lifecycleOwner.lifecycleScope.launch {
-            val filename = File(song.filePath).name
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(listOf(filename))
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(listOf(filename), names, checked)
-                .show(activity.supportFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(lifecycleOwner, activity.supportFragmentManager, listOf(song))
     }
 
     /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
     private fun showDeleteDialog(song: Song) {
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(activity.getText(R.string.delete_song_confirm), song.title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewModel.deleteSong(song)
-                val filename = File(song.filePath).name
-                lifecycleOwner.lifecycleScope.launch {
-                    PlaylistRepository.get().removeSongFromAll(filename)
-                }
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(activity, listOf(song), playerViewModel.accentTarget.value)
     }
 
     /** Recoge el teclado. Hace falta antes de abrir una ficha encima (álbum/artista). */

@@ -54,6 +54,7 @@
     <string name="share_song_error">无法分享这首歌曲</string>
     <string name="delete_song">删除</string>
     <string name="delete_song_confirm">要从设备中删除<b>^1</b>吗？</string>
+    <string name="delete_song_failed">无法删除 %1$s</string>
     <string name="delete_album_confirm">要从设备中删除专辑<b>^1</b>及其所有歌曲吗？</string>
     <string name="album_cover_desc">专辑封面</string>
     <string name="song_cover_desc">歌曲封面</string>

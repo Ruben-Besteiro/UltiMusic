@@ -1,415 +1,503 @@
 ==================== Español (es) ====================
 Título: UltiMusic: Reproductor música
-Eslogan: El reproductor de música definitivo para Android
+Eslogan: Organiza y disfruta tu música MP3 sin conexión, con letras y sin rastreo
 
-Tú serás quien juzgue si el eslogan es cierto o falso
 Con funciones destacadas como:
 - Disponible totalmente en español
-- Cero (0) anuncios o contenido de pago
 - Foco puesto en la interfaz y experiencia del usuario
 - Facilitación del proceso de adquisición de música
 - Rellenado automático de metadatos para las canciones
 - Canciones con letra sincronizada y traducción
 - Sistema de etiquetas personalizadas para categorizar la música
-- Ver vídeos de YouTube dentro de la aplicación
+- Ver vídeos musicales dentro de la aplicación
 - Y un largo etcétera
 
-==================== Português (pt) ====================
-Título: UltiMusic: Leitor música MP3
-Slogan: O reprodutor de música definitivo para Android
+==================== Español (es-419, es-US) ====================
+Título: UltiMusic: Reproductor música
+Eslogan: Organiza y disfruta tu música MP3 sin conexión, con letras y sin rastreo
 
-Cabe a você julgar se o slogan é verdadeiro ou falso
+Con funciones destacadas como:
+- Disponible totalmente en español
+- Foco puesto en la interfaz y experiencia del usuario
+- Facilitación del proceso de adquisición de música
+- Rellenado automático de metadatos para las canciones
+- Canciones con letra sincronizada y traducción
+- Sistema de etiquetas personalizadas para categorizar la música
+- Ver videos musicales dentro de la aplicación
+- Y un largo etcétera
+
+==================== Português (pt-PT) ====================
+Título: UltiMusic: Leitor música MP3
+Slogan: Organize e desfrute da sua música offline, com letra sincronizada e sem rastreio
+
+Com funcionalidades de destaque como:
+- Totalmente disponível em português
+- Foco na interface e na experiência do utilizador
+- Mais facilidade para obter músicas
+- Preenchimento automático de metadados das músicas
+- Músicas com letra sincronizada e tradução
+- Sistema de etiquetas personalizadas para categorizar a música
+- Ver vídeos musicais dentro da aplicação
+- E muito mais
+
+==================== Português (pt-BR) ====================
+Título: UltiMusic: Player Música MP3
+Slogan: Organize e curta sua música offline, com letra sincronizada e sem rastreamento
+
 Com recursos de destaque como:
 - Disponível totalmente em português
-- Zero (0) anúncios ou conteúdo pago
 - Foco na interface e na experiência do usuário
 - Mais facilidade para conseguir músicas
 - Preenchimento automático de metadados das músicas
 - Músicas com letra sincronizada e tradução
 - Sistema de etiquetas personalizadas para categorizar a música
-- Vídeos do YouTube dentro do aplicativo
+- Vídeos musicais dentro do aplicativo
 - E muito mais
 
 ==================== Français (fr) ====================
 Titre : UltiMusic: Lecteur de musique
-Slogan : Le lecteur de musique ultime pour Android
+Slogan : Organisez et savourez votre musique MP3 hors ligne, avec paroles et sans pistage
 
-C'est vous qui jugerez si le slogan est vrai ou faux
 Avec des fonctionnalités phares telles que :
 - Entièrement disponible en français
-- Zéro (0) publicité ou contenu payant
 - Priorité à l'interface et à l'expérience utilisateur
 - Obtenir de la musique devient plus facile
 - Remplissage automatique des métadonnées des chansons
 - Chansons avec paroles synchronisées et traduction
 - Système d'étiquettes personnalisées pour catégoriser la musique
-- Regarder des vidéos YouTube dans l'application
+- Regarder des clips musicaux dans l'application
 - Et bien plus encore
 
 ==================== Italiano (it) ====================
 Titolo: UltiMusic: Lettore musica MP3
-Slogan: Il lettore musicale definitivo per Android
+Slogan: Organizza e goditi la tua musica offline, con testi e senza tracciamento
 
-Sarai tu a giudicare se lo slogan è vero o falso
 Con funzionalità di spicco come:
 - Completamente disponibile in italiano
-- Zero (0) pubblicità o contenuti a pagamento
 - Attenzione all'interfaccia e all'esperienza utente
 - Procurarsi nuova musica è più facile
 - Compilazione automatica dei metadati dei brani
 - Brani con testo sincronizzato e traduzione
 - Sistema di etichette personalizzate per categorizzare la musica
-- Guarda i video di YouTube all'interno dell'app
+- Guarda i video musicali all'interno dell'app
 - E molto altro ancora
+
+==================== Ελληνικά (el) ====================
+Τίτλος: UltiMusic: Player μουσικής MP3
+Σλόγκαν: Οργάνωσε κι άκου τη μουσική σου offline, με στίχους και χωρίς παρακολούθηση
+
+Με ξεχωριστές λειτουργίες όπως:
+- Πλήρως διαθέσιμο στα ελληνικά
+- Έμφαση στη διεπαφή και την εμπειρία χρήστη
+- Πιο εύκολη απόκτηση νέας μουσικής
+- Αυτόματη συμπλήρωση μεταδεδομένων τραγουδιών
+- Τραγούδια με συγχρονισμένους στίχους και μετάφραση
+- Σύστημα προσαρμοσμένων ετικετών για την κατηγοριοποίηση της μουσικής
+- Μουσικά βίντεο μέσα στην εφαρμογή
+- Και πολλά ακόμα
 
 ==================== English (en) ====================
 Title: UltiMusic: MP3 Music Player
-Slogan: The ultimate music player for Android
+Slogan: Organize and enjoy your music offline, with synced lyrics and no tracking
 
-You be the judge of whether the slogan is true or false
 With standout features like:
 - Fully available in English
-- Zero (0) ads or paid content
 - Focus on the interface and user experience
 - Getting new music made easier
 - Automatic metadata filling for songs
 - Songs with synced lyrics and translations
 - Custom tag system to categorize your music
-- Watch YouTube videos inside the app
+- Watch music videos inside the app
+- And much, much more
+
+==================== English (en-GB, en-AU, en-IN, en-SG, en-ZA) ====================
+Title: UltiMusic: MP3 Music Player
+Slogan: Organise and enjoy your music offline, with synced lyrics and no tracking
+
+With standout features like:
+- Fully available in English
+- Focus on the interface and user experience
+- Getting new music made easier
+- Automatic metadata filling for songs
+- Songs with synced lyrics and translations
+- Custom tag system to categorise your music
+- Watch music videos inside the app
 - And much, much more
 
 ==================== Deutsch (de) ====================
 Titel: UltiMusic: MP3 Musik-Player
-Slogan: Der ultimative Musikplayer für Android
+Slogan: Organisiere und genieße deine Musik offline, mit Songtexten und ohne Tracking
 
-Du entscheidest, ob der Slogan wahr oder falsch ist
 Mit herausragenden Funktionen wie:
 - Vollständig auf Deutsch verfügbar
-- Null (0) Werbung oder kostenpflichtige Inhalte
 - Fokus auf Benutzeroberfläche und Nutzererlebnis
 - Einfacher an neue Musik kommen
 - Automatisches Ausfüllen von Metadaten für Songs
 - Songs mit synchronisiertem Liedtext und Übersetzung
 - System benutzerdefinierter Tags zur Kategorisierung der Musik
-- YouTube-Videos direkt in der App ansehen
+- Musikvideos direkt in der App ansehen
 - Und vieles mehr
 
 ==================== Nederlands (nl) ====================
 Titel: UltiMusic: MP3-muziekspeler
-Slogan: De ultieme muziekspeler voor Android
+Slogan: Organiseer en geniet offline van je muziek, met songteksten en zonder tracking
 
-Oordeel zelf of de slogan waar is of niet
 Met opvallende functies zoals:
 - Volledig beschikbaar in het Nederlands
-- Nul (0) advertenties of betaalde content
 - Focus op de interface en gebruikerservaring
 - Makkelijker aan nieuwe muziek komen
 - Automatisch invullen van metadata voor nummers
 - Nummers met gesynchroniseerde songteksten en vertaling
 - Systeem met eigen tags om muziek te categoriseren
-- YouTube-video's bekijken in de app
+- Muziekvideo's bekijken in de app
 - En nog veel meer
+
+==================== Svenska (sv) ====================
+Titel: UltiMusic: MP3-musikspelare
+Slogan: Organisera och njut av din musik offline, med låttexter och utan spårning
+
+Med framstående funktioner som:
+- Helt tillgänglig på svenska
+- Fokus på gränssnittet och användarupplevelsen
+- Enklare att skaffa ny musik
+- Automatisk ifyllning av metadata för låtar
+- Låtar med synkade låttexter och översättning
+- System med egna taggar för att kategorisera musiken
+- Titta på musikvideor i appen
+- Och mycket, mycket mer
 
 ==================== Polski (pl) ====================
 Tytuł: UltiMusic: Odtwarzacz muzyki
-Slogan: Najlepszy odtwarzacz muzyki na Androida
+Slogan: Porządkuj muzykę MP3 i ciesz się nią offline, z tekstami i bez śledzenia
 
-To Ty ocenisz, czy slogan jest prawdziwy, czy fałszywy
 Z wyjątkowymi funkcjami, takimi jak:
 - W pełni dostępny po polsku
-- Zero (0) reklam i płatnych treści
 - Nacisk na interfejs i wygodę użytkownika
 - Łatwiejsze zdobywanie muzyki
 - Automatyczne uzupełnianie metadanych utworów
 - Utwory z synchronizowanym tekstem i tłumaczeniem
 - System własnych tagów do kategoryzowania muzyki
-- Oglądanie filmów z YouTube w aplikacji
+- Oglądanie teledysków w aplikacji
 - I wiele więcej
 
 ==================== Српски (sr) ====================
 Наслов: UltiMusic: MP3 музички плејер
-Слоган: Врхунски музички плејер за Android
+Слоган: Организуј и уживај у својој музици офлајн, са текстовима и без праћења
 
-На теби је да процијениш да ли је слоган истинит или лажан
 Са истакнутим функцијама као што су:
 - Потпуно доступан на српскохрватском
-- Нула (0) реклама или плаћеног садржаја
 - Фокус на интерфејс и корисничко искуство
 - Једноставније набављање музике
-- Аутоматско попуњавање метаподатака пјесама
-- Пјесме са синхронизованим текстом и преводом
+- Аутоматско попуњавање метаподатака песама
+- Песме са синхронизованим текстом и преводом
 - Систем сопствених ознака за категоризацију музике
-- Гледање YouTube видео-снимака унутар апликације
+- Гледање музичких спотова унутар апликације
 - И још много тога
+
+==================== Українська (uk) ====================
+Назва: UltiMusic: Музичний плеєр MP3
+Слоган: Упорядковуйте музику й насолоджуйтеся нею офлайн, з текстами й без стеження
+
+З такими визначними функціями, як:
+- Повністю доступний українською
+- Увага до інтерфейсу та користувацького досвіду
+- Простіше знаходити нову музику
+- Автоматичне заповнення метаданих пісень
+- Пісні із синхронізованим текстом і перекладом
+- Система власних тегів для впорядкування музики
+- Перегляд музичних кліпів прямо в застосунку
+- І ще багато іншого
 
 ==================== Русский (ru) ====================
 Название: UltiMusic: Музыкальный плеер
-Слоган: Совершенный музыкальный плеер для Android
+Слоган: Упорядочивайте музыку MP3 и наслаждайтесь ею офлайн, с текстами и без слежки
 
-Правдив ли слоган — судить вам
 Ключевые возможности:
 - Полностью доступен на русском языке
-- Ноль (0) рекламы и платного контента
 - Упор на интерфейс и удобство использования
 - Добывать новую музыку стало проще
 - Автоматическое заполнение метаданных песен
 - Песни с синхронизированным текстом и переводом
 - Система пользовательских меток для категоризации музыки
-- Просмотр видео YouTube прямо в приложении
+- Просмотр музыкальных клипов прямо в приложении
 - И многое другое
 
 ==================== Türkçe (tr) ====================
 Başlık: UltiMusic: MP3 Müzik Çalar
-Slogan: Android için en iyi müzik çalar
+Slogan: Müziğinizi düzenleyin, çevrimdışı keyfini çıkarın: senkronize sözler, takip yok
 
-Sloganın doğru mu yanlış mı olduğuna siz karar verin
 Öne çıkan özellikler:
 - Tamamen Türkçe kullanım
-- Sıfır (0) reklam veya ücretli içerik
 - Arayüze ve kullanıcı deneyimine odaklanma
 - Müzik edinme sürecinin kolaylaştırılması
 - Şarkılar için otomatik üst veri doldurma
 - Senkronize söz ve çeviri içeren şarkılar
 - Müziği kategorilere ayırmak için özel etiket sistemi
-- YouTube videolarını uygulama içinde izleme
+- Müzik videolarını uygulama içinde izleme
 - Ve çok daha fazlası
+
+==================== Oʻzbekcha (uz) ====================
+Sarlavha: UltiMusic: MP3 musiqa pleyeri
+Shior: Musiqangizni tartiblang va oflayn zavqlaning: qoʻshiq matnlari bor, kuzatuvsiz
+
+Quyidagi ajoyib imkoniyatlar bilan:
+- Toʻliq oʻzbek tilida
+- Interfeys va foydalanuvchi tajribasiga eʼtibor
+- Yangi musiqa topish yanada oson
+- Qoʻshiqlar metamaʼlumotlarini avtomatik toʻldirish
+- Sinxronlangan matn va tarjimali qoʻshiqlar
+- Musiqani turkumlash uchun shaxsiy teglar tizimi
+- Ilova ichida musiqiy kliplarni tomosha qilish
+- Va yana koʻp narsalar
 
 ==================== Kiswahili (sw) ====================
 Jina: UltiMusic: Kicheza Muziki MP3
-Slogan: Kicheza muziki bora kabisa kwa Android
+Slogan: Panga na ufurahie muziki wako bila mtandao, kwa mashairi na bila ufuatiliaji
 
-Wewe ndiye utakayehukumu kama kauli mbiu ni ya kweli au ya uongo
 Kikiwa na vipengele vya kipekee kama:
 - Kinapatikana kikamilifu kwa Kiswahili
-- Matangazo au maudhui ya kulipia: sifuri (0)
 - Msisitizo kwenye kiolesura na uzoefu wa mtumiaji
 - Urahisi wa kupata muziki
 - Kujaza metadata ya nyimbo kiotomatiki
 - Nyimbo zenye mashairi yaliyosawazishwa na tafsiri
 - Mfumo wa lebo maalum za kuainisha muziki
-- Tazama video za YouTube ndani ya programu
+- Tazama video za muziki ndani ya programu
 - Na mengine mengi zaidi
 
 ==================== עברית (he) ====================
 שם: UltiMusic: נגן מוזיקה MP3
-סלוגן: נגן המוזיקה האולטימטיבי לאנדרואיד
+סלוגן: ארגנו ותיהנו מהמוזיקה שלכם אופליין, עם מילים מסונכרנות ותגיות ובלי מעקב
 
-אתם תהיו אלה שישפטו אם הסלוגן נכון או שגוי
 עם תכונות בולטות כמו:
 - זמין במלואו בעברית
-- אפס (0) פרסומות או תוכן בתשלום
 - דגש על הממשק וחוויית המשתמש
 - תהליך קל יותר להשגת מוזיקה
 - מילוי אוטומטי של מטא־נתונים לשירים
 - שירים עם מילים מסונכרנות ותרגום
 - מערכת תגיות מותאמות אישית לסיווג המוזיקה
-- צפייה בסרטוני YouTube בתוך האפליקציה
+- צפייה בקליפים בתוך האפליקציה
 - ועוד הרבה
 
 ==================== العربية (ar) ====================
 الاسم: UltiMusic: مشغل موسيقى MP3
-الشعار: مشغّل الموسيقى المثالي لنظام أندرويد
+الشعار: نظّم موسيقاك واستمتع بها بلا إنترنت، مع كلمات متزامنة ووسوم وبلا تتبّع
 
-أنت من سيحكم إن كان الشعار صحيحًا أم خاطئًا
 مع ميزات بارزة مثل:
 - متوفر بالكامل باللغة العربية
-- صفر (0) إعلانات أو محتوى مدفوع
 - التركيز على الواجهة وتجربة المستخدم
 - تسهيل عملية الحصول على الموسيقى
 - تعبئة تلقائية للبيانات الوصفية للأغاني
 - أغانٍ بكلمات متزامنة وترجمة
 - نظام وسوم مخصّصة لتصنيف الموسيقى
-- مشاهدة مقاطع يوتيوب داخل التطبيق
+- مشاهدة مقاطع الفيديو الموسيقية داخل التطبيق
 - والكثير غير ذلك
 
 ==================== فارسی (fa) ====================
 نام: UltiMusic: موزیک پلیر MP3
-شعار: پخش‌کننده نهایی موسیقی برای اندروید
+شعار: موسیقی‌تان را آفلاین مرتب کنید و لذت ببرید، با متن همگام‌شده و بدون ردیابی
 
-این شما هستید که قضاوت می‌کنید شعار درست است یا نادرست
 با ویژگی‌های برجسته‌ای مانند:
 - کاملاً در دسترس به زبان فارسی
-- صفر (0) تبلیغ یا محتوای پولی
 - تمرکز بر رابط کاربری و تجربه کاربر
 - آسان‌تر شدن فرایند تهیه موسیقی
 - تکمیل خودکار فراداده‌های آهنگ‌ها
 - آهنگ‌هایی با متن همگام‌شده و ترجمه
 - سیستم برچسب‌های سفارشی برای دسته‌بندی موسیقی
-- تماشای ویدیوهای یوتیوب درون برنامه
+- تماشای موزیک‌ویدیوها درون برنامه
 - و بسیاری موارد دیگر
 
 ==================== اردو (ur) ====================
 نام: UltiMusic: MP3 میوزک پلیئر
-نعرہ: اینڈرائیڈ کے لیے حتمی میوزک پلیئر
+نعرہ: موسیقی ترتیب دیں اور آف لائن لطف اٹھائیں، ہم وقت ساز بول، بغیر ٹریکنگ
 
-نعرہ سچ ہے یا جھوٹ، اس کا فیصلہ آپ خود کریں گے
 چند نمایاں خصوصیات:
 - مکمل طور پر اردو زبان میں دستیاب
-- صفر (0) اشتہارات یا ادائیگی والا مواد
 - انٹرفیس اور صارف کے تجربے پر توجہ
 - موسیقی حاصل کرنے کے عمل میں آسانی
 - گانوں کا میٹا ڈیٹا خود بخود بھرنے کی سہولت
 - ہم وقت ساز بولوں اور ترجمے والے گانے
 - موسیقی کی درجہ بندی کے لیے حسبِ ضرورت ٹیگز کا نظام
-- ایپ کے اندر یوٹیوب ویڈیوز دیکھیں
+- ایپ کے اندر میوزک ویڈیوز دیکھیں
 - اور بہت کچھ
 
 ==================== हिन्दी (hi) ====================
 नाम: UltiMusic: MP3 म्यूज़िक प्लेयर
-स्लोगन: Android के लिए सर्वश्रेष्ठ म्यूज़िक प्लेयर
+स्लोगन: म्यूज़िक व्यवस्थित करें और ऑफ़लाइन आनंद लें, सिंक्ड बोल के साथ, बिना ट्रैकिंग
 
-स्लोगन सच है या झूठ, इसका फ़ैसला आप ही करेंगे
 इन प्रमुख सुविधाओं के साथ:
 - पूरी तरह हिन्दी में उपलब्ध
-- शून्य (0) विज्ञापन या सशुल्क सामग्री
 - इंटरफ़ेस और उपयोगकर्ता अनुभव पर ध्यान
 - संगीत प्राप्त करने की प्रक्रिया को आसान बनाना
 - गानों का मेटाडेटा अपने-आप भरने की सुविधा
 - सिंक्रनाइज़्ड बोल और अनुवाद वाले गाने
 - संगीत को वर्गीकृत करने के लिए कस्टम टैग सिस्टम
-- ऐप के भीतर ही YouTube वीडियो देखें
+- ऐप के भीतर ही म्यूज़िक वीडियो देखें
 - और भी बहुत कुछ
 
 ==================== বাংলা (bn) ====================
 নাম: UltiMusic: MP3 মিউজিক প্লেয়ার
-স্লোগান: অ্যান্ড্রয়েডের জন্য সেরা মিউজিক প্লেয়ার
+স্লোগান: গান সাজিয়ে রাখুন ও অফলাইনে উপভোগ করুন, সিঙ্ক করা লিরিক্সসহ, ট্র্যাকিং ছাড়া
 
-স্লোগানটি সত্য নাকি মিথ্যা, তার বিচার আপনিই করবেন
 উল্লেখযোগ্য কিছু বৈশিষ্ট্য:
 - সম্পূর্ণ বাংলা ভাষায় উপলব্ধ
-- শূন্য (0) বিজ্ঞাপন বা পেইড কন্টেন্ট
 - ইন্টারফেস ও ব্যবহারকারীর অভিজ্ঞতার ওপর জোর
 - গান সংগ্রহের প্রক্রিয়া সহজ করা
 - গানের মেটাডেটা স্বয়ংক্রিয়ভাবে পূরণ
 - সিঙ্ক্রোনাইজড লিরিক্স ও অনুবাদসহ গান
-- সঙ্গীত শ্রেণিবদ্ধ করার জন্য কাস্টম ট্যাগ সিস্টেম
-- অ্যাপের ভেতরেই ইউটিউব ভিডিও দেখুন
+- সংগীত শ্রেণিবদ্ধ করার জন্য কাস্টম ট্যাগ সিস্টেম
+- অ্যাপের ভেতরেই মিউজিক ভিডিও দেখুন
 - আরও অনেক কিছু
 
 ==================== 中文 (zh) ====================
 标题：UltiMusic: MP3音乐播放器
-标语：Android 终极音乐播放器
+标语：整理并畅享你的音乐：同步歌词、自定义标签、自动填充元数据。无需联网、无追踪
 
-标语是真是假，由你来评判
 主要功能包括：
 - 完整支持中文
-- 零（0）广告，无付费内容
 - 专注于界面与用户体验
 - 简化获取音乐的流程
 - 自动填充歌曲元数据
 - 支持同步歌词和翻译的歌曲
 - 自定义标签系统，用于对音乐分类
-- 在应用内观看 YouTube 视频
+- 在应用内观看音乐视频
 - 还有更多功能
+
+==================== 中文 (zh-TW) ====================
+標題：UltiMusic: MP3音樂播放器
+標語：整理並暢享你的音樂：同步歌詞、自訂標籤、自動填入中繼資料。無需連網、無追蹤
+
+主要功能包括：
+- 完整支援中文
+- 專注於介面與使用者體驗
+- 簡化取得音樂的流程
+- 自動填入歌曲中繼資料
+- 支援同步歌詞和翻譯的歌曲
+- 自訂標籤系統，用於為音樂分類
+- 在應用程式內觀看音樂影片
+- 還有更多功能
+
+==================== 中文 (zh-HK) ====================
+標題：UltiMusic: MP3音樂播放器
+標語：整理並暢享你的音樂：同步歌詞、自訂標籤、自動填寫元數據。無需連網、無追蹤
+
+主要功能包括：
+- 完整支援中文
+- 專注於介面與用戶體驗
+- 簡化獲取音樂的流程
+- 自動填寫歌曲元數據
+- 支援同步歌詞和翻譯的歌曲
+- 自訂標籤系統，用於為音樂分類
+- 在應用程式內觀看音樂影片
+- 還有更多功能
 
 ==================== 日本語 (ja) ====================
 タイトル：UltiMusic: MP3音楽プレーヤー
-スローガン：Android向け究極の音楽プレーヤー
+スローガン：音楽を整理して楽しもう。同期歌詞、カスタムタグ、メタデータ自動入力。ネット接続なし、トラッキングなし
 
-スローガンが本当かどうかは、あなたが判断してください
 主な機能：
 - 日本語に完全対応
-- 広告も有料コンテンツも一切なし（0）
 - インターフェースとユーザー体験を重視
 - 新しい音楽をもっと手軽に入手
 - 曲のメタデータを自動入力
 - 同期歌詞と翻訳付きの楽曲
 - 音楽を分類できるカスタムタグ機能
-- アプリ内でYouTube動画を視聴
+- アプリ内でミュージックビデオを視聴
 - そのほかにも多数
 
 ==================== 한국어 (ko) ====================
 제목: UltiMusic: MP3 음악 플레이어
-슬로건: 안드로이드를 위한 궁극의 음악 플레이어
+슬로건: 음악을 정리하고 즐기세요. 싱크 가사, 사용자 태그, 메타데이터 자동 입력. 인터넷 없이, 추적 없이
 
-슬로건이 사실인지 거짓인지는 여러분이 직접 판단하세요
 주요 기능:
 - 한국어 완벽 지원
-- 광고 및 유료 콘텐츠 제로(0)
 - 인터페이스와 사용자 경험에 집중
 - 더 간편해진 음악 구하기
 - 노래 메타데이터 자동 채우기
 - 동기화된 가사와 번역이 있는 노래
 - 음악을 분류하는 사용자 지정 태그 시스템
-- 앱 안에서 YouTube 동영상 시청
+- 앱 안에서 뮤직비디오 시청
 - 그 외 다양한 기능
 
 ==================== Tiếng Việt (vi) ====================
 Tiêu đề: UltiMusic: Trình phát nhạc MP3
-Khẩu hiệu: Trình phát nhạc tối thượng dành cho Android
+Khẩu hiệu: Sắp xếp và thưởng thức nhạc offline, có lời đồng bộ và không theo dõi
 
-Khẩu hiệu đúng hay sai sẽ do chính bạn đánh giá
 Với các tính năng nổi bật như:
 - Hỗ trợ đầy đủ tiếng Việt
-- Không (0) quảng cáo hay nội dung trả phí
 - Tập trung vào giao diện và trải nghiệm người dùng
-- Giúp việc tìm và tải nhạc dễ dàng hơn
+- Giúp việc có được nhạc dễ dàng hơn
 - Tự động điền siêu dữ liệu cho bài hát
 - Bài hát có lời đồng bộ và bản dịch
 - Hệ thống nhãn tùy chỉnh để phân loại nhạc
-- Xem video YouTube ngay trong ứng dụng
+- Xem video ca nhạc ngay trong ứng dụng
 - Và còn nhiều hơn nữa
 
 ==================== ภาษาไทย (th) ====================
 ชื่อ: UltiMusic: เครื่องเล่นเพลง MP3
-สโลแกน: เครื่องเล่นเพลงที่ดีที่สุดสำหรับ Android
+สโลแกน: จัดระเบียบและเพลิดเพลินกับเพลงแบบออฟไลน์ พร้อมเนื้อเพลงซิงก์ ไม่มีการติดตาม
 
-สโลแกนจริงหรือเท็จ คุณจะเป็นผู้ตัดสินเอง
 พร้อมฟีเจอร์เด่น เช่น:
 - รองรับภาษาไทยอย่างเต็มรูปแบบ
-- ไม่มีโฆษณาหรือเนื้อหาแบบเสียเงินเลย (0)
 - เน้นที่หน้าอินเทอร์เฟซและประสบการณ์ผู้ใช้
 - ทำให้การหาเพลงง่ายขึ้น
 - กรอกข้อมูลเมทาดาทาของเพลงอัตโนมัติ
 - เพลงพร้อมเนื้อเพลงซิงก์และคำแปล
 - ระบบแท็กแบบกำหนดเองสำหรับจัดหมวดหมู่เพลง
-- ดูวิดีโอ YouTube ภายในแอป
+- ดูมิวสิกวิดีโอภายในแอป
 - และอีกมากมาย
 
 ==================== Bahasa Indonesia (in) ====================
 Judul: UltiMusic: Pemutar Musik MP3
-Slogan: Pemutar musik terbaik untuk Android
+Slogan: Atur dan nikmati musik Anda secara offline, dengan lirik dan tanpa pelacakan
 
-Anda sendiri yang akan menilai apakah slogan ini benar atau salah
 Dengan fitur unggulan seperti:
 - Tersedia sepenuhnya dalam bahasa Indonesia
-- Nol (0) iklan atau konten berbayar
 - Fokus pada antarmuka dan pengalaman pengguna
 - Memudahkan proses memperoleh musik
 - Pengisian otomatis metadata lagu
 - Lagu dengan lirik tersinkronisasi dan terjemahan
 - Sistem tag khusus untuk mengategorikan musik
-- Tonton video YouTube di dalam aplikasi
+- Tonton video musik di dalam aplikasi
 - Dan masih banyak lagi
+
+==================== Bahasa Melayu (ms) ====================
+Tajuk: UltiMusic: Pemain Muzik MP3
+Slogan: Susun dan nikmati muzik anda di luar talian, dengan lirik dan tanpa penjejakan
+
+Dengan ciri-ciri menonjol seperti:
+- Tersedia sepenuhnya dalam bahasa Melayu
+- Tumpuan pada antara muka dan pengalaman pengguna
+- Lebih mudah mendapatkan muzik baharu
+- Pengisian automatik metadata lagu
+- Lagu dengan lirik disegerakkan dan terjemahan
+- Sistem tag tersuai untuk mengkategorikan muzik
+- Tonton video muzik dalam aplikasi
+- Dan banyak lagi
 
 ==================== Filipino (fil) ====================
 Pamagat: UltiMusic: MP3 Music Player
-Slogan: Ang pinakamahusay na music player para sa Android
+Slogan: Ayusin at i-enjoy ang musika mo offline, may synced lyrics at walang tracking
 
-Ikaw ang huhusga kung totoo o hindi ang slogan
 May mga natatanging tampok tulad ng:
 - Ganap na available sa Filipino
-- Zero (0) ad o bayad na nilalaman
 - Nakatuon sa interface at karanasan ng user
 - Mas madaling pagkuha ng musika
 - Awtomatikong pagpuno ng metadata ng mga kanta
 - Mga kantang may naka-sync na lyrics at salin
 - Sistema ng custom na tag para ikategorya ang musika
-- Manood ng mga video sa YouTube sa loob ng app
+- Manood ng mga music video sa loob ng app
 - At marami pang iba
 
 ==================== Hrvatski (hr) ====================
 Naslov: UltiMusic: MP3 glazbeni player
-Slogan: Vrhunski glazbeni player za Android
+Slogan: Organiziraj i uživaj u svojoj glazbi offline, s tekstovima i bez praćenja
 
-Na tebi je da procijeniš je li slogan istinit ili lažan
 S istaknutim funkcijama kao što su:
 - Potpuno dostupan na hrvatskosrpskom
-- Nula (0) reklama ili plaćenog sadržaja
 - Fokus na sučelje i korisničko iskustvo
 - Jednostavnije nabavljanje glazbe
 - Automatsko popunjavanje metapodataka pjesama
 - Pjesme sa sinkroniziranim tekstom i prijevodom
 - Sustav vlastitih oznaka za kategorizaciju glazbe
-- Gledanje YouTube videa unutar aplikacije
+- Gledanje glazbenih spotova unutar aplikacije
 - I još mnogo toga

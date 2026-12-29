@@ -54,6 +54,7 @@
     <string name="share_song_error">Lagu ini tidak dapat dibagikan</string>
     <string name="delete_song">Hapus</string>
     <string name="delete_song_confirm">Hapus <b>^1</b> dari perangkat?</string>
+    <string name="delete_song_failed">%1$s tidak dapat dihapus</string>
     <string name="delete_album_confirm">Hapus album <b>^1</b> beserta semua lagunya dari perangkat?</string>
     <string name="album_cover_desc">Sampul album</string>
     <string name="song_cover_desc">Sampul lagu</string>

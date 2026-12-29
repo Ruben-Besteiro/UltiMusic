@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  *
  * `part=statistics` con hasta 50 ids separados por coma en una sola llamada cuesta 1 unidad de las
  * 10 000 diarias que da una clave por defecto, así que un refresco diario de toda la fonoteca (ver
- * [com.untar.ultimusic.data.LibraryRepository.refreshYouTubeStatsIfDue]) sale barato incluso con
+ * [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue]) sale barato incluso con
  * miles de canciones.
  */
 object YouTubeStatsApi {
@@ -93,7 +93,7 @@ object YouTubeStatsApi {
 
     /**
      * Suscriptores de hasta [MAX_IDS_PER_CALL] canales a la vez, mapeados por id de canal. La usa
-     * [com.untar.ultimusic.data.LibraryRepository.refreshYouTubeStatsIfDue] para resolver el canal "de
+     * [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue] para resolver el canal "de
      * cada artista" (los candidatos salen de `LibraryDao.artistChannelCandidates`) y guardar sus
      * suscriptores directamente en la fila del artista. Nunca lanza, pero a diferencia de [videoStats]
      * SÍ distingue "pregunté y no había dato" de "no llegué ni a preguntar": null cuando la llamada

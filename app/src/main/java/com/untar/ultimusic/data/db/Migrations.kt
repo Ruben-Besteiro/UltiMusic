@@ -175,7 +175,7 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
  *
  * `dateAdded` se rellena para las filas YA existentes con `File(filePath).lastModified()` (ver
  * [backfillDateAdded]): mismo dato que se le pone a partir de ahora a cualquier canción nueva desde
- * `ScannedSong.toEntity` en `LibraryDao.kt`, así que las canciones de antes de esta versión también
+ * `ScannedSong.toEntity` en `ScannedSongInserter.kt`, así que las canciones de antes de esta versión también
  * entran en igualdad de condiciones en "Descargadas recientemente" desde el primer arranque.
  */
 fun migration17To18(context: Context): Migration = object : Migration(17, 18) {
@@ -393,7 +393,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
 /**
  * v22 → v23: añade [com.untar.ultimusic.data.db.entities.TagEntity.isAutoAssigned] (`INTEGER NOT NULL
  * DEFAULT 0`) para las etiquetas de IDIOMA (ver
- * [com.untar.ultimusic.data.LibraryRepository.syncLanguageTag]): se crean solas con el nombre del
+ * [com.untar.ultimusic.data.library.LibraryRepository.syncLanguageTag]): se crean solas con el nombre del
  * idioma que detecta la letra y tienen las mismas restricciones que una predefinida -no se pueden
  * renombrar/recolorear/borrar ni asignar/quitar de una canción a mano, ver `LibraryDao.updateTag`/
  * `deleteTag`- aunque su `systemKey` sea `null` (no cuelgan de un valor fijo de [SystemTagKey], hay una
@@ -770,6 +770,32 @@ val MIGRATION_35_36 = object : Migration(35, 36) {
 }
 
 /**
+ * v36 → v37: las listas de reproducción pasan de archivos `.txt` a la BD, enlazadas por id de canción
+ * (ver [com.untar.ultimusic.data.db.entities.PlaylistEntryEntity]). Aquí solo se crean las tablas
+ * vacías: los `.txt` los trae después `PlaylistRepository.importLegacyFiles`, porque una copia de
+ * seguridad antigua los restaura aparte de la BD y hay que poder importarlos en cualquier arranque.
+ */
+val MIGRATION_36_37 = object : Migration(36, 37) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_playlists_name` ON `playlists` (`name`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `playlist_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`playlistId` INTEGER NOT NULL, `songId` INTEGER, `filename` TEXT NOT NULL, `position` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`songId`) REFERENCES `songs`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_playlist_entries_playlistId_songId` " +
+                "ON `playlist_entries` (`playlistId`, `songId`)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_entries_songId` ON `playlist_entries` (`songId`)")
+    }
+}
+
+/**
  * v25 → v26: sin cambio de esquema — recolorea 4 de las etiquetas predefinidas y siembra la 6ª,
  * "Remix / Cover" (ver [SystemTagKey.REMIX_COVER]):
  *
@@ -784,7 +810,7 @@ val MIGRATION_35_36 = object : Migration(35, 36) {
  *
  * "Remix / Cover" es nueva de aquí, con membresía real ([R.color.um_tag_remix_cover] blanco) igual que
  * "Vídeo sincronizado" en [migration20To21]: a partir de ahora
- * [com.untar.ultimusic.data.LibraryRepository.syncRemixCoverTag] la mantiene sola en `song_tag` según
+ * [com.untar.ultimusic.data.library.LibraryRepository.syncRemixCoverTag] la mantiene sola en `song_tag` según
  * `Song.ogTitle` ("Título original" del editor de metadatos). Como con "Vídeo sincronizado", ya puede
  * haber canciones con ese campo relleno desde antes de esta versión (el editor lleva tiempo dejando
  * editarlo), así que tras sembrar la fila se hace el mismo backfill: se enlazan en `song_tag` todas las

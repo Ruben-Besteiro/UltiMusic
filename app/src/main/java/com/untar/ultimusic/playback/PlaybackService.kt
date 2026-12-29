@@ -33,7 +33,7 @@ import androidx.media3.session.MediaSessionService
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.AccentThemePreferences
 import com.untar.ultimusic.data.DynamicColorPreferences
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.LyricsAutoFetcher
 import com.untar.ultimusic.data.SleepTimerPreferences
 import com.untar.ultimusic.model.Song

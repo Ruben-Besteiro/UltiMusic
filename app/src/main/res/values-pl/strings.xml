@@ -54,6 +54,7 @@
     <string name="share_song_error">Nie można udostępnić tego utworu</string>
     <string name="delete_song">Usuń</string>
     <string name="delete_song_confirm">Usunąć <b>^1</b> z urządzenia?</string>
+    <string name="delete_song_failed">Nie udało się usunąć %1$s</string>
     <string name="delete_album_confirm">Usunąć album <b>^1</b> i wszystkie jego utwory z urządzenia?</string>
     <string name="album_cover_desc">Okładka albumu</string>
     <string name="song_cover_desc">Okładka utworu</string>

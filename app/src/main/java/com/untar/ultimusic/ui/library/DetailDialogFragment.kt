@@ -38,10 +38,10 @@ import coil.load
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.ItemCardDecoration
@@ -54,7 +54,6 @@ import com.untar.ultimusic.ui.common.sectionLetter
 import com.untar.ultimusic.ui.common.ShuffleToggleIcon
 import com.untar.ultimusic.ui.editor.AlbumEditorDialogFragment
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CollectionShuffleStore
@@ -66,7 +65,6 @@ import com.untar.ultimusic.util.LibraryTab
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Ficha de un álbum o un artista: cabecera teñida con el acento de lo que suena (el mismo que
@@ -508,35 +506,12 @@ class DetailDialogFragment : DialogFragment() {
 
     /** Igual que en la pestaña «Canciones»: ver `SongsFragment.showAddToPlaylist`. */
     private fun showAddToPlaylist(song: Song) {
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filename = File(song.filePath).name
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(listOf(filename))
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(listOf(filename), names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, listOf(song))
     }
 
     /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
     private fun showDeleteDialog(song: Song) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.delete_song_confirm), song.title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewModel.deleteSong(song)
-                val filename = File(song.filePath).name
-                viewLifecycleOwner.lifecycleScope.launch {
-                    PlaylistRepository.get().removeSongFromAll(filename)
-                }
-            }
-            .show()
-        // Mismo acento que el resto de la ficha: el de lo que suena (ver el comentario de
-        // playerViewModel.accentColor.collect más arriba).
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
     }
 
     /** Menú de 3 puntos de la selección múltiple (ver menu_song_selection.xml, el mismo que usa
@@ -571,16 +546,7 @@ class DetailDialogFragment : DialogFragment() {
      *  `MainActivity.showAddToPlaylistForSelection`). */
     private fun showAddToPlaylistForSelection(selected: List<Song>) {
         viewModel.clearSelection()
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filenames = selected.map { File(it.filePath).name }
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, selected)
     }
 
     private fun showMetadataEditorForSelection(selected: List<Song>) {
@@ -603,21 +569,7 @@ class DetailDialogFragment : DialogFragment() {
      *  `MainActivity.showDeleteDialogForSelection`). */
     private fun showDeleteDialogForSelection(selected: List<Song>) {
         viewModel.clearSelection()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(resources.getQuantityString(R.plurals.delete_songs_confirm, selected.size, selected.size))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val playlists = PlaylistRepository.get()
-                    for (song in selected) {
-                        viewModel.deleteSong(song)
-                        playlists.removeSongFromAll(File(song.filePath).name)
-                    }
-                }
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), selected, playerViewModel.accentTarget.value)
     }
 
     /**
@@ -746,40 +698,18 @@ class DetailDialogFragment : DialogFragment() {
     /**
      * "Añadir a lista" para el álbum entero: mismo diálogo de casillas que para una canción
      * suelta (ver [com.untar.ultimusic.ui.songs.SongsFragment.showAddToPlaylist]), pero con TODOS
-     * los nombres de archivo del álbum, en el orden de sus números de pista. Una casilla sale
+     * las canciones del álbum, en el orden de sus números de pista. Una casilla sale
      * marcada cuando esa lista ya contiene el álbum COMPLETO.
      */
     private fun showAddAlbumToPlaylist() {
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filenames = viewModel.songs.map { File(it.filePath).name }
-            if (filenames.isEmpty()) return@launch
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, viewModel.songs)
     }
 
     /** Confirmación antes de borrar TODAS las canciones del álbum del dispositivo. */
     private fun showDeleteAlbumDialog() {
         val title = viewModel.header.value?.title ?: return
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.delete_album_confirm), title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    viewModel.deleteAllSongs()
-                    dismiss()
-                }
-            }
-            .show()
-        // Mismo acento que el resto de la ficha: el de lo que suena (ver el comentario de
-        // playerViewModel.accentColor.collect más arriba).
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        val message = TextUtils.expandTemplate(resources.getText(R.string.delete_album_confirm), title)
+        SongActions.confirmDelete(requireContext(), viewModel.songs, playerViewModel.accentTarget.value, message) { dismiss() }
     }
 
     companion object {

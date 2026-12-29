@@ -59,7 +59,7 @@ data class SortOption(val field: SortField, val direction: SortDirection) {
  * - Duración: en las seis (para canciones es la suya propia; para el resto, la suma de las suyas).
  * - Año: solo Canciones y Álbumes.
  * - Popularidad: solo Canciones (visitas del vídeo) y Artistas (suscriptores del canal que más se
- *   repite entre sus canciones donde es el artista principal, ver [com.untar.ultimusic.data.db.LibraryDao]).
+ *   repite entre sus canciones donde es el artista principal, ver [com.untar.ultimusic.data.db.library.LibraryDao]).
  */
 enum class LibraryTab(val titleRes: Int, val availableFields: List<SortField>) {
     SONGS(R.string.tab_songs, listOf(SortField.NAME, SortField.DURATION, SortField.YEAR, SortField.POPULARITY)),

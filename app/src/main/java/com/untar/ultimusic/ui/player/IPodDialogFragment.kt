@@ -22,7 +22,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentDialog
-import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,11 +40,11 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.LyricsAutoFetcher
 import com.untar.ultimusic.data.ThemePreferences
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.GradientStrokeDrawable
@@ -56,7 +55,6 @@ import com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import com.untar.ultimusic.util.RepeatMode
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
@@ -77,7 +75,6 @@ import com.untar.ultimusic.util.joinNonBlank
 import com.untar.ultimusic.util.unknownArtist
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.io.File
 import java.util.Locale
 
 /**
@@ -437,12 +434,17 @@ class IPodDialogFragment : DialogFragment() {
         // si hace falta, o traduciendo línea a línea): evita que un segundo toque al botón dispare
         // otra traducción por encima de la que ya está en marcha.
         var translatingLyrics = false
-        // Botón de arriba a la izquierda (ver LyricsRomanizer): true mientras lyricsBox muestra la
-        // letra pasada a la escritura del idioma de la app. Excluyente con lyricsTranslated: las dos
-        // versiones salen de la letra ORIGINAL, así que pulsar una pisa la otra.
-        var lyricsRomanized = false
+        // Botón de arriba a la izquierda (ver LyricsRomanizer): pasos de la canción actual
+        // (LyricsRomanizer.stepsFor) y cuál se ve: 0 = letra original, n = romanizeSteps[n - 1].
+        // Excluyente con lyricsTranslated: todas las versiones salen de la letra ORIGINAL, así que
+        // pulsar un botón pisa lo que hubiera puesto el otro.
+        var romanizeSteps: List<LyricsRomanizer.Target> = emptyList()
+        var romanizeStep = 0
         // True mientras LyricsRomanizer trabaja (puede ir a Google): evita un segundo toque encima.
         var romanizingLyrics = false
+        // Sube con cada toque, cambio de canción o traducción: un resultado que llega con otro
+        // valor es de un estado que ya no está y se descarta.
+        var romanizeRequestId = 0
 
         /**
          * Resalta y centra la línea de letra que toca a [positionMs] (posición del audio local, SIN
@@ -510,38 +512,61 @@ class IPodDialogFragment : DialogFragment() {
             }
         }
 
+        /** Glifo del botón: lo que hará el próximo toque; tras el último paso, el del primero (el
+         *  toque vuelve a la letra original, que es el estado inicial). */
+        val updateRomanizeGlyph = {
+            val next = romanizeSteps.getOrNull(romanizeStep) ?: romanizeSteps.firstOrNull()
+            if (next != null) btnRomanizeLyrics.text = LyricsRomanizer.glyph(next)
+        }
+
         /**
-         * Muestra/oculta el botón de la "A" (romanizar): solo si el idioma de la app tiene destino
-         * ([LyricsRomanizer.targetFor]) y la letra tiene alguna escritura ajena a ese destino. Va
-         * por escritura Unicode, no por idioma detectado, así que es síncrono y no necesita red.
+         * Calcula los pasos del botón para [song] ([LyricsRomanizer.stepsFor]) y lo muestra solo si
+         * hay alguno. Es asíncrono (una letra de solo hanzi puede necesitar ML Kit para saber si es
+         * japonés o chino), así que mientras tanto el botón se oculta y, si al llegar ya suena otra
+         * canción, el resultado se descarta.
          */
         val updateRomanizeButtonVisibility = { song: Song? ->
-            val target = LyricsRomanizer.targetFor()
+            romanizeSteps = emptyList()
+            romanizeStep = 0
+            btnRomanizeLyrics.isVisible = false
             val lyrics = song?.lyrics?.takeIf { it.isNotBlank() }
-            if (target == null || lyrics == null) {
-                btnRomanizeLyrics.isVisible = false
-            } else {
-                btnRomanizeLyrics.text = LyricsRomanizer.glyph(target)
-                btnRomanizeLyrics.isVisible = LyricsRomanizer.needsConversion(lyrics, target)
+            if (lyrics != null) {
+                val requestId = romanizeRequestId
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val language = LyricsRomanizer.songScriptLanguage(song.language, lyrics)
+                    val steps = LyricsRomanizer.stepsFor(language, lyrics)
+                    if (requestId != romanizeRequestId || playerViewModel.currentSong.value?.id != song.id) {
+                        return@launch
+                    }
+                    romanizeSteps = steps
+                    romanizeStep = 0
+                    updateRomanizeGlyph()
+                    btnRomanizeLyrics.isVisible = steps.isNotEmpty()
+                }
             }
         }
 
-        // Botón "A": pasa la letra original a la escritura del idioma de la app. Segundo toque,
-        // vuelve a la original. Mismo orden de filas que lyricsBox, así la letra sincronizada sigue
+        // Botón de romanizar: cada toque pinta el siguiente paso de romanizeSteps (kana/pinyin,
+        // romaji...) y, tras el último, vuelve a la letra original. Cada paso sale de la letra
+        // ORIGINAL, con el mismo orden de filas que lyricsBox, así la letra sincronizada sigue
         // resaltando la fila correcta.
         btnRomanizeLyrics.setOnClickListener {
             val song = playerViewModel.currentSong.value ?: return@setOnClickListener
-            val target = LyricsRomanizer.targetFor() ?: return@setOnClickListener
-            if (lyricsRomanized) {
+            if (romanizeSteps.isEmpty() || romanizingLyrics) return@setOnClickListener
+            if (romanizeStep >= romanizeSteps.size) {
+                romanizeRequestId++
                 paintOriginalLyrics(song)
-                lyricsRomanized = false
+                romanizeStep = 0
+                updateRomanizeGlyph()
                 return@setOnClickListener
             }
+            val step = romanizeStep
+            val target = romanizeSteps[step]
             val originalLines =
                 if (lyricLines.isNotEmpty()) lyricLines.map { it.text }
                 else listOfNotNull(song.lyrics?.takeIf { it.isNotBlank() })
             if (originalLines.isEmpty()) return@setOnClickListener
-            if (romanizingLyrics) return@setOnClickListener
+            val requestId = ++romanizeRequestId
             romanizingLyrics = true
             btnRomanizeLyrics.isEnabled = false
             btnRomanizeLyrics.alpha = 0.4f
@@ -556,15 +581,18 @@ class IPodDialogFragment : DialogFragment() {
                         Toast.makeText(requireContext(), R.string.ipod_romanize_lyrics_working, Toast.LENGTH_SHORT).show()
                     }
                 ) {
-                    val source = LyricsRomanizer.resolveSourceLanguage(song.language, song.lyrics.orEmpty())
+                    // Kana y pinyin fijan su idioma de origen dentro de convert.
+                    val source = if (target == LyricsRomanizer.Target.LATIN) {
+                        LyricsRomanizer.resolveSourceLanguage(song.language, song.lyrics.orEmpty())
+                    } else null
                     LyricsRomanizer.convert(originalLines, target, source)
                 }
                 romanizingLyrics = false
                 btnRomanizeLyrics.isEnabled = true
                 btnRomanizeLyrics.alpha = 1f
-                // Misma guarda que el botón "?": si ya suena otra canción o el usuario ha traducido
-                // mientras tanto, lo que llega tarde se descarta.
-                if (playerViewModel.currentSong.value?.id != song.id || lyricsRomanized || lyricsTranslated) {
+                // Si ya suena otra canción o el usuario ha traducido mientras tanto, lo que llega
+                // tarde se descarta.
+                if (requestId != romanizeRequestId || playerViewModel.currentSong.value?.id != song.id) {
                     return@launch
                 }
                 val convertedLines = converted.getOrElse { error ->
@@ -576,7 +604,9 @@ class IPodDialogFragment : DialogFragment() {
                     return@launch
                 }
                 lyricsAdapter.submit(convertedLines, synced = lyricLines.isNotEmpty())
-                lyricsRomanized = true
+                lyricsTranslated = false
+                romanizeStep = step + 1
+                updateRomanizeGlyph()
             }
         }
 
@@ -963,7 +993,9 @@ class IPodDialogFragment : DialogFragment() {
                 translated.onSuccess {
                     lyricsAdapter.submit(it, synced = lyricLines.isNotEmpty())
                     lyricsTranslated = true
-                    lyricsRomanized = false
+                    romanizeRequestId++
+                    romanizeStep = 0
+                    updateRomanizeGlyph()
                 }.onFailure { error ->
                     Toast.makeText(
                         requireContext(),
@@ -1126,7 +1158,7 @@ class IPodDialogFragment : DialogFragment() {
                         // una traducción de la canción anterior (ver el botón "あ" más abajo).
                         paintOriginalLyrics(song)
                         lyricsTranslated = false
-                        lyricsRomanized = false
+                        romanizeRequestId++
                         romanizingLyrics = false
                         btnRomanizeLyrics.isEnabled = true
                         btnRomanizeLyrics.alpha = 1f
@@ -1551,36 +1583,12 @@ class IPodDialogFragment : DialogFragment() {
 
     /** Igual que `SongsFragment.showAddToPlaylist`. */
     private fun showAddToPlaylist(song: Song) {
-        if (childFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filename = File(song.filePath).name
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(listOf(filename))
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(listOf(filename), names, checked)
-                .show(childFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, childFragmentManager, listOf(song))
     }
 
-    /**
-     * Confirmación antes de borrar de verdad el archivo del dispositivo. Igual que
-     * `SongsFragment.showDeleteDialog`, pero sin `SongsViewModel` (esta ventana no tiene uno propio):
-     * borra directamente con [LibraryRepository] y olvida la canción de todas las listas.
-     */
+    /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
     private fun showDeleteSongDialog(song: Song) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.delete_song_confirm), song.title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    LibraryRepository.get(requireContext()).deleteSong(song)
-                    PlaylistRepository.get().removeSongFromAll(File(song.filePath).name)
-                }
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
     }
 
     /** Menú de 3 puntos de la selección múltiple de la cola (ver menu_queue_selection.xml y
@@ -1616,16 +1624,7 @@ class IPodDialogFragment : DialogFragment() {
      *  `MainActivity.showAddToPlaylistForSelection`). */
     private fun showAddToPlaylistForQueueSelection(selected: List<Song>) {
         playerViewModel.clearQueueSelection()
-        if (childFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filenames = selected.map { File(it.filePath).name }
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(childFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, childFragmentManager, selected)
     }
 
     private fun showMetadataEditorForQueueSelection(selected: List<Song>) {
@@ -1648,22 +1647,7 @@ class IPodDialogFragment : DialogFragment() {
      *  `MainActivity.showDeleteDialogForSelection`). */
     private fun showDeleteDialogForQueueSelection(selected: List<Song>) {
         playerViewModel.clearQueueSelection()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(resources.getQuantityString(R.plurals.delete_songs_confirm, selected.size, selected.size))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val repository = LibraryRepository.get(requireContext())
-                    val playlists = PlaylistRepository.get()
-                    for (song in selected) {
-                        repository.deleteSong(song)
-                        playlists.removeSongFromAll(File(song.filePath).name)
-                    }
-                }
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), selected, playerViewModel.accentTarget.value)
     }
 
     override fun onDestroyView() {

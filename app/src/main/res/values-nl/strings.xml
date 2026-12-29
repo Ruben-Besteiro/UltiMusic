@@ -54,6 +54,7 @@
     <string name="share_song_error">Dit nummer kan niet worden gedeeld</string>
     <string name="delete_song">Verwijderen</string>
     <string name="delete_song_confirm"><b>^1</b> van het apparaat verwijderen?</string>
+    <string name="delete_song_failed">%1$s kon niet worden verwijderd</string>
     <string name="delete_album_confirm">Het album <b>^1</b> en alle bijbehorende nummers van het apparaat verwijderen?</string>
     <string name="album_cover_desc">Albumhoes</string>
     <string name="song_cover_desc">Hoes van het nummer</string>

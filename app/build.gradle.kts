@@ -74,6 +74,11 @@ android {
         buildConfig = true
     }
 
+    // Para que los tests con Robolectric vean strings.xml, colors.xml...
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildTypes {
         debug {
             // El token de `local.properties` entra ÚNICAMENTE aquí, como comodidad para quien
@@ -124,7 +129,7 @@ android {
  * No declara entradas ni salidas a propósito, así que se ejecuta siempre: el aviso de lo pendiente
  * tiene que salir en cada build aunque strings.xml no haya cambiado desde el anterior.
  */
-val translateStrings by tasks.registering {
+val translateStrings = tasks.register("translateStrings") {
     group = "ultimusic"
     description = "Avisa de los strings sin traducir y hace el mantenimiento gratuito de los idiomas"
     val script = rootProject.file("tools/translate_strings.py")
@@ -202,6 +207,10 @@ dependencies {
     // decidimos cuándo pedirlo.
     implementation(libs.play.review)
     testImplementation(libs.junit)
+    // Android de verdad (SQLite, recursos, SharedPreferences) dentro de la JVM del PC: los tests usan
+    // Room de verdad sin móvil ni emulador. Versión de Android en src/test/resources/robolectric.properties.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
  * va detrás de `"primary:"` en el id de documento del proveedor estándar de almacenamiento externo
  * de Android (`com.android.externalstorage.documents`, el que usa prácticamente todo dispositivo).
  * Se usa esto en vez del `content://` en crudo por dos motivos:
- *  - Conserva los mismos separadores `/` de siempre, así que [com.untar.ultimusic.data.db.LibraryDao]
+ *  - Conserva los mismos separadores `/` de siempre, así que [com.untar.ultimusic.data.db.library.LibraryDao]
  *    puede seguir haciendo `substringAfterLast('/')`/`startsWith(prefix + "/")` (emparejar canciones
  *    movidas, prefijo de la lista gris) sin cambiar esa lógica: un `content://` en crudo NO sirve
  *    para esto, porque el id de documento va codificado como un único segmento opaco (`%2F` en vez
@@ -154,7 +154,7 @@ object SafStorage {
 
     /**
      * Reemplaza el registro entero. Solo debe llamarla quien conozca TODAS las raíces adicionales de
-     * verdad ([com.untar.ultimusic.data.LibraryRepository], que las lee de `library_roots`): con
+     * verdad ([com.untar.ultimusic.data.library.LibraryRepository], que las lee de `library_roots`): con
      * [extraRootUriStrings] vacío (el valor por defecto) borraría de un plumazo cualquier raíz extra
      * que otro consumidor hubiera registrado antes. Mientras no se haya migrado, la antigua carpeta
      * `UltiMusic` también cuenta como raíz (ver [legacyUltiMusicTreeUri]).
@@ -168,7 +168,7 @@ object SafStorage {
     /**
      * Versión ligera de [refreshRegistry] que solo (re)confirma la entrada de la antigua carpeta
      * `UltiMusic` en el registro, SIN tocar las raíces adicionales que ya hubiera: la usa la
-     * migración, que lee de ella antes de que [com.untar.ultimusic.data.LibraryRepository.reconcile]
+     * migración, que lee de ella antes de que [com.untar.ultimusic.data.library.LibraryRepository.reconcile]
      * haya hecho el [refreshRegistry] completo.
      */
     fun ensureLegacyUltiMusicRegistered(context: Context) {
@@ -355,7 +355,7 @@ object SafStorage {
      * usa una apertura de verdad) todavía falla con `FileNotFoundException` un rato más -confirmado
      * en logcat: `exists()` daba `true` y la carátula seguía sin poder leerse-. Por eso esta función
      * abre el archivo de verdad (y lo cierra sin leer nada, solo para comprobar) en vez de reusar
-     * [exists]. Sin esto, [com.untar.ultimusic.data.LibraryRepository.importCoverImage] daba por
+     * [exists]. Sin esto, [com.untar.ultimusic.data.library.LibraryRepository.importCoverImage] daba por
      * buena una carátula que Coil no podía leer todavía, y se quedaba así -el proveedor no vuelve a
      * avisar de que ya está lista, así que nada disparaba un reintento- hasta la próxima vez que algo
      * tocara esa fila.
@@ -414,6 +414,22 @@ object SafStorage {
     fun contentVersion(uri: Uri): Int =
         if (uri.scheme == "file") uri.path?.let { versions[fileKey(it)] } ?: 0
         else docPathOf(uri)?.let { versions[it] } ?: 0
+
+    /**
+     * Fecha de modificación de [uri], para claves que tienen que sobrevivir al proceso (la caché de
+     * miniaturas en disco, ver [CoverThumbs]), cosa que [contentVersion] no hace. La de un archivo ya
+     * visto por el último escaneo ([listChildren]) sale de memoria; si no, se pregunta al proveedor
+     * (una consulta IPC: NO llamar en el hilo principal). 0 si no se puede saber.
+     */
+    fun lastModified(context: Context, uri: Uri): Long {
+        if (uri.scheme == "file") return uri.path?.let { java.io.File(it).lastModified() } ?: 0L
+        docPathOf(uri)?.let { docPath -> seenModified[docPath]?.let { return it } }
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(Document.COLUMN_LAST_MODIFIED), null, null, null)?.use {
+                if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L
+            } ?: 0L
+        }.getOrDefault(0L)
+    }
 
     fun bumpVersion(docPath: String) {
         versions.merge(docPath, 1, Int::plus)

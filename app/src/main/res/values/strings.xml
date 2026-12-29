@@ -61,6 +61,8 @@
     <string name="share_song_error">No se puede compartir esta canción</string>
     <string name="delete_song">Eliminar</string>
     <string name="delete_song_confirm">¿Eliminar <b>^1</b> del dispositivo?</string>
+    <!-- %1$s es el título de la canción cuyo archivo no se ha podido borrar -->
+    <string name="delete_song_failed">No se ha podido eliminar %1$s</string>
     <string name="delete_album_confirm">¿Eliminar el álbum <b>^1</b> y todas sus canciones del dispositivo?</string>
     <string name="album_cover_desc">Portada del álbum</string>
     <string name="song_cover_desc">Portada de la canción</string>
@@ -575,16 +577,13 @@
     <string name="settings_boost_device_unknown">No se puede saber si el dispositivo conectado es un altavoz o unos auriculares, así que el límite se mantiene</string>
     <string name="settings_boost_bluetooth_denied">Sin ese permiso, UltiMusic no puede distinguir un altavoz Bluetooth de unos auriculares, así que mantiene el límite</string>
 
-    <!-- Idioma (primer ajuste del grupo "Ajustes visuales"): cuadrícula de 25 banderas que cambian
+    <!-- Idioma (primer ajuste del grupo "Ajustes visuales"): cuadrícula de 30 banderas que cambian
          el idioma de toda la aplicación al instante (ver AppLocale y
          SettingsDialogFragment.setupLanguage). Por defecto se elige el idioma del sistema si está
          soportado, e inglés si no. El nombre de cada idioma (contentDescription de su bandera) va
          en AppLocale.LANGUAGES, en el propio idioma, así que no se traduce. -->
     <string name="settings_language_title">Idioma</string>
     <string name="settings_language_subtitle">Elige el idioma de la aplicación</string>
-    <!-- Descripción del desplegable del alfabeto del serbocroata: va en su propio idioma, como el
-         nombre de cada bandera, así que no se traduce. -->
-    <string name="settings_script_desc" translatable="false">Latinica / Ћирилица</string>
 
     <!-- Carpetas de la fonoteca -->
     <string name="settings_library_roots_title">Carpetas de la fonoteca</string>

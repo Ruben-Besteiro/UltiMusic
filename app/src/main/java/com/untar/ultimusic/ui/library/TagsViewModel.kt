@@ -3,7 +3,7 @@ package com.untar.ultimusic.ui.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SystemTagKey
@@ -12,15 +12,12 @@ import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
 import com.untar.ultimusic.util.TextSearch
 import com.untar.ultimusic.util.sortedByOption
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,36 +26,11 @@ import kotlinx.coroutines.flow.flowOn
 
 /**
  * Alimenta la pestaña de Etiquetas. Vive en el ámbito de la ACTIVIDAD (`by activityViewModels()`),
- * igual que [LibraryViewModel], pero es un ViewModel APARTE en vez de una cuarta pestaña ahí: la
- * etiqueta predefinida "En ninguna lista" necesita saber qué canciones están en alguna Lista, un
- * dato que vive en [com.untar.ultimusic.data.playlist.PlaylistRepository] (archivos `.txt`, ajeno a
- * la base de datos). Meter esa dependencia en [LibraryViewModel] la acoplaría a Listas para siempre,
- * afectando también a Álbumes/Artistas/Géneros, que no la necesitan.
- *
- * Como [com.untar.ultimusic.data.LibraryRepository] tampoco debe depender de
- * [com.untar.ultimusic.data.playlist.PlaylistRepository] directamente (rompería la reactividad
- * instantánea: los `.txt` no reemiten solos), el conjunto de filenames-en-alguna-lista se recibe
- * como un "bind" externo (ver [bindPlaylistFilenames]), mismo patrón que
- * [com.untar.ultimusic.ui.collection.CollectionDetailViewModel.bindPlaylistSongs]. Quien conecta
- * este bind de verdad al `PlaylistsViewModel` compartido de la actividad es
- * [com.untar.ultimusic.ui.MainActivity.onCreate] — no un fragmento concreto: este ViewModel se
- * observa hoy desde Canciones, un álbum/artista, una lista, el buscador y el iPod (para editar las
- * etiquetas de una canción), además de la propia pestaña Etiquetas, así que el bind tiene que estar
- * hecho ANTES de que exista cualquiera de ellos.
+ * igual que [LibraryViewModel].
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class TagsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = LibraryRepository.get(app)
-
-    /** Ver la clase. Se fija una sola vez, antes de que [tags]/[songsOfTag] se observen. */
-    private val playlistFilenamesSource = MutableStateFlow<(() -> StateFlow<Set<String>>)?>(null)
-    fun bindPlaylistFilenames(source: () -> StateFlow<Set<String>>) {
-        playlistFilenamesSource.value = source
-    }
-
-    private val filenamesInAnyPlaylist: Flow<Set<String>> =
-        playlistFilenamesSource.flatMapLatest { it?.invoke() ?: flowOf(emptySet()) }
 
     private val _sort = MutableStateFlow(SortPreferences.get(LibraryTab.TAGS))
     val sort: StateFlow<SortOption> = _sort.asStateFlow()
@@ -91,7 +63,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      *  justo mientras el usuario la está mirando-. La pestaña Etiquetas (TagsFragment) NO pinta esta
      *  lista a secas, pinta [visibleTags]. */
     val tags: StateFlow<List<TagSummary>> =
-        combine(repository.tagSummaries(filenamesInAnyPlaylist), _sort) { list, option ->
+        combine(repository.tagSummaries(), _sort) { list, option ->
             list.sortedByOption(option)
         }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -106,7 +78,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      *  las 3 calculadas y las de idioma (`isAutoAssigned`, ver el javadoc de [isEditable]: se
      *  gestionan solas desde el editor de metadatos, no a mano desde aquí). */
     val assignableTags: Flow<List<TagSummary>> =
-        repository.tagSummaries(filenamesInAnyPlaylist)
+        repository.tagSummaries()
             .map { list -> list.filterNot { it.systemKey in computedKeys || it.isAutoAssigned } }
 
     fun setSort(option: SortOption) {
@@ -116,11 +88,11 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Canciones de UNA etiqueta, por [id] (ver la decisión de diseño de usar el id como clave de
      *  una etiqueta en la ficha de detalle, en vez del nombre). */
-    fun songsOfTag(id: Long): Flow<List<Song>> = repository.songsOfTag(id, filenamesInAnyPlaylist)
+    fun songsOfTag(id: Long): Flow<List<Song>> = repository.songsOfTag(id)
 
     /** Etiquetas de UNA canción (ver `SongTagsDialogFragment`), incluidas las calculadas que cumpla
      *  ahora mismo. */
-    fun tagsOfSong(songId: Long): Flow<List<TagSummary>> = repository.tagsOfSong(songId, filenamesInAnyPlaylist)
+    fun tagsOfSong(songId: Long): Flow<List<TagSummary>> = repository.tagsOfSong(songId)
 
     /**
      * True si [tag] admite añadir/quitar canciones a mano: una etiqueta personalizada (`systemKey ==
@@ -128,7 +100,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      * para las 3 calculadas ([computedKeys]), que no tienen fila en `song_tag` que insertar/borrar, y
      * para una de idioma (`tag.isAutoAssigned`, ver [com.untar.ultimusic.data.db.entities.TagEntity.isAutoAssigned]):
      * ESA sí tiene fila real en `song_tag`, pero la mantiene sola
-     * [com.untar.ultimusic.data.LibraryRepository.syncLanguageTag] desde el editor de metadatos, no se
+     * [com.untar.ultimusic.data.library.LibraryRepository.syncLanguageTag] desde el editor de metadatos, no se
      * toca a mano desde el selector de etiquetas.
      *
      * La usa [com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment] para decidir si
@@ -163,7 +135,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      * el botón "+"/X de la ficha de una etiqueta (ver [CollectionDetailDialogFragment][com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment]).
      */
     val songTagsById: Flow<Map<Long, List<TagSummary>>> =
-        repository.songTagsById(filenamesInAnyPlaylist)
+        repository.songTagsById()
             .map { byId -> byId.mapValues { (_, tags) -> tags.filter(::isEditable) } }
 
     /** Ver `LibraryRepository.addSongToTag`/`removeSongFromTag`: solo tiene efecto para etiquetas sin

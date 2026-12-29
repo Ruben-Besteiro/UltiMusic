@@ -54,6 +54,7 @@
     <string name="share_song_error">Không thể chia sẻ bài hát này</string>
     <string name="delete_song">Xóa</string>
     <string name="delete_song_confirm">Xóa <b>^1</b> khỏi thiết bị?</string>
+    <string name="delete_song_failed">Không thể xóa %1$s</string>
     <string name="delete_album_confirm">Xóa album <b>^1</b> và tất cả bài hát của nó khỏi thiết bị?</string>
     <string name="album_cover_desc">Ảnh bìa album</string>
     <string name="song_cover_desc">Ảnh bìa bài hát</string>

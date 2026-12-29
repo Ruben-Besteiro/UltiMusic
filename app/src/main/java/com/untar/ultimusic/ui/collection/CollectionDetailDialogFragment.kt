@@ -38,8 +38,8 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
+import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.CollectionKind
@@ -60,7 +60,6 @@ import com.untar.ultimusic.ui.library.SongTagsDialogFragment
 import com.untar.ultimusic.ui.library.TagEditorDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.playlists.AddSongsToPlaylistDialogFragment
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
 import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
@@ -74,7 +73,6 @@ import com.untar.ultimusic.util.joinNonBlank
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Ficha intermedia de una lista, un género o una etiqueta: cabecera teñida con el acento de lo que
@@ -111,8 +109,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
             args.getString(ARG_KEY)!!
         )
         // El de una lista se resuelve con el PlaylistsViewModel COMPARTIDO de la actividad, no con
-        // uno propio de esta ficha: así comparte su mismo tick y se entera al instante de cualquier
-        // cambio de pertenencia, venga de donde venga (ver playlistSongsSource en el ViewModel).
+        // uno propio de esta ficha (ver playlistSongsSource en el ViewModel).
         viewModel.bindPlaylistSongs { name -> playlistsViewModel.songsOf(name) }
         // Igual que arriba pero para una etiqueta: TagsViewModel COMPARTIDO de la actividad, no uno
         // propio. bindTagName resuelve el nombre actual a partir del id (ver
@@ -145,14 +142,6 @@ class CollectionDetailDialogFragment : DialogFragment() {
         val window = dialog?.window ?: return
         window.setLayout(MATCH_PARENT, MATCH_PARENT)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Mismo tick compartido que PlaylistsFragment.onResume: por si se editaron los archivos de
-        // lista desde fuera de la app. Un género no tiene nada que releer aparte de la biblioteca,
-        // que ya es reactiva por sí sola, así que esta llamada no le afecta.
-        playlistsViewModel.refresh()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -208,12 +197,9 @@ class CollectionDetailDialogFragment : DialogFragment() {
                 }
             },
             onStartDrag = { holder -> itemTouchHelper?.startDrag(holder) },
-            // Vía el PlaylistsViewModel compartido, no un método propio de esta ficha: así el
-            // nuevo orden también bombea el mismo tick que ve la pestaña de Listas (ver
-            // viewModel.bindPlaylistSongs).
             onReordered = { newOrder ->
                 viewModel.currentKey?.let { key ->
-                    playlistsViewModel.reorder(key, newOrder.map { File(it.filePath).name })
+                    playlistsViewModel.reorder(key, newOrder.map { it.id })
                 }
             },
             onAddToQueue = { song -> playerViewModel.addToQueue(song) },
@@ -728,31 +714,12 @@ class CollectionDetailDialogFragment : DialogFragment() {
 
     /** Igual que `SongsFragment.showAddToPlaylist`. */
     private fun showAddToPlaylist(song: Song) {
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filename = File(song.filePath).name
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(listOf(filename))
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(listOf(filename), names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, listOf(song))
     }
 
     /** Igual que `DetailDialogFragment.showAddAlbumToPlaylist`, pero con toda la colección. */
     private fun showAddCollectionToPlaylist(adapter: CollectionSongsAdapter) {
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filenames = adapter.currentSongs().map { File(it.filePath).name }
-            if (filenames.isEmpty()) return@launch
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, adapter.currentSongs())
     }
 
     /** Confirmación antes de borrar de verdad el archivo del dispositivo (igual que en
@@ -772,7 +739,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
             .setPositiveButton(titleRes) { _, _ ->
                 when (viewModel.currentKind) {
                     CollectionKind.LISTA -> playlistsViewModel.removeSongs(
-                        viewModel.currentKey!!, listOf(File(song.filePath).name)
+                        viewModel.currentKey!!, listOf(song.id)
                     )
                     CollectionKind.TAG -> tagsViewModel.removeSongFromTag(song.id, currentTagId())
                     else -> Unit
@@ -783,13 +750,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
     }
 
     private fun showDeleteSongDialog(song: Song) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.delete_song_confirm), song.title))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ -> viewModel.deleteSong(song) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
     }
 
     /** Menú de 3 puntos de la selección múltiple (ver menu_song_selection.xml, el mismo que usa
@@ -824,16 +785,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
      *  `MainActivity.showAddToPlaylistForSelection`). */
     private fun showAddToPlaylistForSelection(selected: List<Song>) {
         viewModel.clearSelection()
-        if (parentFragmentManager.findFragmentByTag(AddToPlaylistDialogFragment.TAG) != null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val filenames = selected.map { File(it.filePath).name }
-            val repo = PlaylistRepository.get()
-            val names = repo.listPlaylistNames()
-            val contained = repo.playlistsContainingAll(filenames)
-            val checked = BooleanArray(names.size) { names[it] in contained }
-            AddToPlaylistDialogFragment.newInstance(filenames, names, checked)
-                .show(parentFragmentManager, AddToPlaylistDialogFragment.TAG)
-        }
+        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, selected)
     }
 
     private fun showMetadataEditorForSelection(selected: List<Song>) {
@@ -856,13 +808,7 @@ class CollectionDetailDialogFragment : DialogFragment() {
      *  `MainActivity.showDeleteDialogForSelection`). */
     private fun showDeleteDialogForSelection(selected: List<Song>) {
         viewModel.clearSelection()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_song)
-            .setMessage(resources.getQuantityString(R.plurals.delete_songs_confirm, selected.size, selected.size))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.delete_song) { _, _ -> viewModel.deleteSongs(selected) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        SongActions.confirmDelete(requireContext(), selected, playerViewModel.accentTarget.value)
     }
 
     companion object {

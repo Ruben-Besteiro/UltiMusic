@@ -3,7 +3,7 @@ package com.untar.ultimusic.ui.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.LibraryRepository
+import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.remote.MusicBrainzApi
 import com.untar.ultimusic.model.DiscographyAlbum
 import com.untar.ultimusic.model.DiscographyTrack

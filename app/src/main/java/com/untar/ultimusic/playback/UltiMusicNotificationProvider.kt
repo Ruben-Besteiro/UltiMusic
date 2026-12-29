@@ -136,6 +136,13 @@ class UltiMusicNotificationProvider(private val service: PlaybackService) : Medi
 
     override fun handleCustomCommand(session: MediaSession, action: String, extras: Bundle): Boolean = false
 
+    /** Media3 lo usa para sus propios avisos y para saber si el usuario ha bloqueado el canal: tiene
+     *  que ser el mismo que crea [ensureChannel]. */
+    override fun getNotificationChannelInfo() = MediaNotification.Provider.NotificationChannelInfo(
+        CHANNEL_ID,
+        service.getString(R.string.notification_channel_playback)
+    )
+
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (notificationManager.getNotificationChannel(CHANNEL_ID) != null) return

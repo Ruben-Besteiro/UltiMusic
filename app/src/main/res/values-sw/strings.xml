@@ -54,6 +54,7 @@
     <string name="share_song_error">Huwezi kushiriki wimbo huu</string>
     <string name="delete_song">Futa</string>
     <string name="delete_song_confirm">Ungependa kufuta <b>^1</b> kwenye kifaa?</string>
+    <string name="delete_song_failed">%1$s haikuweza kufutwa</string>
     <string name="delete_album_confirm">Ungependa kufuta albamu <b>^1</b> na nyimbo zake zote kwenye kifaa?</string>
     <string name="album_cover_desc">Jalada la albamu</string>
     <string name="song_cover_desc">Jalada la wimbo</string>

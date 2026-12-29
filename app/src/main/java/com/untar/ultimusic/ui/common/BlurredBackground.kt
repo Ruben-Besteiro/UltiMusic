@@ -79,14 +79,14 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
          */
         fun ready(): BlurredBackground? = instance
 
-        private fun create(context: Context, name: String?): BlurredBackground {
+        private fun create(context: Context, name: String?): Bitmap {
             // Desenfoque de verdad (no solo reducir y ampliar): las líneas finas, como las órbitas,
             // se ven pixeladas si se limitan a ampliarse; difuminadas quedan suaves.
             val result = blurredCopy(context, name, BLUR_WIDTH_PX, BLUR_RADIUS_PX, BLUR_PASSES)
             // Con ThemePreferences y no con getColor(um_background_scrim): el contexto que llega es
             // el de la aplicación, que no sigue el tema elegido en Ajustes.
             Canvas(result).drawColor(if (ThemePreferences.isLight()) SCRIM_LIGHT else SCRIM)
-            return BlurredBackground(result)
+            return result
         }
 
         private var light: Bitmap? = null
@@ -102,13 +102,54 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
             val current = BackgroundPreferences.selected.value
             val isLight = ThemePreferences.isLight()
             light?.let { if (builtFor == current && builtLight == isLight) return it }
-            val soft = blurredCopy(context, current, LIGHT_WIDTH_PX, LIGHT_RADIUS_PX, LIGHT_PASSES)
-            val cards = create(context, current)
+            // El desenfoque de las dos versiones eran ~1,6 s de CPU en CADA arranque en frío (medido
+            // con el perfilador de ART en el emulador), siempre con el mismo resultado: se guarda en
+            // disco la primera vez y después solo se decodifica.
+            val key = cacheKey(context, current, isLight)
+            val soft = readCached(context, "soft-$key")
+                ?: blurredCopy(context, current, LIGHT_WIDTH_PX, LIGHT_RADIUS_PX, LIGHT_PASSES)
+                    .also { writeCached(context, "soft-$key", it) }
+            val cardsBitmap = readCached(context, "cards-$key")
+                ?: create(context, current).also { writeCached(context, "cards-$key", it) }
+            val cards = BlurredBackground(cardsBitmap)
             builtFor = current
             builtLight = isLight
             light = soft
             instance = cards
             return soft
+        }
+
+        private fun cacheDir(context: Context) = java.io.File(context.cacheDir, "blurred_background")
+
+        /**
+         * Todo lo que cambia el resultado: la imagen (y, si la subió el usuario, su tamaño y fecha,
+         * por si se sustituye con el mismo nombre), el tema (velo), los parámetros del desenfoque y
+         * la versión de la app (por si cambia una imagen de serie o el algoritmo).
+         */
+        private fun cacheKey(context: Context, name: String?, isLight: Boolean): String {
+            val file = BackgroundPreferences.fileFor(name)?.takeIf { it.isFile }
+            val source = if (file != null) "${file.name}:${file.length()}:${file.lastModified()}" else "builtin:${name}"
+            val raw = "$source|$isLight|$BLUR_WIDTH_PX,$BLUR_RADIUS_PX,$BLUR_PASSES|" +
+                "$LIGHT_WIDTH_PX,$LIGHT_RADIUS_PX,$LIGHT_PASSES|${com.untar.ultimusic.BuildConfig.VERSION_CODE}"
+            return Integer.toHexString(raw.hashCode()) + Integer.toHexString(raw.reversed().hashCode())
+        }
+
+        private fun readCached(context: Context, name: String): Bitmap? = runCatching {
+            val file = java.io.File(cacheDir(context), "$name.png")
+            if (!file.isFile) return null
+            BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inMutable = true })
+        }.getOrNull()
+
+        /** Solo se guarda la última combinación: al cambiar de fondo o de tema, lo viejo se borra. */
+        private fun writeCached(context: Context, name: String, bitmap: Bitmap) {
+            runCatching {
+                val dir = cacheDir(context).apply { mkdirs() }
+                val key = name.substringAfter('-')
+                dir.listFiles()?.forEach { if (!it.name.endsWith("-$key.png")) it.delete() }
+                val tmp = java.io.File(dir, "$name.tmp")
+                tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                tmp.renameTo(java.io.File(dir, "$name.png"))
+            }
         }
 
         private fun blurredCopy(context: Context, name: String?, width: Int, radius: Int, passes: Int): Bitmap {

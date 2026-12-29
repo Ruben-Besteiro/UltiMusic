@@ -36,13 +36,13 @@ object MusicScanner {            // OBJECT = SINGLETON
      * Resultado de [scan]: [newSongs] son las etiquetas de los archivos que NO estaban ya
      * catalogados (los únicos que hacía falta leer, ver [knownPaths][scan]), y [currentPaths] son
      * los docPath de TODOS los archivos de audio encontrados, estén catalogados o no. Hace falta este
-     * segundo conjunto para que [com.untar.ultimusic.data.db.LibraryDao.reconcile] sepa qué
+     * segundo conjunto para que [com.untar.ultimusic.data.db.library.LibraryDao.reconcile] sepa qué
      * canciones ya catalogadas han desaparecido, cosa que [newSongs] por sí solo no puede decir (los
      * archivos ya conocidos ni siquiera están en esa lista).
      *
      * [currentSizes] es el tamaño en bytes de cada uno de esos archivos (docPath → bytes, solo los
      * que el proveedor informa): viene del mismo listado de carpetas, sin abrir nada, y permite a
-     * [com.untar.ultimusic.data.db.LibraryDao.reconcile] rellenar `songs.size` de lo ya catalogado.
+     * [com.untar.ultimusic.data.db.library.LibraryDao.reconcile] rellenar `songs.size` de lo ya catalogado.
      */
     data class ScanResult(
         val newSongs: List<ScannedSong>,
@@ -55,8 +55,8 @@ object MusicScanner {            // OBJECT = SINGLETON
      * raíces adicionales que el usuario haya añadido desde ajustes) y devuelve las etiquetas crudas de
      * cada archivo NUEVO (ver [ScanResult]).
      *
-     * @param knownPaths docPath ya catalogados (ver [com.untar.ultimusic.data.db.LibraryDao.allSongPaths]).
-     * No se releen sus etiquetas: para uno que no ha cambiado, [com.untar.ultimusic.data.db.LibraryDao.reconcile]
+     * @param knownPaths docPath ya catalogados (ver [com.untar.ultimusic.data.db.library.LibraryDao.allSongPaths]).
+     * No se releen sus etiquetas: para uno que no ha cambiado, [com.untar.ultimusic.data.db.library.LibraryDao.reconcile]
      * no hace nada con él, así que reabrir [MediaMetadataRetriever] para cada uno en cada
      * reconciliación era trabajo desperdiciado —la parte lenta del escaneo—. Solo se lee lo que no
      * está en [knownPaths]: archivos nuevos o movidos/renombrados desde otra ruta (que
@@ -117,7 +117,7 @@ object MusicScanner {            // OBJECT = SINGLETON
     /**
      * Prefijos de docPath de las raíces registradas que NO se pueden leer ahora mismo, o null si no
      * hay ninguna legible (en cuyo caso no se debe escanear nada: todo parecería haber desaparecido).
-     * [com.untar.ultimusic.data.LibraryRepository.reconcile] escanea las legibles y deja intactas las
+     * [com.untar.ultimusic.data.library.LibraryRepository.reconcile] escanea las legibles y deja intactas las
      * filas de estas otras (ver su `unreadablePrefixes`).
      */
     suspend fun unreadableRootPrefixes(context: Context): List<String>? = withContext(Dispatchers.IO) {
@@ -126,41 +126,30 @@ object MusicScanner {            // OBJECT = SINGLETON
         if (roots.isEmpty() || unreadable.size == roots.size) null else unreadable.map { it.first }
     }
 
-    /**
-     * Busca un archivo de audio por su NOMBRE (sin carpetas) dentro de las carpetas concedidas.
-     *
-     * A diferencia de [scan], solo recorre directorios: no abre ningún archivo ni lee etiquetas,
-     * así que es muy rápido. Sirve para relocalizar al vuelo una canción cuyo archivo el usuario ha
-     * movido de carpeta y cuyo docPath guardado, por tanto, ya no vale.
-     */
-    suspend fun findByFilename(context: Context, filename: String): String? = withContext(Dispatchers.IO) {
-        val entries = LinkedHashMap<String, SafStorage.SafEntry>()
-        for ((rootDocPath, treeUri) in SafStorage.grantedRoots()) {
-            collectAudioFiles(context, treeUri, rootDocPath, entries)
-        }
-        entries.values.firstOrNull { it.name == filename }?.docPath
-    }
-
-    /** Máximo de archivos cuya duración se lee en [findRelocated] (leerla abre el archivo, a
+    /** Máximo de archivos cuya duración se lee en [findMoved] (leerla abre el archivo, a
      *  diferencia del tamaño): evita que reproducir una canción perdida se eternice si hubiera
      *  miles de archivos sin catalogar. */
     private const val MAX_DURATION_PROBES = 300
 
     /**
-     * Busca un archivo que ha sido MOVIDO Y RENOMBRADO a la vez (ver [findByFilename], que solo vale
-     * si el nombre se conserva), entre los archivos de audio de las carpetas concedidas que
-     * TODAVÍA NO están catalogados ([knownPaths]: una canción que ya tiene su fila no puede ser el
-     * archivo perdido de otra).
+     * Busca, entre los archivos de audio de las carpetas concedidas, el de una canción cuyo docPath
+     * guardado ya no vale porque se ha movido o renombrado. Solo mira los que TODAVÍA NO están
+     * catalogados ([knownPaths]): uno que ya tiene su fila no puede ser el archivo perdido de otra.
      *
-     * Primero por TAMAÑO exacto en bytes ([size], `0` = desconocido): sale gratis del listado de
-     * carpetas, sin abrir ningún archivo. Si hay un único candidato con ese tamaño, es ese. Si hay
-     * varios, se desempata por DURACIÓN exacta ([durationMs]) solo entre ellos; si ninguno tiene ese
-     * tamaño (o se desconoce, o otra app ha reetiquetado el archivo y lo ha cambiado) se prueba la
-     * duración entre todos los candidatos, hasta [MAX_DURATION_PROBES]. Nunca adivina: con cero o
-     * varias coincidencias devuelve null.
+     * A diferencia de [scan], casi siempre le basta con recorrer directorios, sin abrir ningún archivo.
+     *
+     * Primero, los que se llaman igual ([filename]). El nombre solo NO basta, porque en muchas
+     * fonotecas hay un "01.mp3" por álbum: tiene que coincidir además el TAMAÑO exacto ([size],
+     * `0` = desconocido) o la DURACIÓN exacta ([durationMs]). Después, los demás, por si también se ha
+     * renombrado: si hay un único candidato con ese tamaño, es ese; si hay varios, se desempata por
+     * duración solo entre ellos; si ninguno tiene ese tamaño (o se desconoce, o otra app ha
+     * reetiquetado el archivo y lo ha cambiado) se prueba la duración entre todos, hasta
+     * [MAX_DURATION_PROBES]. Nunca adivina: ante la duda devuelve null, y el escaneo que se lanza
+     * entonces, que ve todas las canciones a la vez, decide mejor.
      */
-    suspend fun findRelocated(
+    suspend fun findMoved(
         context: Context,
+        filename: String,
         size: Long,
         durationMs: Long,
         knownPaths: Set<String>
@@ -170,14 +159,21 @@ object MusicScanner {            // OBJECT = SINGLETON
             collectAudioFiles(context, treeUri, rootDocPath, entries)
         }
         val candidates = entries.values.filter { it.docPath !in knownPaths }
-        if (candidates.isEmpty()) return@withContext null
+        fun onlyOneLasting(pool: List<SafStorage.SafEntry>): String? =
+            if (durationMs <= 0L) null
+            else pool.take(MAX_DURATION_PROBES).filter { readDurationMs(context, it.docPath) == durationMs }
+                .singleOrNull()?.docPath
 
+        val sameName = candidates.filter { it.name == filename }
         val bySize = if (size > 0L) candidates.filter { it.size == size } else emptyList()
-        bySize.singleOrNull()?.let { return@withContext it.docPath }
 
-        if (durationMs <= 0L) return@withContext null
-        val pool = (if (bySize.isNotEmpty()) bySize else candidates).take(MAX_DURATION_PROBES)
-        pool.filter { readDurationMs(context, it.docPath) == durationMs }.singleOrNull()?.docPath
+        // Mismo nombre y mismo tamaño: si hay varios son copias del mismo archivo, vale cualquiera.
+        sameName.firstOrNull { it in bySize }?.let { return@withContext it.docPath }
+        onlyOneLasting(sameName)?.let { return@withContext it }
+        // De la canción no se sabe nada más que el nombre: vale si no hay dudas.
+        if (size <= 0L && durationMs <= 0L) return@withContext sameName.singleOrNull()?.docPath
+
+        bySize.singleOrNull()?.docPath ?: onlyOneLasting(bySize.ifEmpty { candidates })
     }
 
     /** Solo la duración (ms) de un archivo, o null si no se puede leer. Más ligera que [readSongFromUri]. */
@@ -208,8 +204,8 @@ object MusicScanner {            // OBJECT = SINGLETON
 
     /**
      * Todos los archivos de audio de [rootDocPath] dentro de [treeUri], sin leer ninguna etiqueta
-     * (barato, como [findByFilename]). La usa
-     * [com.untar.ultimusic.data.LibraryRepository.relinkAfterGrant] para recorrer una carpeta recién
+     * (barato). La usa
+     * [com.untar.ultimusic.data.library.LibraryRepository.relinkAfterGrant] para recorrer una carpeta recién
      * concedida y reemparejar canciones catalogadas antes de la migración a SAF.
      */
     suspend fun collectAudioEntries(context: Context, treeUri: Uri, rootDocPath: String): List<SafStorage.SafEntry> =
