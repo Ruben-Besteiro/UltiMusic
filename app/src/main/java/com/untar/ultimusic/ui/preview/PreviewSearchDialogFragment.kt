@@ -18,7 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.DeezerApi
+import com.untar.ultimusic.services.deezer.DeezerApi
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.lists.loadMoreOnScroll
 import com.untar.ultimusic.helpers.views.Keyboard
@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 /**
  * Buscador de fragmentos: lo abre el botón "?" de la barra superior (ver
  * `MainActivity.setupToolbar`). Busca canciones en Deezer (ver [PreviewSearchViewModel] y
- * [com.untar.ultimusic.data.remote.DeezerApi]) y, al tocar un resultado, reproduce su fragmento de
+ * [com.untar.ultimusic.services.deezer.DeezerApi]) y, al tocar un resultado, reproduce su fragmento de
  * 30 s por streaming, sin necesidad de tener la canción en el dispositivo. No guarda ni entrega
  * nada: es solo para escuchar.
  *

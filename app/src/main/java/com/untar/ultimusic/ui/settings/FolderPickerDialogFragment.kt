@@ -22,7 +22,7 @@ import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.SafStorage
 import kotlinx.coroutines.launch
 
 /**
@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * selector del sistema, porque no se pide ningún permiso nuevo, solo se navega dentro de árboles que
  * la app ya puede leer.
  *
- * Sirve a la lista gris de ajustes (elegir una subcarpeta que ocultar, ver [SettingsDialogFragment]).
+ * Sirve a la lista gris de ajustes (elegir una subcarpeta que ocultar, ver [SettingsDialogFragment][com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment]).
  * Para AÑADIR una raíz nueva de biblioteca (que sí necesita un permiso nuevo) se usa directamente
  * `ActivityResultContracts.OpenDocumentTree()` desde `SettingsDialogFragment`, no este diálogo.
  *

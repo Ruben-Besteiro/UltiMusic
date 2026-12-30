@@ -23,7 +23,7 @@ Tests (`app/src/test`, corren en el PC con Robolectric):
 * NUNCA ejecutes `connectedAndroidTest` con mi móvil conectado: al terminar desinstala la app y borra mi biblioteca. Solo en el emulador.
 
 
-El tamaño máximo de los archivos es de 300 líneas excluyendo comentarios y líneas vacías, salvo excepciones. Partir algo en trozos que dependen unos de otros es peor que pasarse del límite. Si una clase se va a exceder y ves bien dividirla, en lugar de la clase antigua habrá una carpeta con su mismo nombre (`LibraryDao` → `data/db/library/`) donde meteremos las clases nuevas.
+El tamaño máximo de los archivos es de 300 líneas excluyendo comentarios y líneas vacías, salvo excepciones. Partir algo en trozos que dependen unos de otros es peor que pasarse del límite. Si una clase se va a exceder y ves bien dividirla, en lugar de la clase antigua habrá una carpeta con su mismo nombre (`LibraryDao` → `data/db/librarydao/`) donde meteremos la clase reducida y las piezas que se sacaron. Lo del nombre es así a no ser que la carpeta nueva contenga otras cosas también.
 
 `MainActivity` y `PlaybackService` no se mueven de paquete: Android los identifica por él, y al actualizar podría desaparecer el icono de la pantalla de inicio.
 * Los archivos de `PENDING` en `FileSizeTest` están por dividir y no pueden crecer: lo nuevo va en un archivo aparte. Al dividir no se cambia el comportamiento ni se mezclan funciones nuevas. Una excepción nueva en `EXCEPTIONS` necesita un motivo, y me lo dices.
@@ -47,3 +47,5 @@ Reducir el código duplicado es clave. Antes de escribir una función auxiliar, 
 - Si no existe y es genérica (no depende de la pantalla o clase que la llama), va a helpers/ desde el principio, aunque de momento solo la use un archivo.
 - Si depende de las vistas, el estado o las reglas de un archivo, se queda en él.
 - Si es algo que solo comparten dos o tres pantallas casi iguales, va en una superclase dentro de ui/.
+
+services/ contiene lo que habla con el exterior (APIs, almacenamiento, sistema), con una subcarpeta por servicio. Solo sabe pedir y devolver datos; qué hacer con ellos se decide fuera. Lo que comparten varias APIs va en helpers/network/. No confundir con los Service de Android (`PlaybackService`).

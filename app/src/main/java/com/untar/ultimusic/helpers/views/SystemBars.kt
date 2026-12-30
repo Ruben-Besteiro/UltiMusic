@@ -4,7 +4,7 @@ import android.graphics.Color
 import android.view.Window
 import androidx.core.view.WindowCompat
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /** La barra de estado (hora, batería...) cuando el contenido de la app llega hasta detrás de ella. */
 object SystemBars {

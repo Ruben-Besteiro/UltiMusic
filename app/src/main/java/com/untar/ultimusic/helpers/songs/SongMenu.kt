@@ -10,7 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.ShareSong
+import com.untar.ultimusic.services.android.ShareSong
 
 /**
  * El menú de 3 puntos de las canciones, el de una sola ([show]) y el de varias seleccionadas

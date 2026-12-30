@@ -4,10 +4,10 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
+import com.untar.ultimusic.covers.CoverArt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,7 +138,7 @@ class AlbumEditorViewModel(app: Application) : AndroidViewModel(app) {
  * Resultado de un guardado, para que el diálogo pueda avisar al usuario y, además, refrescar en el
  * reproductor las canciones de este álbum que estén sonando o esperando en cola (ver
  * [AlbumEditorDialogFragment.refreshQueuedAlbumSongs]) — el mismo motivo por el que
- * [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment] llama a
+ * [com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment] llama a
  * [com.untar.ultimusic.ui.PlayerViewModel.refreshSong] tras guardar una canción suelta, pero aquí
  * puede afectar a varias a la vez.
  */

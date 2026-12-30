@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.CountrySummary
-import com.untar.ultimusic.util.CountryFlags
+import com.untar.ultimusic.appearance.CountryFlags
 
 /**
  * Lista de la pestaña de Artistas con "Ver países" marcado (ver [LibraryViewModel.showCountries]):

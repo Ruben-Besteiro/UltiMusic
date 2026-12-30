@@ -242,11 +242,11 @@
                 android:background="@color/um_divider" />
 
             <!-- Barra de navegación: solo iconos salvo en la pestaña actual, que además muestra su
-                 nombre debajo (ver MainActivity.setupPager). Sin indicador de Material (la propia
+                 nombre debajo (ver MainTabs). Sin indicador de Material (la propia
                  pestaña ya se distingue por el color dinámico e icono desplazado).
 
                  tabPaddingStart/End/tabMinWidth a 0: el padding horizontal de cada pestaña lo
-                 pone MainActivity.redistributeTabPadding directamente en el customView, no
+                 pone MainTabs.redistributeTabPadding directamente en el customView, no
                  Material, así el reparto (quitarle padding a las no seleccionadas para hacerle
                  sitio al nombre de la actual) es exacto y no hay un padding "de fábrica" adicional
                  sumándose por debajo.

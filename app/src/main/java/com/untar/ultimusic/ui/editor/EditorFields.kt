@@ -5,7 +5,6 @@ import android.text.TextWatcher
 import android.widget.EditText
 import androidx.core.widget.addTextChangedListener
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import com.untar.ultimusic.util.ArtistSplitter
 
 // Ayudas para leer y rellenar los campos de los editores.
 
@@ -13,6 +12,10 @@ import com.untar.ultimusic.util.ArtistSplitter
 internal fun EditText.textOrNull(): String? = text.toString().trim().takeIf { it.isNotEmpty() }
 
 internal fun EditText.intOrNull(): Int? = text.toString().trim().toIntOrNull()
+
+/** Escribe [text]. En los campos con desplegable, sin que rellenarlos lo abra (`filter = false`). */
+internal fun EditText.setValue(text: String) =
+    if (this is MaterialAutoCompleteTextView) setText(text, false) else setText(text)
 
 /** Parte un campo multivalor por los separadores de Ajustes (ver [ArtistSplitter]). */
 internal fun EditText.splitValues(): List<String> = ArtistSplitter.split(text.toString())

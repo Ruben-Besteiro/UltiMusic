@@ -13,7 +13,7 @@ data class LyricsSuggestion(
     val durationMs: Long?,
 
     /** Si esta grabación dura lo mismo que el archivo que se está editando (ver
-     * [com.untar.ultimusic.data.remote.LrcLibApi.search], que es quien lo decide). Cuando NO
+     * [com.untar.ultimusic.services.lrclib.LrcLibApi.search], que es quien lo decide). Cuando NO
      * coincide, el audio del usuario viene de otra fuente y lo más probable es que la letra
      * sincronizada vaya desfasada, así que estos candidatos se marcan y suben en la lista. */
     val durationMatches: Boolean,

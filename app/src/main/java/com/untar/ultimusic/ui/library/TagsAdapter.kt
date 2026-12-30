@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Lista de etiquetas: el nombre dentro de una "salchicha" de color (ver item_tag.xml/bg_tag_chip.xml,

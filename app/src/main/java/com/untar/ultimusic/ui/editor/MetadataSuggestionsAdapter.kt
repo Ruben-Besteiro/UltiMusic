@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.MetadataSuggestion
-import com.untar.ultimusic.util.CoverLoader
+import com.untar.ultimusic.covers.CoverLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

@@ -1,6 +1,6 @@
 package com.untar.ultimusic.helpers.views
 
-import com.untar.ultimusic.data.remote.ApiRateLimitException
+import com.untar.ultimusic.helpers.network.ApiRateLimitException
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test

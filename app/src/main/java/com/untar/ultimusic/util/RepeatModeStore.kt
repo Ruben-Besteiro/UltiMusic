@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * - [OFF]: al acabarse la cola, se para.
  * - [ALL]: al acabarse la cola, se borra y vuelve a empezar desde la primera canción del álbum,
  *   artista, lista, etc. que sonaba (rebarajada si su aleatorio está puesto), ver
- *   `PlaybackService.repeatContext`.
+ *   `PlayQueue.repeatContext`.
  * - [ONE]: la canción actual se repite sin fin. Darle a siguiente/anterior a mano pasa a [ALL].
  */
 enum class RepeatMode { OFF, ALL, ONE }

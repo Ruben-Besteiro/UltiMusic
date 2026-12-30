@@ -3,8 +3,8 @@ package com.untar.ultimusic.helpers.text
 /**
  * Comparación laxa de títulos y nombres de artista, compartida por los dos clientes de API que
  * tienen que reconocer "la misma canción" escrita de formas distintas:
- * [com.untar.ultimusic.data.remote.ItunesApi] (para reordenar sus resultados por coincidencia real)
- * y [com.untar.ultimusic.data.remote.GeniusApi] (para no enriquecer con los datos de otra canción).
+ * [com.untar.ultimusic.services.itunes.ItunesApi] (para reordenar sus resultados por coincidencia real)
+ * y [com.untar.ultimusic.services.genius.GeniusApi] (para no enriquecer con los datos de otra canción).
  *
  * Vive aquí y no dentro de uno de los dos porque son la MISMA regla: si un día se afina (quitar
  * "feat. …", tratar los números romanos…), tiene que afinarse para los dos a la vez o el

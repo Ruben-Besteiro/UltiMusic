@@ -37,10 +37,10 @@ import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.settings.SettingsViewModel
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.SafStorage
-import com.untar.ultimusic.util.joinNonBlank
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.services.storage.SafStorage
+import com.untar.ultimusic.helpers.songs.joinNonBlank
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -100,7 +100,7 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
             onSongClick = { song ->
                 if (!songsViewModel.selection.isActive) {
                     // Toda la fonoteca en el orden del ojo, a partir de la tocada: la cola va
-                    // creciendo de una en una (ver PlaybackService.startGrowing).
+                    // creciendo de una en una (ver PlayQueue.startGrowing).
                     val list = songsViewModel.songs.value
                     val index = list.indexOfFirst { it.id == song.id }
                     if (index >= 0) {

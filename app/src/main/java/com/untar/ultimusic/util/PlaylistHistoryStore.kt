@@ -6,7 +6,7 @@ import com.untar.ultimusic.helpers.preferences.PreferencesFile
 
 /**
  * Canciones ya reproducidas dentro de cada Lista, para el ciclo "sin repeticiones" descrito en su
- * placeholder (ver `R.string.no_playlists` y `PlaybackService.buildListaQueue`): mientras suena una
+ * placeholder (ver `R.string.no_playlists` y `buildListaQueue`): mientras suena una
  * Lista, esta se acuerda de cuáles ya sonaron esta vuelta, sin duplicados, y se vacía sola en cuanto
  * ha sonado ya toda la Lista (ver [recordPlayed]).
  *

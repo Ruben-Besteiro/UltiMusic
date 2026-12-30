@@ -7,8 +7,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * vez del que trae Media3 de fábrica.
  *
  * El truco está en el propio URI: [PlaybackService] no le pone a cada canción un enlace de verdad,
- * sino uno inventado con su id (`ultimusic://cover/<id>`, ver `PlaybackService.coverUriFor`). Aquí
+ * sino uno inventado con su id (`ultimusic://cover/<id>`, ver `mediaItemOf`). Aquí
  * se deshace ese id, se busca la canción en el [PlaybackService] (que la tiene en memoria, en la
  * cola o sonando) y se le pide su carátula a [CoverArt.cover], la misma función que usa cualquier
  * `ImageView` del resto de la interfaz — así la notificación nunca desentona con lo que se ve

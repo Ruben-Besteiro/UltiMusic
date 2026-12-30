@@ -4,12 +4,13 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.LyricsAutoFetcher
-import com.untar.ultimusic.data.db.library.AlbumEdit
+import com.untar.ultimusic.data.db.librarydao.AlbumEdit
 import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
+import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.helpers.text.YouTubeUrl
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -175,7 +176,7 @@ class MetadataEditorViewModel(app: Application) : AndroidViewModel(app) {
      * escriben en cada canción -mezclados con [Song.mergeUnedited]-; el resto se deja tal cual
      * estaba en ELLA (no en la primera de la selección, cada una con lo suyo), que es justo lo
      * que promete la etiqueta "Varios valores" del campo que no se ha tocado (ver
-     * [MetadataEditorDialogFragment.fillMultiField]).
+     * [MultiValueFields]).
      *
      * [pickedImage] (si lo hay) es la única excepción: una portada elegida en esta sesión se aplica
      * a TODAS las canciones seleccionadas, igual que el resto de campos tocados.
@@ -309,7 +310,7 @@ class MetadataEditorViewModel(app: Application) : AndroidViewModel(app) {
 
         // El primero es el de los campos fijos del editor (form.album/trackNumber/discNumber); el
         // resto viene de "+ Añadir otro álbum" (form.extraAlbums, ver
-        // MetadataEditorDialogFragment.addAlbumGroup). Un título en blanco descarta el grupo entero
+        // AlbumGroups). Un título en blanco descarta el grupo entero
         // (su número de pista/disco no significa nada sin álbum al que pertenecer).
         val albums = buildList {
             form.album?.let { add(AlbumEdit(it, form.trackNumber, form.discNumber)) }
@@ -371,7 +372,7 @@ data class EditorForm(
     val ogYear: Int?,
     /** Álbumes adicionales (más allá del principal), uno por cada "+ Añadir otro álbum" que haya
      *  en pantalla. Solo el editor de UNA sola canción los muestra/edita (ver
-     *  [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment.isMultiEdit]); en edición
+     *  [com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment.isMultiEdit]); en edición
      *  múltiple una canción conserva los suyos tal cual, sin que el formulario los toque (ver
      *  [mergeUnedited]). */
     val extraAlbums: List<AlbumSlot>
@@ -385,7 +386,7 @@ data class AlbumSlot(val title: String?, val trackNumber: Int?, val discNumber: 
 
 /**
  * Qué campos del formulario ha tocado de verdad el usuario en una edición múltiple (ver
- * [MetadataEditorDialogFragment.buildEditedFields]): son los únicos que [Song.mergeUnedited]
+ * [SongForm.edited]): son los únicos que [Song.mergeUnedited]
  * aplica a cada canción seleccionada. Uno a uno con los campos de [EditorForm].
  */
 data class EditedFields(

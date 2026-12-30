@@ -14,7 +14,7 @@ import androidx.annotation.VisibleForTesting
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.BackgroundPreferences
 import com.untar.ultimusic.data.ThemePreferences
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

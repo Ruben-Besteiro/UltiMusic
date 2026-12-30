@@ -3,15 +3,15 @@ package com.untar.ultimusic.ui.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
-import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.SortOption
+import com.untar.ultimusic.model.LibraryTab
+import com.untar.ultimusic.model.SortOption
 import com.untar.ultimusic.helpers.text.TextSearch
-import com.untar.ultimusic.util.sortedByOption
+import com.untar.ultimusic.model.sortedByOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,7 +100,7 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
      * para las 3 calculadas ([computedKeys]), que no tienen fila en `song_tag` que insertar/borrar, y
      * para una de idioma (`tag.isAutoAssigned`, ver [com.untar.ultimusic.data.db.entities.TagEntity.isAutoAssigned]):
      * ESA sí tiene fila real en `song_tag`, pero la mantiene sola
-     * [com.untar.ultimusic.data.library.LibraryRepository.syncLanguageTag] desde el editor de metadatos, no se
+     * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.syncLanguageTag] desde el editor de metadatos, no se
      * toca a mano desde el selector de etiquetas.
      *
      * La usa [com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment] para decidir si

@@ -3,7 +3,7 @@ package com.untar.ultimusic.data.scan
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.SafStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Parte de "lectura" de la fonoteca. Fiel a la filosofía "libre de MediaStore": escanea
  * directamente las carpetas concedidas por Storage Access Framework (ver
- * [com.untar.ultimusic.util.SafStorage]) y devuelve las etiquetas crudas de cada canción
+ * [com.untar.ultimusic.services.storage.SafStorage]) y devuelve las etiquetas crudas de cada canción
  * ([ScannedSong]), sin IDs ni entidades. La persistencia y el emparejamiento con lo ya
  * guardado los hace la capa de datos.
  */
@@ -36,13 +36,13 @@ object MusicScanner {            // OBJECT = SINGLETON
      * Resultado de [scan]: [newSongs] son las etiquetas de los archivos que NO estaban ya
      * catalogados (los únicos que hacía falta leer, ver [knownPaths][scan]), y [currentPaths] son
      * los docPath de TODOS los archivos de audio encontrados, estén catalogados o no. Hace falta este
-     * segundo conjunto para que [com.untar.ultimusic.data.db.library.LibraryDao.reconcile] sepa qué
+     * segundo conjunto para que [com.untar.ultimusic.data.db.librarydao.LibraryDao.reconcile] sepa qué
      * canciones ya catalogadas han desaparecido, cosa que [newSongs] por sí solo no puede decir (los
      * archivos ya conocidos ni siquiera están en esa lista).
      *
      * [currentSizes] es el tamaño en bytes de cada uno de esos archivos (docPath → bytes, solo los
      * que el proveedor informa): viene del mismo listado de carpetas, sin abrir nada, y permite a
-     * [com.untar.ultimusic.data.db.library.LibraryDao.reconcile] rellenar `songs.size` de lo ya catalogado.
+     * [com.untar.ultimusic.data.db.librarydao.LibraryDao.reconcile] rellenar `songs.size` de lo ya catalogado.
      */
     data class ScanResult(
         val newSongs: List<ScannedSong>,
@@ -55,8 +55,8 @@ object MusicScanner {            // OBJECT = SINGLETON
      * raíces adicionales que el usuario haya añadido desde ajustes) y devuelve las etiquetas crudas de
      * cada archivo NUEVO (ver [ScanResult]).
      *
-     * @param knownPaths docPath ya catalogados (ver [com.untar.ultimusic.data.db.library.LibraryDao.allSongPaths]).
-     * No se releen sus etiquetas: para uno que no ha cambiado, [com.untar.ultimusic.data.db.library.LibraryDao.reconcile]
+     * @param knownPaths docPath ya catalogados (ver [com.untar.ultimusic.data.db.librarydao.LibraryDao.allSongPaths]).
+     * No se releen sus etiquetas: para uno que no ha cambiado, [com.untar.ultimusic.data.db.librarydao.LibraryDao.reconcile]
      * no hace nada con él, así que reabrir [MediaMetadataRetriever] para cada uno en cada
      * reconciliación era trabajo desperdiciado —la parte lenta del escaneo—. Solo se lee lo que no
      * está en [knownPaths]: archivos nuevos o movidos/renombrados desde otra ruta (que
@@ -117,7 +117,7 @@ object MusicScanner {            // OBJECT = SINGLETON
     /**
      * Prefijos de docPath de las raíces registradas que NO se pueden leer ahora mismo, o null si no
      * hay ninguna legible (en cuyo caso no se debe escanear nada: todo parecería haber desaparecido).
-     * [com.untar.ultimusic.data.library.LibraryRepository.reconcile] escanea las legibles y deja intactas las
+     * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.reconcile] escanea las legibles y deja intactas las
      * filas de estas otras (ver su `unreadablePrefixes`).
      */
     suspend fun unreadableRootPrefixes(context: Context): List<String>? = withContext(Dispatchers.IO) {
@@ -205,7 +205,7 @@ object MusicScanner {            // OBJECT = SINGLETON
     /**
      * Todos los archivos de audio de [rootDocPath] dentro de [treeUri], sin leer ninguna etiqueta
      * (barato). La usa
-     * [com.untar.ultimusic.data.library.LibraryRepository.relinkAfterGrant] para recorrer una carpeta recién
+     * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.relinkAfterGrant] para recorrer una carpeta recién
      * concedida y reemparejar canciones catalogadas antes de la migración a SAF.
      */
     suspend fun collectAudioEntries(context: Context, treeUri: Uri, rootDocPath: String): List<SafStorage.SafEntry> =

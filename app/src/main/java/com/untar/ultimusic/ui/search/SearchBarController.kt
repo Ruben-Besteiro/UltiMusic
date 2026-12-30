@@ -1,19 +1,15 @@
 package com.untar.ultimusic.ui.search
 
-import android.graphics.drawable.ColorDrawable
 import android.transition.AutoTransition
 import android.transition.Transition
 import android.transition.TransitionListenerAdapter
 import android.transition.TransitionManager
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
-import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.ListPopupWindow
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
@@ -28,7 +24,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.untar.ultimusic.R
-import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
 import com.untar.ultimusic.helpers.lists.attachSwipeToQueue
 import com.untar.ultimusic.helpers.songs.SongMenu
@@ -37,9 +33,6 @@ import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.library.DetailDialogFragment
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.SqlConsole
-import com.untar.ultimusic.util.SqlPlan
 import kotlinx.coroutines.launch
 
 private const val ANIM_DURATION_MS = 180L
@@ -94,24 +87,11 @@ class SearchBarController(
     private lateinit var adapter: SearchAdapter
 
     /** Modo SQL: la caja es una consola contra la BD en vez de un buscador (ver [setSqlMode]). */
-    private var sqlMode = false
-
-    /** Último texto ya procesado al perder el foco, para no repetir (ni volver a preguntar) si no cambió. */
-    private var lastHandledSql: String? = null
-
-    private var suggestions = SqlConsole.Suggestions(0, emptyList())
-
-    private val suggestionPopup: ListPopupWindow by lazy {
-        ListPopupWindow(activity).apply {
-            anchorView = searchBar
-            isModal = false // no debe robarle el foco (ni el teclado) a la caja
-            inputMethodMode = ListPopupWindow.INPUT_METHOD_NOT_NEEDED
-            width = ViewGroup.LayoutParams.MATCH_PARENT
-            height = ViewGroup.LayoutParams.WRAP_CONTENT
-            setBackgroundDrawable(ColorDrawable(activity.getColor(R.color.um_surface)))
-            setOnItemClickListener { _, _, position, _ -> applySuggestion(position) }
-        }
-    }
+    private val sql = SqlModeController(
+        activity, searchInput, searchBar, btnSearchSql, emptyView, viewModel, playerViewModel,
+        isExpanded = { expanded },
+        showRows = { adapter.submit(it) }
+    )
 
     /** Habilitado solo mientras el buscador está abierto (ver [expand] / [collapse]). */
     private val backCallback = object : OnBackPressedCallback(false) {
@@ -122,7 +102,7 @@ class SearchBarController(
         activity.onBackPressedDispatcher.addCallback(lifecycleOwner, backCallback)
 
         lifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onDestroy(owner: LifecycleOwner) = suggestionPopup.dismiss()
+            override fun onDestroy(owner: LifecycleOwner) = sql.dismissSuggestions()
         })
 
         val songMenu = SongMenu(
@@ -178,28 +158,27 @@ class SearchBarController(
         searchInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
                 expand()
-                lastHandledSql = null
-                if (sqlMode) updateSuggestions()
-            } else if (sqlMode) {
+                sql.onFocus()
+            } else if (sql.isOn) {
                 // Perder el foco es el momento en que se ejecuta el comando.
-                suggestionPopup.dismiss()
-                executeSql()
+                sql.dismissSuggestions()
+                sql.execute()
             }
         }
         searchInput.setOnEditorActionListener { _, actionId, _ ->
-            if (sqlMode && actionId == EditorInfo.IME_ACTION_SEARCH) {
-                suggestionPopup.dismiss()
+            if (sql.isOn && actionId == EditorInfo.IME_ACTION_SEARCH) {
+                sql.dismissSuggestions()
                 hideKeyboard()
-                executeSql()
+                sql.execute()
                 true
             } else false
         }
         searchLeadingIcon.setOnClickListener { if (expanded) collapse() else expand() }
-        btnSearchSql.setOnClickListener { setSqlMode(!sqlMode) }
+        btnSearchSql.setOnClickListener { setSqlMode(!sql.isOn) }
 
         searchInput.doAfterTextChanged { text ->
             val query = text?.toString().orEmpty()
-            if (sqlMode) updateSuggestions() else viewModel.setQuery(query)
+            if (sql.isOn) sql.updateSuggestions() else viewModel.setQuery(query)
             btnSearchClear.isVisible = query.isNotEmpty()
         }
         btnSearchClear.setOnClickListener {
@@ -216,18 +195,18 @@ class SearchBarController(
                 launch {
                     viewModel.lyricsMode.collect { on ->
                         if (lyricsCheck.isChecked != on) lyricsCheck.isChecked = on
-                        if (!sqlMode) showEmptyMessage(viewModel.found.value)
+                        if (!sql.isOn) showEmptyMessage(viewModel.found.value)
                     }
                 }
                 launch {
                     viewModel.found.collect { found ->
-                        if (sqlMode) return@collect
+                        if (sql.isOn) return@collect
                         adapter.submit(found.rows)
                         showEmptyMessage(found)
                     }
                 }
-                launch { viewModel.sqlOutcome.collect { if (sqlMode) renderSql() } }
-                launch { viewModel.sqlSchema.collect { if (sqlMode) updateSuggestions() } }
+                launch { viewModel.sqlOutcome.collect { if (sql.isOn) sql.render() } }
+                launch { viewModel.sqlSchema.collect { if (sql.isOn) sql.updateSuggestions() } }
                 launch {
                     // Ver el comentario de CoverArt.revision: los resultados salen de las mismas
                     // listas de Canciones/Álbumes/Artistas, así que sufren la misma laguna si solo
@@ -246,7 +225,7 @@ class SearchBarController(
                             intArrayOf(accent, activity.getColor(R.color.um_on_surface_muted))
                         )
                         scrollbar.setAccentColor(accent)
-                        updateSqlToggleColor()
+                        sql.updateToggleColor()
                     }
                 }
             }
@@ -288,7 +267,7 @@ class SearchBarController(
         searchLeadingIcon.setImageResource(R.drawable.ic_arrow_back)
         searchLeadingIcon.contentDescription = activity.getString(R.string.search_back)
         btnSearchSql.visibility = View.VISIBLE
-        updateSqlToggleColor()
+        sql.updateToggleColor()
 
         TransitionManager.beginDelayedTransition(contentArea, AutoTransition().setDuration(ANIM_DURATION_MS))
         browseContent.visibility = View.GONE
@@ -328,7 +307,7 @@ class SearchBarController(
     private fun showEmptyMessage(found: SearchViewModel.Found) {
         emptyView.isVisible = found.rows.isEmpty()
         // La casilla solo está disponible con la lista vacía (recién abierto o sin resultados).
-        lyricsRow.isVisible = found.rows.isEmpty() && !sqlMode
+        lyricsRow.isVisible = found.rows.isEmpty() && !sql.isOn
         if (found.rows.isNotEmpty()) return
         emptyView.setTextColor(activity.getColor(R.color.um_on_background))
 
@@ -340,117 +319,14 @@ class SearchBarController(
             else activity.getString(R.string.search_no_results, query)
     }
 
-    // ------------------------------------------------------------------ modo SQL
-
+    /** Entra o sale del modo SQL (ver [SqlModeController]); al salir vuelve lo que hubiera buscado. */
     private fun setSqlMode(on: Boolean) {
-        if (sqlMode == on) return
-        sqlMode = on
+        if (sql.isOn == on) return
         if (on) lyricsRow.isVisible = false // al salir, showEmptyMessage decide si se muestra
-        suggestionPopup.dismiss()
-        lastHandledSql = null
-        viewModel.clearSql()
-        viewModel.setQuery("")
-        searchInput.setText("")
-        searchInput.setHint(if (on) R.string.sql_hint else R.string.search_hint)
-        updateSqlToggleColor()
-        if (on) viewModel.loadSqlSchema()
-        if (expanded) {
-            if (on) renderSql() else {
-                adapter.submit(viewModel.found.value.rows)
-                showEmptyMessage(viewModel.found.value)
-            }
-        }
-        if (on) updateSuggestions()
-    }
-
-    /** Activo = color dinámico; apagado = gris apagado. */
-    private fun updateSqlToggleColor() {
-        btnSearchSql.setTextColor(
-            if (sqlMode) playerViewModel.accentTarget.value else activity.getColor(R.color.um_on_surface_muted)
-        )
-    }
-
-    /** Pinta el resultado del último comando (o la ayuda si todavía no hay ninguno). */
-    private fun renderSql() {
-        val muted = activity.getColor(R.color.um_on_background)
-        when (val outcome = viewModel.sqlOutcome.value) {
-            is SqlOutcome.Rows -> {
-                adapter.submit(outcome.rows)
-                emptyView.isVisible = false
-            }
-            is SqlOutcome.Done -> showSqlText(outcome.message, muted)
-            is SqlOutcome.Error -> showSqlText(outcome.message, activity.getColor(R.color.um_error))
-            null -> showSqlText(activity.getString(R.string.sql_help), muted)
-        }
-    }
-
-    private fun showSqlText(text: String, color: Int) {
-        adapter.submit(emptyList())
-        emptyView.text = text
-        emptyView.setTextColor(color)
-        emptyView.isVisible = true
-    }
-
-    /** Clasifica el comando escrito y lo ejecuta, pide confirmación o muestra por qué no vale. */
-    private fun executeSql() {
-        val sql = searchInput.text.toString()
-        if (sql.isBlank() || sql == lastHandledSql) return
-        lastHandledSql = sql
-
-        when (val plan = SqlConsole.plan(sql)) {
-            is SqlPlan.Invalid -> viewModel.showSqlError(
-                if (plan.arg != null) activity.getString(plan.messageRes, plan.arg) else activity.getString(plan.messageRes)
-            )
-            SqlPlan.ReadOnly -> viewModel.runSql(sql)
-            is SqlPlan.Write -> {
-                val message = activity.getString(plan.explanation) + "\n\n" +
-                    activity.getString(R.string.sql_confirm_command) + "\n" + sql.trim()
-                ConfirmDialog.show(
-                    activity, R.string.sql_confirm_title, message, playerViewModel.accentTarget.value,
-                    positive = R.string.sql_confirm_run
-                ) { viewModel.runSql(sql) }
-            }
-        }
-    }
-
-    /** Recalcula y enseña (o esconde) el desplegable según lo escrito hasta el cursor. */
-    private fun updateSuggestions() {
-        if (!sqlMode || !expanded || !searchInput.hasFocus()) {
-            suggestionPopup.dismiss()
-            return
-        }
-        val text = searchInput.text.toString()
-        val cursor = searchInput.selectionStart.let { if (it < 0) text.length else it.coerceAtMost(text.length) }
-        suggestions = SqlConsole.suggest(text.substring(0, cursor), viewModel.sqlSchema.value)
-        if (suggestions.options.isEmpty()) {
-            suggestionPopup.dismiss()
-            return
-        }
-        suggestionPopup.setAdapter(SuggestionAdapter(suggestions.options))
-        suggestionPopup.show()
-    }
-
-    private fun applySuggestion(position: Int) {
-        val option = suggestions.options.getOrNull(position) ?: return
-        val editable = searchInput.text ?: return
-        val cursor = searchInput.selectionStart.let { if (it < 0) editable.length else it }
-        val start = suggestions.replaceStart.coerceAtMost(cursor)
-        editable.replace(start, cursor, option.text + if (option.text.endsWith("(")) "" else " ")
-    }
-
-    private inner class SuggestionAdapter(private val options: List<SqlConsole.Suggestion>) : BaseAdapter() {
-        override fun getCount() = options.size
-        override fun getItem(position: Int) = options[position]
-        override fun getItemId(position: Int) = position.toLong()
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: LayoutInflater.from(parent.context).inflate(R.layout.item_sql_suggestion, parent, false)
-            val option = options[position]
-            view.findViewById<TextView>(R.id.suggestionText).text = option.text
-            view.findViewById<TextView>(R.id.suggestionHint).apply {
-                text = option.hint.orEmpty()
-                isVisible = option.hint != null
-            }
-            return view
+        sql.setOn(on)
+        if (!on && expanded) {
+            adapter.submit(viewModel.found.value.rows)
+            showEmptyMessage(viewModel.found.value)
         }
     }
 

@@ -8,7 +8,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import com.untar.ultimusic.model.HistogramData
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 import kotlin.math.max
 import kotlin.math.roundToInt
 

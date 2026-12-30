@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Vista personalizada de cada pestaña de la barra de navegación (ver MainActivity.setupPager):
+  Vista personalizada de cada pestaña de la barra de navegación (ver MainTabs):
   solo icono normalmente; en la pestaña actual además aparece la etiqueta debajo, y al ser esta
   LinearLayout vertical centrada, el icono sube solo para dejarle sitio, sin animación manual.
 -->

@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
  *
  * Caso especial, a propósito: si llega una lista IGUAL a la que ya había, se repintan las filas
  * visibles (con payload, sin fundido) en vez de no hacer nada. Es lo que necesitan los fragmentos que
- * combinan su lista con [com.untar.ultimusic.util.CoverArt.revision] para recoger una carátula que ha
+ * combinan su lista con [com.untar.ultimusic.covers.CoverArt.revision] para recoger una carátula que ha
  * cambiado de contenido sin cambiar de nombre: reenvían la misma lista, y antes eso bastaba porque
  * `notifyDataSetChanged` lo repintaba todo.
  *

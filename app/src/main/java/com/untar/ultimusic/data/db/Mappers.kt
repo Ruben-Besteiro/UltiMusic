@@ -22,9 +22,9 @@ import com.untar.ultimusic.model.Producer
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SongAlbumEntry
 import com.untar.ultimusic.model.Tag
-import com.untar.ultimusic.util.CoverRef
-import com.untar.ultimusic.util.GroupCoverSource
-import com.untar.ultimusic.util.GroupKind
+import com.untar.ultimusic.covers.CoverRef
+import com.untar.ultimusic.covers.GroupCoverSource
+import com.untar.ultimusic.covers.GroupKind
 
 /**
  * Mapeo de las entidades/relaciones de Room a los modelos de DOMINIO que consume la UI.

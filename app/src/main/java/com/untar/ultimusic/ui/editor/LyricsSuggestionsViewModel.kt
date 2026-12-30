@@ -2,7 +2,7 @@ package com.untar.ultimusic.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.remote.LrcLibApi
+import com.untar.ultimusic.services.lrclib.LrcLibApi
 import com.untar.ultimusic.helpers.network.requestResult
 import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.LyricsSuggestion

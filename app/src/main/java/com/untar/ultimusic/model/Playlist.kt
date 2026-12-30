@@ -1,6 +1,5 @@
 package com.untar.ultimusic.model
 
-import com.untar.ultimusic.util.SortableLibraryItem
 
 /**
  * Resumen de una lista de reproducción para pintarla en la pestaña de Listas: su nombre y, como

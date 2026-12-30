@@ -15,7 +15,7 @@ import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
 import com.untar.ultimusic.helpers.lists.sectionLetter
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.util.CoverArt
+import com.untar.ultimusic.covers.CoverArt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 

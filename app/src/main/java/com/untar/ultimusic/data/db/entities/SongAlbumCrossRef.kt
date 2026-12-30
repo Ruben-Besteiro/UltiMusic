@@ -17,7 +17,7 @@ import androidx.room.Index
  *
  * [position] es el orden en que el usuario fue añadiendo álbumes a la canción desde el editor de
  * metadatos (0 = el primero, el que se ve siempre; el resto los añade "+ Añadir otro álbum" — ver
- * [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment.addAlbumGroup]). El primero
+ * [com.untar.ultimusic.ui.editor.metadataeditor.AlbumGroups]). El primero
  * (`position = 0`) es el "álbum principal" que usa el resto de la aplicación cuando solo hace
  * falta enseñar uno (notificación de reproducción, menú "ir al álbum"...), igual que
  * [com.untar.ultimusic.data.db.entities.SongArtistCrossRef.position] con el artista principal.

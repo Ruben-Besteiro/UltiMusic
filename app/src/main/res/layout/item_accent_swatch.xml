@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Un círculo del selector de tema de color de Ajustes (dialog_settings.xml, @+id/accentThemeGrid).
      El relleno (color fijo, o el arcoíris del botón del color picker) y el contentDescription los
-     pone SettingsDialogFragment.setupAccentTheme. El anillo, separado del círculo por un hueco
+     pone AppearanceSection. El anillo, separado del círculo por un hueco
      para que se vea aunque sea del mismo color que él, solo se enseña en el elegido. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="44dp"

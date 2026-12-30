@@ -154,7 +154,7 @@
          Canciones). Ver MetadataEditorDialogFragment.isMultiEdit. -->
     <string name="metadata_editor_title_multi">Editar %1$d canciones</string>
     <!-- Placeholder de un campo cuando las canciones seleccionadas no coinciden en ese valor: se
-         deja en blanco (ver MetadataEditorDialogFragment.fillMultiField) y solo se sobrescribe en
+         deja en blanco (ver MultiValueFields) y solo se sobrescribe en
          todas si el usuario lo toca de verdad. -->
     <string name="editor_multiple_values">Varios valores</string>
     <string name="editor_close">Cerrar el editor</string>
@@ -172,7 +172,7 @@
     <string name="editor_clear_lyrics">Borrar la letra</string>
     <string name="editor_clear_video_url">Quitar el videoclip</string>
     <!-- Duplica el grupo de campos "Álbum + Nº de disco + Nº de pista" para catalogar la canción en
-         otro álbum más (N:M, ver SongAlbumCrossRef). Ver MetadataEditorDialogFragment.addAlbumGroup. -->
+         otro álbum más (N:M, ver SongAlbumCrossRef). Ver AlbumGroups. -->
     <string name="editor_add_another_album">+ Añadir otro álbum</string>
     <string name="editor_remove_album">Quitar este álbum</string>
 
@@ -579,7 +579,7 @@
 
     <!-- Idioma (primer ajuste del grupo "Ajustes visuales"): cuadrícula de 30 banderas que cambian
          el idioma de toda la aplicación al instante (ver AppLocale y
-         SettingsDialogFragment.setupLanguage). Por defecto se elige el idioma del sistema si está
+         LanguageSection). Por defecto se elige el idioma del sistema si está
          soportado, e inglés si no. El nombre de cada idioma (contentDescription de su bandera) va
          en AppLocale.LANGUAGES, en el propio idioma, así que no se traduce. -->
     <string name="settings_language_title">Idioma</string>

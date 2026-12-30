@@ -63,14 +63,7 @@ class FileSizeTest {
 
         /** Por dividir. El número solo puede bajar. */
         val PENDING = mapOf(
-            "playback/PlaybackService.kt" to 1289,
-            "ui/settings/SettingsDialogFragment.kt" to 1151,
-            "ui/player/IPodDialogFragment.kt" to 946,
-            "ui/editor/MetadataEditorDialogFragment.kt" to 601,
-            "ui/MainActivity.kt" to 642,
-            "util/LyricsRomanizer.kt" to 440,
-            "util/CoverArt.kt" to 411,
-            "ui/search/SearchBarController.kt" to 367
+            "ui/player/IPodDialogFragment.kt" to 897
         )
     }
 }

@@ -8,8 +8,8 @@ import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.testing.OldDatabase
 import com.untar.ultimusic.testing.TestLibrary
 import com.untar.ultimusic.testing.dbTest
-import com.untar.ultimusic.util.AppStorage
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.AppStorage
+import com.untar.ultimusic.services.storage.SafStorage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

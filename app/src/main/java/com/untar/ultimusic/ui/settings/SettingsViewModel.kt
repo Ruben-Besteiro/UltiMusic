@@ -5,10 +5,10 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.ArtistGroupingPreferences
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.model.GreylistFolder
 import com.untar.ultimusic.model.LibraryRoot
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.SafStorage
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Estado de los "ajustes visuales" para [SettingsDialogFragment]: las carpetas raíz de la fonoteca y
+ * Estado de los "ajustes visuales" para [SettingsDialogFragment][com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment]: las carpetas raíz de la fonoteca y
  * la lista gris. Va aparte de [com.untar.ultimusic.ui.PlayerViewModel] (que es sobre audio/
  * reproducción, los "ajustes auditivos") porque esto es sobre la biblioteca/carátulas, y sigue el
  * mismo patrón que [com.untar.ultimusic.ui.library.LibraryViewModel]: envuelve [LibraryRepository] y
@@ -70,7 +70,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Valida y añade una carpeta raíz nueva, ya concedida con el selector del sistema
-     * (`ActivityResultContracts.OpenDocumentTree`, ver [SettingsDialogFragment]). Rechaza:
+     * (`ActivityResultContracts.OpenDocumentTree`, ver [SettingsDialogFragment][com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment]). Rechaza:
      * - una carpeta ya cubierta por una raíz existente CON PERMISO, o una subcarpeta suya: añadirla
      *   duplicaría escaneo/vigilancia sin ningún beneficio (una raíz sin permiso, p. ej. recién
      *   restaurada de una copia, no cuenta: volver a elegirla es justo lo que hay que hacer);

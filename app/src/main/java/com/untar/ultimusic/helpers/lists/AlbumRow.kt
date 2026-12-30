@@ -7,10 +7,10 @@ import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.AlbumSummary
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.joinNonBlank
-import com.untar.ultimusic.util.unknownArtist
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.helpers.songs.joinNonBlank
+import com.untar.ultimusic.helpers.songs.unknownArtist
 
 /** Un álbum en una lista: la tarjeta de la pestaña Álbumes (`item_album_card`) y la fila del buscador
  *  (`item_album_row`), que tienen los mismos ids. */

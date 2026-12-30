@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * El botón ya no reproduce nada al pulsarlo: solo cambia este interruptor, y lo que cambia es cómo
  * elige `PlaybackService` la siguiente canción cuando la cola es de ese tipo:
  * - Artista, género y etiqueta van alargando la cola de una en una (ver
- *   `PlaybackService.startGrowing`): siguiendo el orden del ojo de su ficha, o al azar con esto activado.
+ *   `PlayQueue.startGrowing`): siguiendo el orden del ojo de su ficha, o al azar con esto activado.
  * - Álbum y lista llenan la cola entera de golpe: en su orden, o barajada con esto activado.
  *
  * Si el tipo que se cambia es el que suena en ese momento, `PlaybackService` (que observa

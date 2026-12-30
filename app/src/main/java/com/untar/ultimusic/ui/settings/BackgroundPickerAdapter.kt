@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.BackgroundPreferences
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Selector horizontal de imagen de fondo de Ajustes: las de serie (ver

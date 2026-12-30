@@ -9,7 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.untar.ultimusic.data.remote.DeezerApi
+import com.untar.ultimusic.services.deezer.DeezerApi
 import com.untar.ultimusic.helpers.network.requestResult
 import com.untar.ultimusic.helpers.views.LoadedPages
 import com.untar.ultimusic.helpers.views.LoadingState

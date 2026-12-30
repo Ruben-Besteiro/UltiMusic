@@ -6,8 +6,8 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.content.getSystemService
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.GeniusApi
-import com.untar.ultimusic.data.remote.GeniusTokenStore
+import com.untar.ultimusic.services.genius.GeniusApi
+import com.untar.ultimusic.services.genius.GeniusTokenStore
 import com.untar.ultimusic.ui.common.KeySetupDialogFragment
 
 /**

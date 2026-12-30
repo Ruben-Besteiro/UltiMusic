@@ -402,6 +402,19 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Solo se ve con un preset guardado por el usuario (ver EqPresetsSection). -->
+            <TextView
+                android:id="@+id/btnDeletePreset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:text="@string/settings_eq_delete_preset"
+                android:textColor="@color/um_on_background"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
                 <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -422,7 +435,7 @@
                     app:labelBehavior="gone" />
 
                 <!--
-              Vacío a propósito: SettingsDialogFragment infla aquí un item_eq_band.xml por cada
+              Vacío a propósito: EqualizerSection infla aquí un item_eq_band.xml por cada
               banda que reporte el ecualizador del dispositivo (el número y su rango no son fijos).
             -->
             <LinearLayout
@@ -818,7 +831,7 @@
                 android:textSize="14sp" />
 
             <!-- Cuadrícula de 5 columnas x 6 filas con las 30 banderas, en el orden de
-                 AppLocale.LANGUAGES. Se rellena desde SettingsDialogFragment.setupLanguage con
+                 AppLocale.LANGUAGES. Se rellena desde LanguageSection con
                  item_language_flag.xml. -->
             <GridLayout
                 android:id="@+id/languageGrid"
@@ -829,7 +842,7 @@
                 android:useDefaultMargins="false" />
 
             <!-- Alfabeto del idioma activo, si tiene varios (serbocroata, persa, uzbeco, chino): solo
-                 se ve mientras uno de ellos es el idioma activo (SettingsDialogFragment.
+                 se ve mientras uno de ellos es el idioma activo (LanguageSection.
                  bindScriptSpinner, que pone también las opciones y el contentDescription). Sin
                  etiqueta, a propósito: las opciones van en su propia escritura y no hay texto que
                  traducir.
@@ -903,7 +916,7 @@
                 android:textSize="14sp" />
 
             <!-- 2 filas de 7: los 13 colores de AccentThemePreferences.PRESETS y el botón del color
-                 picker. Se rellena desde SettingsDialogFragment.setupAccentTheme con
+                 picker. Se rellena desde AppearanceSection con
                  item_accent_swatch.xml. -->
             <GridLayout
                 android:id="@+id/accentThemeGrid"
@@ -1255,26 +1268,6 @@
                     android:textColor="@color/um_on_background"
                     android:textStyle="bold" />
 
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/btnDeletePreset"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center"
-                    android:paddingVertical="8dp"
-                    android:text="@string/settings_eq_delete_preset"
-                    android:textColor="@color/um_on_background"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
             </LinearLayout>
 
         </LinearLayout>

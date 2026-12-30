@@ -7,7 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.entities.AlbumArtistCrossRef
 import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.data.db.entities.ArtistEntity

@@ -1,9 +1,9 @@
 package com.untar.ultimusic.ui.sort
 
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.library.LibraryRepository
-import com.untar.ultimusic.data.remote.YouTubeApiKeyStore
-import com.untar.ultimusic.data.remote.YouTubeStatsApi
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
+import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
+import com.untar.ultimusic.services.youtube.YouTubeStatsApi
 import com.untar.ultimusic.ui.common.KeySetupDialogFragment
 
 /**

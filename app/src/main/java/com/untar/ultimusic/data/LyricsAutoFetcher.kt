@@ -1,12 +1,12 @@
 package com.untar.ultimusic.data
 
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import android.content.Context
-import com.untar.ultimusic.data.remote.LrcLibApi
+import com.untar.ultimusic.services.lrclib.LrcLibApi
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.LrcParser
-import com.untar.ultimusic.util.LyricsMatchScorer
-import com.untar.ultimusic.util.unknownArtist
+import com.untar.ultimusic.lyrics.LrcParser
+import com.untar.ultimusic.lyrics.LyricsMatchScorer
+import com.untar.ultimusic.helpers.songs.unknownArtist
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +22,7 @@ import kotlin.math.abs
 /**
  * Búsqueda AUTOMÁTICA de letra en lrclib.net para canciones sin letra, al estilo de namida: se lanza
  * al reproducir la canción ([com.untar.ultimusic.playback.PlaybackService]) o al abrir su editor de
- * metadatos ([com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment]), y se queda con el mejor
+ * metadatos ([com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment]), y se queda con el mejor
  * candidato. Si se equivoca, el lápiz del recuadro de letra del iPod y la lupa del editor abren el
  * buscador manual de siempre ([com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment]).
  *

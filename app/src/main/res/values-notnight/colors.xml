@@ -10,6 +10,8 @@
     <!-- El velo opuesto al del tema oscuro: blanco al 30 % en vez de negro, aclara la imagen de
          fondo para que se lea el texto oscuro. -->
     <color name="um_background_scrim">#4DFFFFFF</color>
+    <!-- Lo mismo con el velo de la cola del iPod. -->
+    <color name="um_queue_background">#D9FFFFFF</color>
     <!-- Fondo de los botones flotantes de la letra: blanco, porque sus iconos aquí son negros. -->
     <color name="um_lyrics_overlay_button">#99FFFFFF</color>
 

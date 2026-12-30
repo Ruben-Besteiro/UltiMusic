@@ -39,8 +39,7 @@ import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.ArtistSplitter
-import com.untar.ultimusic.util.NetworkImage
+import com.untar.ultimusic.helpers.network.NetworkImage
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -67,9 +66,15 @@ abstract class EditorDialogFragment(@LayoutRes private val layout: Int) : Dialog
     /** El formulario solo se rellena con la primera emisión: si no, escribir sería imposible. */
     private var formLoaded = false
 
-    /** Se activa mientras es la app quien escribe los campos, para que eso no se confunda con un
-     *  cambio del usuario y marque el formulario como sucio. */
-    protected var isFillingForm = false
+    private var isAppWriting = false
+
+    /**
+     * Si es la app quien está escribiendo los campos (ver [fillFields]), para que eso no se confunda con
+     * un cambio del usuario. Antes de rellenar el formulario siempre lo es: al recrear la pantalla (girar
+     * el móvil, por ejemplo) Android devuelve a cada campo el texto que tenía, y tomarlo por escrito
+     * hacía que una edición múltiple guardase "Varios valores" en todas las canciones.
+     */
+    protected val isFillingForm: Boolean get() = isAppWriting || !formLoaded
 
     /** True en cuanto el usuario cambia algo (texto o portada). Controla si al intentar salir
      *  (flecha de la toolbar o "atrás") hace falta pedir confirmación, ver [attemptClose]. */
@@ -234,11 +239,17 @@ abstract class EditorDialogFragment(@LayoutRes private val layout: Int) : Dialog
     /** Rellena el formulario con [fill] solo la primera vez; `false` si ya estaba relleno. */
     protected fun fillOnce(fill: () -> Unit): Boolean {
         if (formLoaded) return false
+        fillFields(fill)
         formLoaded = true
-        isFillingForm = true
-        fill()
-        isFillingForm = false
         return true
+    }
+
+    /** Ejecuta un cambio en los campos que no ha hecho el usuario. */
+    protected fun fillFields(write: () -> Unit) {
+        val before = isAppWriting
+        isAppWriting = true
+        write()
+        isAppWriting = before
     }
 
     /** El usuario ha escrito en [field]. */
@@ -338,9 +349,7 @@ abstract class EditorDialogFragment(@LayoutRes private val layout: Int) : Dialog
     /** Vuelca la sugerencia elegida en [MetadataSuggestionsDialogFragment]. */
     @CallSuper
     protected open fun onSuggestionPicked(bundle: Bundle) {
-        isFillingForm = true
-        fillFromSuggestion(bundle)
-        isFillingForm = false
+        fillFields { fillFromSuggestion(bundle) }
         markDirty()
 
         // La portada se descarga aparte y de forma asíncrona: si tarda o falla, el resto de los

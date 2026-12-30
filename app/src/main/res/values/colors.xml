@@ -30,7 +30,10 @@
     <color name="um_divider">#FF404040</color>
     <color name="um_cover_placeholder">#FF000000</color>
     <!-- Velo semitransparente sobre la carátula cuando el iPod muestra la cola encima de ella
-         (ver IPodDialogFragment): la carátula se ve de fondo, atenuada, en vez de desaparecer. -->
+         (ver IPodDialogFragment): la carátula se ve de fondo, atenuada, en vez de desaparecer. En el
+         tema claro es blanco, porque el texto de la cola es oscuro (ver values-notnight). -->
+    <color name="um_queue_background">#D9000000</color>
+    <!-- Velo sobre la carátula de una canción seleccionada: oscuro en los dos temas, no lleva texto. -->
     <color name="um_queue_scrim">#D9000000</color>
     <!-- Velo sobre la imagen de fondo de la pantalla principal (activity_main.xml y la copia
          borrosa de las tarjetas, ver BlurredBackground.SCRIM): la oscurece para que se lea el texto

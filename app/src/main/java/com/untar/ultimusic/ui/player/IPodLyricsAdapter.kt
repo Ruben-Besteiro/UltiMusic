@@ -8,14 +8,14 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Letra del iPod: una fila por línea. Sirve para los dos casos a la vez, sin que
  * [IPodDialogFragment] tenga que usar una vista distinta para cada uno:
  *
  * - **Sincronizada** (el texto guardado tenía marcas de tiempo LRC, ver
- *   [com.untar.ultimusic.util.LrcParser]): una fila por línea de verdad. La que toca cantar ahora
+ *   [com.untar.ultimusic.lyrics.LrcParser]): una fila por línea de verdad. La que toca cantar ahora
  *   ([currentIndex], que decide el iPod mirando [PlayerViewModel.progress]) se resalta con el color
  *   dinámico y en negrita; el resto en gris apagado — mismo contraste "actual vs. resto" que ya usa
  *   la cola de reproducción ([IPodQueueAdapter]).

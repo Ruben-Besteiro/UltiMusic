@@ -18,10 +18,10 @@ import com.untar.ultimusic.helpers.lists.PersonRow
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.bindSongSubtitle
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.helpers.songs.bindSongSubtitle
 
 /**
  * Lista de resultados del buscador. A diferencia del resto de adaptadores de la app, aquí las filas
@@ -65,7 +65,7 @@ class SearchAdapter(
         }
     }
 
-    /** Ver [com.untar.ultimusic.util.CoverArt.revision]: repinta lo visible para recoger una carátula
+    /** Ver [com.untar.ultimusic.covers.CoverArt.revision]: repinta lo visible para recoger una carátula
      *  que ha cambiado de contenido sin cambiar de nombre. Con payload para que no haya fundido. */
     fun refreshCovers() {
         if (itemCount > 0) notifyItemRangeChanged(0, itemCount, PAYLOAD_REBIND)

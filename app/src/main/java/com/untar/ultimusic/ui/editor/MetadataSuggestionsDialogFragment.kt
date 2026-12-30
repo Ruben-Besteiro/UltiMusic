@@ -22,12 +22,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.ApiRateLimitException
-import com.untar.ultimusic.data.remote.ApiUnauthorizedException
-import com.untar.ultimusic.data.remote.GeniusApi
-import com.untar.ultimusic.data.remote.ItunesApi
-import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.network.ApiRateLimitException
+import com.untar.ultimusic.helpers.network.ApiUnauthorizedException
+import com.untar.ultimusic.services.genius.GeniusApi
+import com.untar.ultimusic.services.itunes.ItunesApi
+import com.untar.ultimusic.helpers.network.retryInSeconds
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.lists.loadMoreOnScroll
 import com.untar.ultimusic.helpers.views.AccentTint
@@ -152,7 +153,7 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
      * campos, nunca quitar ni empeorar los que ya había.
      *
      * De Genius solo se avisa de los dos fallos ante los que el usuario puede hacer algo (ver
-     * [com.untar.ultimusic.data.remote.GeniusApi.detailsFor]), y **ninguno de los dos interrumpe la
+     * [com.untar.ultimusic.services.genius.GeniusApi.detailsFor]), y **ninguno de los dos interrumpe la
      * entrega**: el candidato que eligió se sigue ofreciendo igual con lo que dio iTunes, porque su
      * elección no tiene la culpa de que Genius falle.
      * - **Rate limit**: un aviso pasajero ([android.widget.Toast]) diciendo cuánto esperar.

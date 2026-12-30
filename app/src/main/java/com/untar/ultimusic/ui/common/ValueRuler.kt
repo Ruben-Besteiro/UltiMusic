@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
  * Regla horizontal que se arrastra como una cinta métrica: marcas y números que se mueven con el
  * dedo bajo un indicador fijo en el centro. Lo que quede bajo el indicador es el valor elegido.
  *
- * La usa la pantalla de ajustes (ver [com.untar.ultimusic.ui.settings.SettingsDialogFragment]) como
+ * La usa la pantalla de ajustes (ver [com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment]) como
  * sustituto del slider cuando se desactiva el límite del amplificador. El motivo del cambio es que
  * un slider **dibuja su recorrido**: necesita un máximo cercano para que el dedo tenga un rango
  * cómodo. Cuando el rango pasa a ser enorme, un slider se vuelve inservible (un píxel valdría

@@ -5,11 +5,11 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
+import com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.SongTagsDialogFragment
 import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
 import kotlinx.coroutines.launch

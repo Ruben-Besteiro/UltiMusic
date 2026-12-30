@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.GreylistFolder
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Lista de subcarpetas de la lista gris (ajustes > Lista gris). Cada fila muestra la ruta relativa a

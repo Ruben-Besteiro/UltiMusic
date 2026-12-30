@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.LibraryRoot
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.SafStorage
 
 /**
  * Lista de carpetas raíz de la fonoteca (ajustes > Carpetas de la fonoteca). Cada fila muestra el

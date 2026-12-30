@@ -19,7 +19,7 @@ import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
  * es eliminable, y debajo un botón "+ Añadir" que abre [TagPickerDialogFragment].
  *
  * Patrón `AddToPlaylistDialogFragment` (`onCreateDialog` + `AlertDialog`), no el de pantalla completa
- * de [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment].
+ * de [com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment].
  *
  * Dos modos, según [songIds] traiga uno o varios (ver [isMultiEdit], selección múltiple de la
  * pestaña Canciones — [com.untar.ultimusic.helpers.songs.SongMenu.showForSelection]):

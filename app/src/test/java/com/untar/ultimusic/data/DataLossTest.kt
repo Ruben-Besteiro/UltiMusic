@@ -4,7 +4,7 @@ import com.untar.ultimusic.data.db.StagedRestore
 import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
 import com.untar.ultimusic.data.playlist.entriesToImport
 import com.untar.ultimusic.data.playlist.mergeVisibleOrder
-import com.untar.ultimusic.util.AppStorage
+import com.untar.ultimusic.services.storage.AppStorage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

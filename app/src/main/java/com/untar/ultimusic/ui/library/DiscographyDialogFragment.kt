@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Discografía oficial de un artista: todos sus álbumes y EPs (ver
- * [com.untar.ultimusic.data.remote.MusicBrainzApi]), con sus canciones en blanco si ya están en el
+ * [com.untar.ultimusic.services.musicbrainz.MusicBrainzApi]), con sus canciones en blanco si ya están en el
  * dispositivo o en gris si no (ver [DiscographyViewModel.crossReference]). Se abre desde el botón
  * de disco+lupa de la ficha de artista (ver [DetailDialogFragment], `menu_library_detail.xml`).
  *

@@ -10,15 +10,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
+import com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SuggestionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.ArtistSplitter
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.CoverRef
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.covers.CoverRef
 import kotlinx.coroutines.launch
 
 /**

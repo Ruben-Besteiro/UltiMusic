@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Anillo que marca el color elegido en el selector de tema de color (dialog_settings.xml,
      @+id/accentThemeGrid). Como bg_flag_selected.xml: el color es solo un PLACEHOLDER que
-     SettingsDialogFragment muta con AccentTint.stroke al color de acento. -->
+     AppearanceSection muta con AccentTint.stroke al color de acento. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <solid android:color="@android:color/transparent" />

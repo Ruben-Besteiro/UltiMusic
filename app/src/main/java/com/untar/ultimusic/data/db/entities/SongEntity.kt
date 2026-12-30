@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
  * Fila de la tabla de canciones. El [filePath] es la clave estable que ancla la canción entre
  * escaneos (aunque el [id] autogenerado cambie de instalación a instalación).
  *
- * Desde la migración a Storage Access Framework (ver [com.untar.ultimusic.util.SafStorage]),
+ * Desde la migración a Storage Access Framework (ver [com.untar.ultimusic.services.storage.SafStorage]),
  * [filePath] YA NO es una ruta de archivo real: es la ruta RELATIVA AL VOLUMEN del documento (p. ej.
  * `"UltiMusic/Bootlegs/track.mp3"`, sin barra inicial ni esquema), la misma que
  * [com.untar.ultimusic.data.db.entities.GreylistFolderEntity.path]. Se guarda así, y no el
@@ -37,7 +37,7 @@ import androidx.room.PrimaryKey
  * el usuario es dato nuestro y se puede guardar indefinidamente.
  *
  * [videoThumbnailName] es la miniatura de ese vídeo, recortada al cuadrado y cacheada como una
- * carátula más (ver `util/CoverArt.kt`): sirve de carátula de reserva cuando la canción no tiene
+ * carátula más (ver `covers/CoverArt.kt`): sirve de carátula de reserva cuando la canción no tiene
  * imagen propia ni arte embebido.
  *
  * [videoOffsetMs] adelanta (positivo) o atrasa (negativo) la letra respecto del vídeo en modo vídeo
@@ -55,7 +55,7 @@ import androidx.room.PrimaryKey
  *
  * [youtubeViewCount] son las visitas del vídeo de [videoUrl] en YouTube. A diferencia de todo lo
  * demás de aquí arriba, ESTE campo sí sale de la API de YouTube (ver
- * `data/remote/YouTubeStatsApi.kt`), nunca lo escribe el usuario: null mientras la canción no tenga
+ * `services/youtube/YouTubeStatsApi.kt`), nunca lo escribe el usuario: null mientras la canción no tenga
  * vídeo o todavía no se haya refrescado. Se actualiza solo, como mucho una vez al día (ver
  * `LibraryRepository.refreshYouTubeStatsIfDue`), lo que de paso cumple la política de YouTube de
  * refrescar o borrar cada 30 días los datos sacados de su API — algo que no aplicaba a ningún otro
@@ -63,7 +63,7 @@ import androidx.room.PrimaryKey
  *
  * [youtubeChannelId] es el canal que subió ese vídeo, refrescado junto con [youtubeViewCount] y por
  * el mismo motivo. Es un dato puramente interno: no se enseña en ninguna pantalla, solo sirve de
- * materia prima para que [com.untar.ultimusic.data.library.LibraryRepository.refreshYouTubeStatsIfDue]
+ * materia prima para que [com.untar.ultimusic.data.libraryrepository.LibraryRepository.refreshYouTubeStatsIfDue]
  * calcule la "popularidad" de cada artista —el canal que más se repite entre las canciones donde ese
  * artista es el principal— y la guarde en
  * [com.untar.ultimusic.data.db.entities.ArtistEntity.youtubeChannelId]/
@@ -102,7 +102,7 @@ data class SongEntity(
     /**
      * Cuándo se creó el archivo en disco (`File.lastModified()`, milisegundos epoch), usado como
      * "fecha de creación" para la etiqueta predefinida "Canciones descargadas recientemente" (ver
-     * [com.untar.ultimusic.data.library.LibraryRepository.resolveSongsOfTag]). Se rellena al escanear (ver
+     * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.resolveSongsOfTag]). Se rellena al escanear (ver
      * `ScannedSong.toEntity`) y se conserva tal cual si la canción solo cambia de carpeta: mover un
      * archivo no debería resetear cuándo se "añadió" a la fonoteca. Default `0` solo para no romper
      * construcciones con nombre existentes; las filas ya guardadas antes de esta columna se

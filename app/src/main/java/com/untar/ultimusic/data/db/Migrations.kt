@@ -122,7 +122,7 @@ internal fun seedDefaultLibraryRoots(db: SupportSQLiteDatabase) {
 /**
  * v16 → v17: `artists.youtubeChannelViewCount` pasa a llamarse `youtubeChannelSubscriberCount`: en
  * realidad guarda los SUSCRIPTORES del canal (ver [com.untar.ultimusic.data.db.entities.ArtistEntity]
- * y [com.untar.ultimusic.data.remote.YouTubeStatsApi.channelStats]), no sus visitas — un nombre que
+ * y [com.untar.ultimusic.services.youtube.YouTubeStatsApi.channelStats]), no sus visitas — un nombre que
  * arrastraba desde [MIGRATION_14_15] sin que nada obligara a corregirlo hasta ahora.
  *
  * SQLite no tiene `ALTER TABLE ... RENAME COLUMN` hasta la 3.25 (2018), y minSdk 24 todavía puede
@@ -393,7 +393,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
 /**
  * v22 → v23: añade [com.untar.ultimusic.data.db.entities.TagEntity.isAutoAssigned] (`INTEGER NOT NULL
  * DEFAULT 0`) para las etiquetas de IDIOMA (ver
- * [com.untar.ultimusic.data.library.LibraryRepository.syncLanguageTag]): se crean solas con el nombre del
+ * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.syncLanguageTag]): se crean solas con el nombre del
  * idioma que detecta la letra y tienen las mismas restricciones que una predefinida -no se pueden
  * renombrar/recolorear/borrar ni asignar/quitar de una canción a mano, ver `LibraryDao.updateTag`/
  * `deleteTag`- aunque su `systemKey` sea `null` (no cuelgan de un valor fijo de [SystemTagKey], hay una
@@ -402,7 +402,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
  * Backfill: igual que [migration20To21] con "Vídeo sincronizado", ya puede haber canciones con
  * `language` relleno desde antes de esta versión (el editor de metadatos lleva tiempo autorellenando
  * ese campo desde la letra, ver
- * [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment.updateLanguageFromLyrics]). Sin este
+ * [com.untar.ultimusic.ui.editor.metadataeditor.LyricsEditor]). Sin este
  * backfill se quedarían sin su etiqueta de idioma hasta la próxima vez que alguien volviera a guardar
  * esa canción en concreto. Por cada valor de `language` distinto (recortado de espacios, los vacíos
  * fuera) se reutiliza una etiqueta existente con ese nombre exacto si ya la hay -por ejemplo una
@@ -507,7 +507,7 @@ fun migration23To24(context: Context): Migration = object : Migration(23, 24) {
  * `discNumber` directas en `songs`). Ahora vuelve a hacer falta poder catalogar una canción en más
  * de un álbum a la vez (un recopilatorio y el álbum original, por ejemplo) desde el editor de
  * metadatos ("+ Añadir otro álbum", ver
- * [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment.addAlbumGroup]).
+ * [com.untar.ultimusic.ui.editor.metadataeditor.AlbumGroups]).
  *
  * Se escribe a mano, como todas las de arriba: destruir la fonoteca de quien ya tenga la app
  * instalada por un cambio de modelado interno tiraría ediciones, carátulas y enlaces de vídeo que no
@@ -654,7 +654,7 @@ val MIGRATION_28_29 = object : Migration(28, 29) {
 
 /**
  * v29 → v30: sin cambio de esquema (ninguna tabla/columna nueva) — migración de
- * `MANAGE_EXTERNAL_STORAGE` a Storage Access Framework (ver [com.untar.ultimusic.util.SafStorage]):
+ * `MANAGE_EXTERNAL_STORAGE` a Storage Access Framework (ver [com.untar.ultimusic.services.storage.SafStorage]):
  * Google Play revisa ese permiso caso por caso y no suele aprobarlo para un reproductor, así que la
  * app pasa a pedir cada carpeta con el selector del sistema en vez del acceso a todo el dispositivo.
  *
@@ -810,7 +810,7 @@ val MIGRATION_36_37 = object : Migration(36, 37) {
  *
  * "Remix / Cover" es nueva de aquí, con membresía real ([R.color.um_tag_remix_cover] blanco) igual que
  * "Vídeo sincronizado" en [migration20To21]: a partir de ahora
- * [com.untar.ultimusic.data.library.LibraryRepository.syncRemixCoverTag] la mantiene sola en `song_tag` según
+ * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.syncRemixCoverTag] la mantiene sola en `song_tag` según
  * `Song.ogTitle` ("Título original" del editor de metadatos). Como con "Vídeo sincronizado", ya puede
  * haber canciones con ese campo relleno desde antes de esta versión (el editor lleva tiempo dejando
  * editarlo), así que tras sembrar la fila se hace el mismo backfill: se enlazan en `song_tag` todas las

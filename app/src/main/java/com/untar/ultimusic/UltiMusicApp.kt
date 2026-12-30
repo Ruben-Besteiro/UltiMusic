@@ -2,19 +2,19 @@ package com.untar.ultimusic
 
 import android.app.Application
 import com.untar.ultimusic.data.ArtistGroupingPreferences
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.SettingsPreferences
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.data.playlist.PlaylistRepository
-import com.untar.ultimusic.data.remote.ApiCache
-import com.untar.ultimusic.data.remote.GeniusTokenStore
-import com.untar.ultimusic.data.remote.YouTubeApiKeyStore
-import com.untar.ultimusic.data.remote.YouTubeStatsRefresh
+import com.untar.ultimusic.helpers.network.ApiCache
+import com.untar.ultimusic.services.genius.GeniusTokenStore
+import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
+import com.untar.ultimusic.services.youtube.YouTubeStatsRefresh
 import com.untar.ultimusic.recount.RecountReminder
 import com.untar.ultimusic.recount.RecountReminderWorker
-import com.untar.ultimusic.util.AppLocale
-import com.untar.ultimusic.util.CrashLogger
-import com.untar.ultimusic.util.NetworkImage
+import com.untar.ultimusic.appearance.AppLocale
+import com.untar.ultimusic.services.android.CrashLogger
+import com.untar.ultimusic.helpers.network.NetworkImage
 import com.untar.ultimusic.util.PlaylistHistoryStore
 import com.untar.ultimusic.util.PlaylistResumeStore
 import com.untar.ultimusic.util.CollectionShuffleStore

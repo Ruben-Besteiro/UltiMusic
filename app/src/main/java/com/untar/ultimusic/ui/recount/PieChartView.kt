@@ -7,7 +7,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import com.untar.ultimusic.model.GenreSlice
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 import kotlin.math.min
 import kotlin.math.roundToInt
 

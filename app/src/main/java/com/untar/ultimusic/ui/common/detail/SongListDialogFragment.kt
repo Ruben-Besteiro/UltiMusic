@@ -39,9 +39,9 @@ import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
 import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.LibraryTab
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.model.LibraryTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

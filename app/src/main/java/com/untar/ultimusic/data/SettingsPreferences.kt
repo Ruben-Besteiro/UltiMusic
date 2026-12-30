@@ -3,7 +3,7 @@ package com.untar.ultimusic.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,7 +96,7 @@ object ThemePreferences {
 }
 
 /**
- * Color dinámico (el acento sacado de la carátula, ver [com.untar.ultimusic.util.DynamicColor]).
+ * Color dinámico (el acento sacado de la carátula, ver [com.untar.ultimusic.appearance.DynamicColor]).
  * Activado por defecto. Apagado, todo usa el amarillo de siempre y no se analiza ninguna carátula,
  * que es lo que lo hace recomendable en móviles de gama baja.
  */
@@ -118,7 +118,7 @@ object DynamicColorPreferences {
 /**
  * Tema de color: el color que sustituye al dorado de serie allí donde se usaría el dorado (sin
  * carátula, o con el color dinámico apagado). No pisa al color dinámico. Lo lee
- * [com.untar.ultimusic.util.DynamicColor.DEFAULT].
+ * [com.untar.ultimusic.appearance.DynamicColor.DEFAULT].
  *
  * [PRESETS] son las 13 opciones fijas del selector de Ajustes, en su orden; cualquier otro valor es
  * uno elegido con el color picker (ya pasado por `DynamicColor.forTheme`).

@@ -14,7 +14,7 @@
 
   La discografía, solo en la de un artista y a la IZQUIERDA DEL TODO (primero en el XML): abre
   DiscographyDialogFragment con el catálogo oficial completo del artista (ver
-  com.untar.ultimusic.data.remote.MusicBrainzApi), no solo lo que ya hay catalogado.
+  com.untar.ultimusic.services.musicbrainz.MusicBrainzApi), no solo lo que ya hay catalogado.
 
   action_discography_album y action_play_album, al revés que los dos de arriba: solo en la ficha
   de un ÁLBUM. Van justo antes del aleatorio para quedar a su izquierda (reproducir desde el

@@ -18,9 +18,9 @@ import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.common.detail.SongListAdapter
 import com.untar.ultimusic.ui.common.detail.SongRowCallbacks
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.bindSongSubtitle
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.helpers.songs.bindSongSubtitle
 import java.util.Collections
 
 /**

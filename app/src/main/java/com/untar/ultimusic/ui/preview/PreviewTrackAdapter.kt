@@ -11,8 +11,8 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.DeezerApi
-import com.untar.ultimusic.util.CoverLoader
+import com.untar.ultimusic.services.deezer.DeezerApi
+import com.untar.ultimusic.covers.CoverLoader
 
 /**
  * Lista de resultados del buscador de fragmentos (ver [PreviewSearchDialogFragment]), con scroll

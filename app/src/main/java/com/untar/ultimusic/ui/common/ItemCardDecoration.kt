@@ -18,7 +18,7 @@ import com.untar.ultimusic.helpers.lists.ScrollbarController
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 import java.util.WeakHashMap
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch

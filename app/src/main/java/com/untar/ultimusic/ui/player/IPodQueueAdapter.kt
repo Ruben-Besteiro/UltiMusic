@@ -17,18 +17,18 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.artistDisplay
-import com.untar.ultimusic.util.joinNonBlank
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.helpers.songs.artistDisplay
+import com.untar.ultimusic.helpers.songs.joinNonBlank
 import java.util.Collections
 
 /**
  * Cola de reproducción tal cual está: la canción actual enseña el icono de altavoz; el resto
  * muestran su posición **relativa** a la actual: las ya reproducidas con número negativo y en gris
  * (historial); las próximas (encoladas a mano) con número positivo. Al pinchar una fila se salta a
- * ella (ver [PlayerViewModel.jumpTo]).
+ * ella (ver [PlayerViewModel.selectFromQueue]).
  *
  * Se puede reordenar arrastrando: [moveItem] mueve en memoria mientras se arrastra y
  * [commitReorder] persiste el orden final al soltar, con [onStartDrag] enganchado al

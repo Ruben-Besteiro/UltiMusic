@@ -25,7 +25,7 @@ import com.untar.ultimusic.R
  *
  * El motivo es un único método: `createNotification` de la de fábrica es `final` y no deja
  * enganchar [NotificationCompat.Builder.setColor] en ningún sitio, así que no hay forma de
- * pedirle el color dinámico de la canción que suena ([DynamicColor][com.untar.ultimusic.util.DynamicColor],
+ * pedirle el color dinámico de la canción que suena ([DynamicColor][com.untar.ultimusic.appearance.DynamicColor],
  * el mismo que tiñe el resto de la aplicación). Esta clase sigue el mismo patrón que la de
  * fábrica —tres botones (anterior/play-pausa/siguiente), estilo
  * [MediaStyleNotificationHelper.MediaStyle] enganchado a la sesión, carátula cargada en segundo
@@ -68,7 +68,7 @@ class UltiMusicNotificationProvider(private val service: PlaybackService) : Medi
             // VISIBILITY_PUBLIC: que se vea entera en la pantalla de bloqueo, con sus controles,
             // sin tener que desbloquear el móvil antes.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(service.accentColor.value)
+            .setColor(service.accent.color.value)
             .setColorized(true)
             .setStyle(
                 MediaStyleNotificationHelper.MediaStyle(mediaSession)

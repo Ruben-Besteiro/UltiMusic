@@ -18,7 +18,7 @@ package com.untar.ultimusic.model
  * botón "+" y su X por fila, ver `CollectionDetailDialogFragment`-, y además sale en la pestaña
  * Canciones cuando está activo el ajuste "Ver etiquetas en pestaña Canciones" (ver
  * `TagsViewModel.songTagsById`), a diferencia de las 3 calculadas.
- * [com.untar.ultimusic.data.library.LibraryRepository] la mantiene sincronizada sola con
+ * [com.untar.ultimusic.data.libraryrepository.LibraryRepository] la mantiene sincronizada sola con
  * [com.untar.ultimusic.model.Song.ogTitle]: en cuanto ese campo deja de estar vacío se añade sola, y
  * si vuelve a estarlo se quita sola (ver `LibraryRepository.syncRemixCoverTag`). El campo es "Título
  * original" del editor de metadatos -un remix/cover guarda ahí de qué canción original parte, ver

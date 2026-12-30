@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Una bandera de la cuadrícula de idiomas de Ajustes (dialog_settings.xml, @+id/languageGrid).
      La imagen y el contentDescription (nombre del idioma en sí mismo) los pone
-     SettingsDialogFragment.setupLanguage desde AppLocale.LANGUAGES. -->
+     LanguageSection desde AppLocale.LANGUAGES. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"

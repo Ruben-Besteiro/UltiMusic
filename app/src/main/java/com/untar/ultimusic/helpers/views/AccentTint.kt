@@ -17,7 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.widget.ImageViewCompat
 import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Los ladrillos con los que cada pantalla repinta con el color de acento lo que en el XML estaba
@@ -142,7 +142,7 @@ object AccentTint {
      * Material lo pinta con `colorPrimary`, el amarillo fijo del tema, así que sin esto los botones
      * de TODOS los diálogos de la app pulsarían en amarillo aunque su texto ya siga el acento. Es
      * un blanco fijo a propósito, no [accent]: así pulsan igual que el resto de controles de la app
-     * (ver [SettingsDialogFragment][com.untar.ultimusic.ui.settings.SettingsDialogFragment]).
+     * (ver [SettingsDialogFragment][com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment]).
      * `getButton` siempre devuelve un `MaterialButton` en esta app porque el tema es Material3 (ver
      * `MaterialComponentsViewInflater`), así que el cast es seguro.
      *

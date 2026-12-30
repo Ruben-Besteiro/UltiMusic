@@ -11,7 +11,7 @@ plugins {
 }
 
 /**
- * Token de la API de Genius (ver `data/remote/GeniusApi.kt`), sacado de `local.properties` para que
+ * Token de la API de Genius (ver `services/genius/GeniusApi.kt`), sacado de `local.properties` para que
  * NO acabe en git: ese archivo está en el .gitignore desde que lo generó Android Studio.
  *
  * Si no está puesto, queda como cadena vacía y el enriquecimiento con Genius se desactiva solo
@@ -27,7 +27,7 @@ val geniusToken: String = Properties().apply {
 }.getProperty("genius.token").orEmpty()
 
 /**
- * Clave de la YouTube Data API v3 (ver `data/remote/YouTubeStatsApi.kt`, las visitas del vídeo de
+ * Clave de la YouTube Data API v3 (ver `services/youtube/YouTubeStatsApi.kt`, las visitas del vídeo de
  * una canción), sacada de `local.properties` por el mismo motivo que [geniusToken]: que no acabe en
  * git.
  *

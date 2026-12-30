@@ -43,7 +43,7 @@ data class MetadataSuggestion(
      * canción si la encuentra (ver
      * [com.untar.ultimusic.ui.editor.MetadataSuggestionsViewModel.coverArtOverride]), sin dejar la
      * fila en blanco mientras tanto. Al elegir el candidato se pide la misma imagen ganadora a máxima
-     * resolución (ver [com.untar.ultimusic.data.remote.ItunesApi.fullResCoverUrl]) — cuál gana lo
+     * resolución (ver [com.untar.ultimusic.services.itunes.ItunesApi.fullResCoverUrl]) — cuál gana lo
      * decide [com.untar.ultimusic.ui.editor.MetadataSuggestionsDialogFragment.coverUrlFor] con la
      * misma regla que [coverArtOverride]. Null solo si el resultado llegara sin carátula; Coil cae
      * entonces al placeholder de siempre, como en el resto de la app. */

@@ -12,9 +12,9 @@ import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.CoverRef
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.covers.CoverRef
 
 /** Una tarjeta del carrusel de una ficha: un álbum (con su año debajo) o un artista (con sus canciones). */
 sealed interface Card {

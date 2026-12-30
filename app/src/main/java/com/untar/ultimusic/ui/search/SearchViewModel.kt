@@ -6,14 +6,11 @@ import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.data.db.UltiMusicDatabase
-import com.untar.ultimusic.util.SqlConsole
-import com.untar.ultimusic.util.SqlPlan
-import com.untar.ultimusic.util.SqlSchema
 import com.untar.ultimusic.helpers.text.TextSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

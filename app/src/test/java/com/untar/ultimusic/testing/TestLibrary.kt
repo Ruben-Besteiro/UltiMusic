@@ -2,7 +2,7 @@ package com.untar.ultimusic.testing
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.data.scan.ScannedSong

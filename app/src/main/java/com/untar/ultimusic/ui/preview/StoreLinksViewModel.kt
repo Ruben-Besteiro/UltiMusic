@@ -2,8 +2,8 @@ package com.untar.ultimusic.ui.preview
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.remote.DeezerApi
-import com.untar.ultimusic.data.remote.MusicBrainzApi
+import com.untar.ultimusic.services.deezer.DeezerApi
+import com.untar.ultimusic.services.musicbrainz.MusicBrainzApi
 import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.StoreLink
 import kotlinx.coroutines.flow.MutableStateFlow

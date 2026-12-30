@@ -4,8 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
 import com.untar.ultimusic.data.db.UltiMusicDatabase
-import com.untar.ultimusic.data.remote.MusicBrainzApi
-import com.untar.ultimusic.util.unknownArtist
+import com.untar.ultimusic.services.musicbrainz.MusicBrainzApi
+import com.untar.ultimusic.helpers.songs.unknownArtist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  *   mismo.
  *
  * En vez de engancharse a cada sitio donde se crea o renombra un artista, observa la tabla entera
- * ([com.untar.ultimusic.data.db.library.LibraryDao.observeArtistCountryStates]): así no se escapa ninguna
+ * ([com.untar.ultimusic.data.db.librarydao.LibraryDao.observeArtistCountryStates]): así no se escapa ninguna
  * ruta nueva que alguien añada mañana. `conflate` hace que, si llegan muchos cambios mientras se
  * pregunta (un escaneo), solo se mire el último.
  *

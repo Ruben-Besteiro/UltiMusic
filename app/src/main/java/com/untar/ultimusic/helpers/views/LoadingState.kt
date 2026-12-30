@@ -1,7 +1,7 @@
 package com.untar.ultimusic.helpers.views
 
-import com.untar.ultimusic.data.remote.ApiRateLimitException
-import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.network.ApiRateLimitException
+import com.untar.ultimusic.helpers.network.retryInSeconds
 
 /** En qué punto está algo que se pide a internet. Lo pinta [LoadingView]. */
 sealed interface LoadingState<out T> {

@@ -8,7 +8,7 @@ import androidx.room.Query
 /**
  * Acceso a la caché de respuestas HTTP. Los métodos son **bloqueantes** (no `suspend`) a propósito:
  * se llaman desde dentro de los `httpGet`, que ya corren en `Dispatchers.IO` (ver [HttpJson]
- * [com.untar.ultimusic.data.remote.HttpJson]). Hacerlos `suspend` obligaría a volver a saltar de
+ * [com.untar.ultimusic.helpers.network.HttpJson]). Hacerlos `suspend` obligaría a volver a saltar de
  * hilo sin ganar nada.
  */
 @Dao

@@ -1,6 +1,6 @@
 package com.untar.ultimusic.model
 
-import com.untar.ultimusic.util.CoverRef
+import com.untar.ultimusic.covers.CoverRef
 
 /**
  * Modelos de DOMINIO de UltiMusic Recount. Ninguno de ellos se guarda: todos se CALCULAN al abrir la

@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Lista de etiquetas asignables del buscador de [TagPickerDialogFragment]: solo el nombre dentro de

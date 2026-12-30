@@ -19,10 +19,10 @@ import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.common.FlowLayout
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.bindSongSubtitle
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.helpers.songs.bindSongSubtitle
 
 /**
  * Lista de canciones simple.
@@ -88,7 +88,7 @@ class SongsAdapter(
     /** Ids de las canciones marcadas; no vacío = selección múltiple activa (ver [SongsFragment]). */
     private var selectedIds: Set<Long> = emptySet()
 
-    private var accentColor: Int = com.untar.ultimusic.util.DynamicColor.DEFAULT
+    private var accentColor: Int = com.untar.ultimusic.appearance.DynamicColor.DEFAULT
 
     /** Ver [setTags]: de dónde sacar las etiquetas de la tercera línea de cada fila. */
     private var tagsById: Map<Long, List<TagSummary>> = emptyMap()
@@ -140,7 +140,7 @@ class SongsAdapter(
         notifySongsChanged(PAYLOAD_STATE)
     }
 
-    /** Ver [com.untar.ultimusic.util.CoverArt.revision]: vuelve a pedir la carátula de lo visible,
+    /** Ver [com.untar.ultimusic.covers.CoverArt.revision]: vuelve a pedir la carátula de lo visible,
      *  para recoger una imagen que ha cambiado de contenido sin cambiar de nombre (el diff no lo ve). */
     fun refreshCovers() = notifySongsChanged(PAYLOAD_COVER)
 

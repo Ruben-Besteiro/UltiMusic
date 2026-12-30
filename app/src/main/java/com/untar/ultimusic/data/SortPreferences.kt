@@ -2,15 +2,15 @@ package com.untar.ultimusic.data
 
 import android.content.Context
 import com.untar.ultimusic.helpers.preferences.PreferencesFile
-import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.SortDirection
-import com.untar.ultimusic.util.SortField
-import com.untar.ultimusic.util.SortOption
+import com.untar.ultimusic.model.LibraryTab
+import com.untar.ultimusic.model.SortDirection
+import com.untar.ultimusic.model.SortField
+import com.untar.ultimusic.model.SortOption
 
 /**
  * Criterio de orden elegido por el usuario para cada una de las seis pestañas (ver
  * [com.untar.ultimusic.ui.sort.SortDialogFragment]), uno por [LibraryTab] y persistido para que
- * sobreviva a cerrar la aplicación — igual que [com.untar.ultimusic.data.remote.GeniusTokenStore],
+ * sobreviva a cerrar la aplicación — igual que [com.untar.ultimusic.services.genius.GeniusTokenStore],
  * pero sin nada que validar contra ninguna API: aquí basta con guardar dos enums.
  */
 object SortPreferences {

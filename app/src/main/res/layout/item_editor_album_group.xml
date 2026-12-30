@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Grupo de álbum ADICIONAL para el editor de metadatos: se infla dinámicamente al tocar
-  "+ Añadir otro álbum" (ver MetadataEditorDialogFragment.addAlbumGroup), o al reabrir una canción
+  "+ Añadir otro álbum" (ver AlbumGroups), o al reabrir una canción
   que ya estuviera en más de un álbum. Mismos tres campos que el primer álbum (fijo, con ids
   inputAlbum/inputDiscNumber/inputTrackNumber, en dialog_metadata_editor.xml), más una papelera
   para quitar el grupo entero.

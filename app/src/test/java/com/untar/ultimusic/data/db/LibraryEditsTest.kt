@@ -1,6 +1,6 @@
 package com.untar.ultimusic.data.db
 
-import com.untar.ultimusic.data.db.library.AlbumEdit
+import com.untar.ultimusic.data.db.librarydao.AlbumEdit
 import com.untar.ultimusic.testing.TestLibrary
 import com.untar.ultimusic.testing.dbTest
 import kotlinx.coroutines.flow.first

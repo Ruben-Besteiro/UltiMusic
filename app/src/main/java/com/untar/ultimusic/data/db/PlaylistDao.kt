@@ -6,7 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.untar.ultimusic.data.db.entities.PlaylistEntity
 import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.playlist.entriesToImport
 import com.untar.ultimusic.data.playlist.mergeVisibleOrder
 import kotlinx.coroutines.flow.Flow

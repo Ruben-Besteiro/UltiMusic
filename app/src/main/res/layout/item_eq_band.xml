@@ -2,7 +2,7 @@
 <!--
   Una banda del ecualizador: un slider vertical (su recorrido va de minLevelMb a maxLevelMb, ver
   EqBand en PlayerViewModel.kt) y debajo su frecuencia central formateada ("60 Hz", "1.2 kHz"...).
-  Se infla una vez por banda desde SettingsDialogFragment porque el número de bandas y su rango los
+  Se infla una vez por banda desde EqualizerSection porque el número de bandas y su rango los
   decide el dispositivo, no son un número fijo de la aplicación.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"

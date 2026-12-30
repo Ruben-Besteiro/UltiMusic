@@ -2,7 +2,6 @@ package com.untar.ultimusic.helpers.network
 
 import android.content.Context
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.ApiRateLimitException
 import org.json.JSONException
 import java.io.IOException
 import java.net.ConnectException

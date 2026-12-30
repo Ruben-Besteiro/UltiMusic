@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Fila de una subcarpeta de la lista gris (ajustes > Lista gris). Desde la migración a Storage
- * Access Framework (ver [com.untar.ultimusic.util.SafStorage]), [path] es la ruta RELATIVA AL
+ * Access Framework (ver [com.untar.ultimusic.services.storage.SafStorage]), [path] es la ruta RELATIVA AL
  * VOLUMEN de la subcarpeta (p. ej. `"UltiMusic/Bootlegs"`, mismo formato que
  * [com.untar.ultimusic.data.db.entities.SongEntity.filePath]), elegida con el explorador propio de
  * la app dentro de un árbol YA concedido (no hace falta un permiso nuevo solo para excluir una

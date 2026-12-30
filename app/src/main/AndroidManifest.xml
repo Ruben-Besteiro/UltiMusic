@@ -16,7 +16,7 @@
 
     <!-- También para el amplificador: preguntarle a un aparato Bluetooth conectado QUÉ ES, para
          distinguir unos auriculares (donde el tope del 150 % se mantiene) de un altavoz o del coche
-         (donde se puede quitar). Ver util/Headphones.kt.
+         (donde se puede quitar). Ver services/android/Headphones.kt.
 
          Son dos permisos porque Android cambió el sistema en la versión 12 (API 31): antes bastaba
          con BLUETOOTH, que se concede al instalar; a partir de ahí hace falta BLUETOOTH_CONNECT, que

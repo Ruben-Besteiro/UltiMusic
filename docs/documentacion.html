@@ -216,7 +216,7 @@
     <a href="#db-core">data/db/ <code>· Room · migraciones · caché</code></a>
     <a href="#repository">data/ <code>· repositorio · preferencias</code></a>
     <a href="#playlists-data">data/playlist/ <code>· listas en disco</code></a>
-    <a href="#remote-data">data/remote/ <code>· APIs externas</code></a>
+    <a href="#remote-data">services/ <code>· APIs externas</code></a>
     <a href="#saf">Almacenamiento <code>· SAF</code></a>
 
     <h5>Reproducción e interfaz</h5>
@@ -233,7 +233,7 @@
     <a href="#recount">UltiMusic Recount</a>
     <a href="#sort">ui/sort/ <code>· ordenar</code></a>
     <a href="#preview">ui/preview/ <code>· fragmentos</code></a>
-    <a href="#util">util/ <code>· carátulas · color · idioma…</code></a>
+    <a href="#util">Apariencia y utilidades <code>· carátulas · color · idioma…</code></a>
 
     <h5>Referencia</h5>
     <a href="#esquema">Esquema de la BD</a>
@@ -286,12 +286,12 @@
         <thead><tr><th>Capa</th><th>Paquete</th><th>Responsabilidad</th></tr></thead>
         <tbody>
           <tr><td><b>Interfaz (UI)</b></td><td><code>ui/</code></td><td>Pantallas, listas y diálogos. Observa ViewModels y les manda las acciones del usuario.</td></tr>
-          <tr><td><b>Reproducción</b></td><td><code>playback/</code></td><td><code>PlaybackService</code>: ExoPlayer, cola, efectos de audio, notificación; <code>PlayTracker</code> cuenta escuchas.</td></tr>
+          <tr><td><b>Reproducción</b></td><td><code>playback/</code></td><td><code>PlaybackService</code>: ExoPlayer y notificación; sus piezas (cola, efectos de audio…) en <code>playbackservice/</code>; <code>PlayTracker</code> cuenta escuchas.</td></tr>
           <tr><td><b>Repositorios</b></td><td><code>data/</code></td><td>Fachadas: <code>LibraryRepository</code> (biblioteca), <code>PlaylistRepository</code> (listas en disco), <code>RecountRepository</code> (escuchas); preferencias persistidas.</td></tr>
           <tr><td><b>Persistencia</b></td><td><code>data/db/</code></td><td>Room: tablas, consultas, migraciones; y la base de datos aparte de la caché HTTP.</td></tr>
-          <tr><td><b>Red</b></td><td><code>data/remote/</code></td><td>Clientes de iTunes, Genius, lrclib.net, Lingva, MusicBrainz, Deezer y YouTube, con caché y control de límites comunes.</td></tr>
+          <tr><td><b>Red</b></td><td><code>services/</code></td><td>Clientes de iTunes, Genius, lrclib.net, Lingva, MusicBrainz, Deezer y YouTube, con caché y control de límites comunes.</td></tr>
           <tr><td><b>Escaneo</b></td><td><code>data/scan/</code></td><td>Lee las etiquetas de los archivos de audio de las carpetas concedidas.</td></tr>
-          <tr><td><b>Almacenamiento</b></td><td><code>util/SafStorage</code></td><td>Todo el acceso a disco, vía Storage Access Framework.</td></tr>
+          <tr><td><b>Almacenamiento</b></td><td><code>services/storage/SafStorage</code></td><td>Todo el acceso a disco, vía Storage Access Framework.</td></tr>
           <tr><td><b>Modelos de dominio</b></td><td><code>model/</code></td><td>Los objetos «limpios» que entiende la interfaz.</td></tr>
           <tr><td><b>Avisos en segundo plano</b></td><td><code>recount/</code></td><td>El aviso anual del Recount (WorkManager).</td></tr>
         </tbody>
@@ -709,7 +709,7 @@
       </article>
 
       <article class="file" id="f-dao">
-        <header><span class="path">data/db/library/LibraryDao.kt</span><span class="role">@Dao · el corazón de la persistencia</span></header>
+        <header><span class="path">data/db/librarydao/LibraryDao.kt</span><span class="role">@Dao · el corazón de la persistencia</span></header>
         <p>Define todas las operaciones sobre la base de datos. Es una <b>clase abstracta</b> (no interfaz) para poder incluir lógica propia (reconciliación, guardado del editor, renombrados, fusiones) dentro de <code>@Transaction</code>.</p>
         <aside class="concept">
           <span class="tag">Room · @Dao, @Query/@Insert/@Update y @Transaction</span>
@@ -821,7 +821,7 @@
       <p class="section-intro">La fachada de la biblioteca y las piezas de <code>data/</code> que no son ni Room ni red: preferencias persistidas y el proceso de «Añadir todas las letras». La fachada del Recount tiene su propia sección (ver <a href="#recount">UltiMusic Recount</a>).</p>
 
       <article class="file" id="f-repository">
-        <header><span class="path">data/library/LibraryRepository.kt</span><span class="role">fachada de la biblioteca · singleton</span></header>
+        <header><span class="path">data/libraryrepository/LibraryRepository.kt</span><span class="role">fachada de la biblioteca · singleton</span></header>
         <p>El único punto por el que el resto de la app accede a la biblioteca. Orquesta el escáner y la base de datos, y esconde los detalles. Solo reparte el trabajo entre las piezas de su carpeta: <code>LibraryFlows</code> (listas y fichas), <code>LibraryCountries</code>, <code>LibraryTags</code>, <code>LibraryFolders</code> (carpetas, permisos y escaneo), <code>LibraryStorage</code>, <code>LibraryImages</code>, <code>LibraryEdits</code> y <code>YouTubeStats</code>. Se obtiene con <code>LibraryRepository.get(context)</code>. Tiene su propio <code>scope</code> (un <code>CoroutineScope</code> con <code>SupervisorJob</code> en <code>Dispatchers.IO</code>) para el trabajo que no debe morir con la pantalla que lo pidió.</p>
 
         <h4>Lecturas reactivas</h4>
@@ -943,7 +943,7 @@
 
     <!-- ================= FUENTES REMOTAS ================= -->
     <section id="remote-data">
-      <h2>Fuentes remotas — <code>data/remote/</code></h2>
+      <h2>Fuentes remotas — <code>services/</code></h2>
       <p class="section-intro">Los clientes de las APIs externas y la infraestructura HTTP que comparten. Todo lo de la fonoteca sigue viviendo en el dispositivo; la red solo <b>enriquece</b>: autorrelleno de metadatos, letras, traducción, discografía oficial, fragmentos de 30 s, tiendas y estadísticas de YouTube. Ninguna llamada es imprescindible para reproducir.</p>
 
       <table class="grid">
@@ -971,7 +971,7 @@
       <h3>Infraestructura compartida</h3>
 
       <article class="file" id="f-httpjson">
-        <header><span class="path">data/remote/HttpJson.kt</span><span class="role">internal object · el GET común</span></header>
+        <header><span class="path">helpers/network/HttpJson.kt</span><span class="role">internal object · el GET común</span></header>
         <p>El GET que usan todas las APIs (salvo Lingva, que prueba varias instancias por su cuenta). Antes cada cliente tenía el suyo; se unificaron porque la caché y el manejo de límites tienen que valer igual para todos. Devuelve el cuerpo <b>sin parsear</b>. El orden importa:</p>
         <ol class="tight">
           <li><b>Caché</b> (<a href="#f-apicachepolicy">ApiCache</a>): si hay una respuesta reciente para esa URL exacta, se devuelve sin tocar la red — ni siquiera un servicio castigado impide usar lo ya descargado.</li>
@@ -984,20 +984,20 @@
       </article>
 
       <article class="file" id="f-apicachepolicy">
-        <header><span class="path">data/remote/ApiCache.kt</span><span class="role">object · política de la caché HTTP</span></header>
+        <header><span class="path">helpers/network/ApiCache.kt</span><span class="role">object · política de la caché HTTP</span></header>
         <p>La capa por encima de la <a href="#f-apicache">base de datos de caché</a>: <code>get(url, ttlMs)</code> devuelve el cuerpo si sigue siendo joven, <code>put(url, body)</code> lo guarda y poda por tamaño (más de 500 entradas → tira las 100 más viejas), y <code>pruneExpired()</code> tira lo caducado una vez por arranque. TTL por defecto: <b>una semana</b> (los metadatos de un disco publicado no cambian de un día para otro). <b>Nunca lanza</b>: fallar al leer una caché no puede tumbar una búsqueda que sin ella funcionaría igual.</p>
         <p class="note">Se inicializa desde <a href="#f-app">UltiMusicApp</a> y no desde <code>MainActivity</code> para que no pueda darse el caso de «todavía no inicializada»: si hubiera que acordarse de llamarla desde cada sitio, el día que se olvidara la caché se desactivaría en silencio.</p>
       </article>
 
       <article class="file" id="f-ratelimit">
-        <header><span class="path">data/remote/ApiRateLimit.kt · ApiUnauthorized.kt</span><span class="role">excepciones tipadas + RateLimitGuard</span></header>
+        <header><span class="path">helpers/network/ApiRateLimit.kt · ApiUnauthorized.kt</span><span class="role">excepciones tipadas + RateLimitGuard</span></header>
         <p><code>ApiRateLimitException(service, retryAfterMs)</code> y <code>ApiUnauthorizedException(service, error)</code> son <code>IOException</code> (así el <code>runCatching</code> de quien llama las sigue capturando igual) pero con tipo propio, para poder decirle al usuario «espera N segundos» o «tu token ya no vale» en vez de un «no se ha podido buscar» que no es verdad.</p>
         <p><code>RateLimitGuard</code> hay uno por servicio. Tras un 429 corta las siguientes peticiones <b>sin abrir la conexión</b> durante el castigo: lo que diga <code>Retry-After</code> o, si no lo manda, un <i>backoff</i> que se dobla con cada 429 seguido (1 min → máx. 15 min) y se borra en cuanto una petición sale bien. Sin esto un límite temporal se convierte en un bloqueo largo.</p>
         <p class="note"><code>invalidToken</code> distingue las dos causas de un 401 (RFC 6750): <code>invalid_token</code> (hay que borrar el guardado y avisar) frente a una cabecera mal formada (borrarlo destruiría un token válido). Ante la duda —sin cabecera <code>WWW-Authenticate</code>— se asume token inválido, porque la cabecera ya sale garantizada limpia (ver <a href="#f-geniustokenstore">GeniusTokenStore</a>).</p>
       </article>
 
       <article class="file" id="f-geniustokenstore">
-        <header><span class="path">data/remote/GeniusTokenStore.kt · YouTubeApiKeyStore.kt</span><span class="role">objects · credenciales que pone cada usuario</span></header>
+        <header><span class="path">services/genius/GeniusTokenStore.kt · services/youtube/YouTubeApiKeyStore.kt</span><span class="role">objects · credenciales que pone cada usuario</span></header>
         <p>El token de Genius y la clave de la YouTube Data API <b>los pone cada usuario</b> (desde <a href="#f-geniustokendialog">GeniusTokenDialogFragment</a> y <a href="#f-youtubekeydialog">YouTubeApiKeyDialogFragment</a>) y se guardan en <code>SharedPreferences</code>. Antes viajaban en el APK vía <code>BuildConfig</code>, con dos problemas que no se arreglan con código: la cuota va <b>por credencial</b>, así que todos los usuarios compartían una sola; y un token incrustado se extrae con <code>strings</code> en un minuto, y la cuenta sancionada sería la del desarrollador.</p>
         <ul class="tight">
           <li><code>token</code> / <code>key</code> — el del usuario o, si no hay, el de <code>local.properties</code> <b>solo en compilaciones de depuración</b>. Se corta por dos sitios (<code>build.gradle.kts</code> lo declara vacío en release, y aquí se exige <code>BuildConfig.DEBUG</code>): una credencial incrustada en el APK publicado haría que el diálogo de configuración no le saliera a nadie.</li>
@@ -1010,7 +1010,7 @@
       <h3>Clientes</h3>
 
       <article class="file" id="f-itunesapi">
-        <header><span class="path">data/remote/ItunesApi.kt</span><span class="role">object · cliente de la iTunes Search API</span></header>
+        <header><span class="path">services/itunes/ItunesApi.kt</span><span class="role">object · cliente de la iTunes Search API</span></header>
         <p>La <b>iTunes Search API</b> es el buscador público del catálogo de la tienda de Apple, accesible por HTTP sin clave ni cuenta. Este archivo le pregunta por candidatos con los que rellenar el editor, a partir de título+artista (canción) o álbum+artista (álbum). Es un <code>object</code> sin estado.</p>
         <aside class="concept">
           <span class="tag">iTunes · la tienda (<i>storefront</i>) manda</span>
@@ -1030,7 +1030,7 @@
       </article>
 
       <article class="file" id="f-geniusapi">
-        <header><span class="path">data/remote/GeniusApi.kt</span><span class="role">object · cliente de Genius (opcional)</span></header>
+        <header><span class="path">services/genius/GeniusApi.kt</span><span class="role">object · cliente de Genius (opcional)</span></header>
         <p><b>Genius</b> es una base de datos colaborativa centrada en la <b>autoría</b> de las canciones. No sustituye a <a href="#f-itunesapi">iTunes</a>, lo <b>completa</b>: la lista de candidatos la manda siempre iTunes (una fila por publicación); Genius da un único álbum por canción.</p>
         <ul class="tight">
           <li><code>detailsFor(title, artist)</code> — para el candidato que el usuario <b>elige</b>: busca la canción (<code>/search</code>) y pide su ficha (<code>/songs/:id</code>). Aporta <code>primary_artist</code> + <code>featured_artists</code> (artistas bien separados, cosa que la cadena única de iTunes no permite sin romper a «Simon &amp; Garfunkel») y <code>producer_artists</code> (los <b>productores</b>).</li>
@@ -1042,7 +1042,7 @@
       </article>
 
       <article class="file" id="f-lrclibapi">
-        <header><span class="path">data/remote/LrcLibApi.kt</span><span class="role">object · cliente de lrclib.net</span></header>
+        <header><span class="path">services/lrclib/LrcLibApi.kt</span><span class="role">object · cliente de lrclib.net</span></header>
         <p><b>lrclib.net</b> es una base de datos libre y colaborativa de <b>letras sincronizadas</b> (formato «LRC», <code>[mm:ss.xx]texto</code>), lo que permite ir resaltando la línea que toca mientras suena la canción. Es pública y gratuita, sin clave, y no obliga a borrar ni refrescar lo guardado.</p>
         <p>Dos variantes de <code>search</code>: por <code>title</code>+<code>artist</code> (<code>GET /api/search?track_name=…&amp;artist_name=…</code>) y por texto libre (<code>q=…</code>), para cuando el usuario reescribe la búsqueda. Devuelve todos los candidatos de una vez y la respuesta YA trae la letra completa de cada uno.</p>
         <p>Descarta las pistas <code>instrumental</code> y las que no traen letra. Marca cada candidato que dure lo mismo que el archivo (<code>durationMatches</code>, ±1 s porque lrclib.net guarda segundos redondeados) y ordena, de forma estable, primero las <b>sincronizadas</b> y, dentro de cada grupo, las que coinciden en duración: son las que se sincronizaron contra ESA grabación.</p>
@@ -1061,7 +1061,7 @@
       </article>
 
       <article class="file" id="f-musicbrainzapi">
-        <header><span class="path">data/remote/MusicBrainzApi.kt</span><span class="role">object · cliente de MusicBrainz</span></header>
+        <header><span class="path">services/musicbrainz/MusicBrainzApi.kt</span><span class="role">object · cliente de MusicBrainz</span></header>
         <p><b>MusicBrainz</b> es la base de datos musical libre editada por su comunidad. Se usa para dos cosas:</p>
         <ul class="tight">
           <li><code>discography(artistName)</code> — la <b>discografía oficial</b> de un artista: álbumes y EPs, sin singles, directos, recopilatorios ni bandas sonoras, ordenados por fecha, cada uno con su lista de pistas y su portada del <i>Cover Art Archive</i>. No se usa iTunes porque mezcla cada disco con todas sus reediciones y no distingue un directo de un álbum de estudio; MusicBrainz agrupa ediciones en un <code>release-group</code> y sabe sus <code>secondary-types</code>. Vacía (sin lanzar) si no encuentra al artista; los fallos de red suben para distinguir «no hay nada» de «no se ha podido comprobar».</li>
@@ -1072,7 +1072,7 @@
       </article>
 
       <article class="file" id="f-deezerapi">
-        <header><span class="path">data/remote/DeezerApi.kt</span><span class="role">object · fragmentos de 30 s</span></header>
+        <header><span class="path">services/deezer/DeezerApi.kt</span><span class="role">object · fragmentos de 30 s</span></header>
         <p>Cliente de la API pública de Deezer, solo para el <a href="#preview">buscador de fragmentos</a>: cada canción del catálogo trae un <code>preview</code> de 30 s en MP3, sin clave, que se reproduce por streaming. <code>search(query, index)</code> (paginado de 25 en 25, descartando lo que no tenga fragmento), <code>freshPreviewUrl(trackId)</code> (las URLs llevan un token firmado que caduca) e <code>isrcOf(trackId)</code> (para la búsqueda de tiendas).</p>
         <aside class="concept">
           <span class="tag">Licencias · por qué Deezer y no iTunes</span>
@@ -1083,7 +1083,7 @@
       </article>
 
       <article class="file" id="f-youtubestatsapi">
-        <header><span class="path">data/remote/YouTubeStatsApi.kt · YouTubeStatsRefresh.kt</span><span class="role">objects · visitas y suscriptores</span></header>
+        <header><span class="path">services/youtube/YouTubeStatsApi.kt · YouTubeStatsRefresh.kt</span><span class="role">objects · visitas y suscriptores</span></header>
         <p>Cliente mínimo de la <b>YouTube Data API v3</b>: <code>videoStats(ids)</code> (<code>videos.list</code>, visitas y canal de cada vídeo), <code>channelStats(ids)</code> (<code>channels.list</code>, suscriptores) y <code>validateKey(candidate)</code>. Con hasta 50 ids por llamada, cada una cuesta 1 unidad de las 10.000 diarias de una clave, así que un refresco diario de miles de canciones sale barato.</p>
         <p>No tiene nada que ver con <code>Song.videoUrl</code>, que lo pone siempre el usuario: esto solo enriquece con datos públicos de solo lectura. <code>YouTubeStatsRefresh</code> guarda el instante del último refresco (uno por instalación) para no repetirlo más de <b>una vez al día</b>, lo que de paso cumple la política de refrescar cada 30 días lo obtenido de la API.</p>
         <div class="uses"><span class="chip">HttpJson</span><span class="chip">YouTubeApiKeyStore</span><span class="chip">SharedPreferences</span></div>
@@ -1112,18 +1112,18 @@
         <p>La única pantalla. Monta la barra superior, el paginador de pestañas y el mini-reproductor, y gestiona el acceso a la carpeta <code>UltiMusic</code>, la selección múltiple, «Abrir con UltiMusic» y el aviso del Recount. Es <code>launchMode="singleTask"</code>: si ya estaba abierta, un archivo nuevo llega por <code>onNewIntent</code>.</p>
         <h4>Estructura / flujo</h4>
         <ul class="tight">
-          <li><code>onCreate</code> — conecta <code>tagsViewModel.bindPlaylistFilenames</code> al <i>tick</i> de las playlists <b>antes</b> de que exista ningún fragmento (las etiquetas se observan desde muchas pantallas), y llama a <code>setupToolbar</code>, <code>setupSearch</code>, <code>setupPager</code>, <code>setupMiniPlayer</code>, <code>setupDynamicColor</code>, <code>checkStoragePermission</code>, <code>requestNotificationPermissionIfNeeded</code>, <code>handleViewIntent</code>, <code>handleRecountIntent</code> y <code>offerRecountIfDue</code>.</li>
+          <li><code>onCreate</code> — conecta <code>tagsViewModel.bindPlaylistFilenames</code> al <i>tick</i> de las playlists <b>antes</b> de que exista ningún fragmento (las etiquetas se observan desde muchas pantallas), y llama a <code>setupToolbar</code>, <code>setupSearch</code>, <code>setupTabs</code>, <code>setupMiniPlayer</code>, <code>setupDynamicColor</code>, <code>checkStoragePermission</code>, <code>requestNotificationPermissionIfNeeded</code>, <code>OpenedFileHandler</code>, <code>handleRecountIntent</code> y <code>offerRecountIfDue</code>.</li>
           <li><b>Acceso a <code>UltiMusic</code></b> (<code>checkStoragePermission</code>) — ya no se pide «Acceso a todos los archivos»: se explica con un diálogo y se abre el <b>selector de carpetas del sistema</b> (<code>OpenDocumentTree</code>). Al concederla, <code>LibraryRepository.grantUltiMusicRoot</code>. Después, <b>una sola vez en la vida de la instalación</b>, <code>offerLegacyRootsRelinkIfNeeded</code> ofrece re-conceder Download/Music si quedan canciones de antes de SAF sin re-enlazar. Ver <a href="#saf">SAF</a>.</li>
           <li><code>requestNotificationPermissionIfNeeded</code> — <code>POST_NOTIFICATIONS</code> en Android 13+, sin diálogo previo: si se deniega, todo funciona igual pero sin notificación.</li>
           <li><code>onResume</code> — <code>loadIfPermitted()</code> (reconciliación de arranque + <code>startWatchingLibraryChanges(ACTIVITY)</code>) y <code>playerViewModel.ensureServiceRunning()</code>, que revive el <code>PlaybackService</code> si el sistema lo mató en segundo plano.</li>
           <li><code>onStop</code> — guarda el estado de reproducción, suelta su interés en el vigilante de la fonoteca y lanza <code>exportDatabaseCopy()</code> en un <code>appScope</code> propio.</li>
           <li><code>setupToolbar()</code> — la toolbar es un <code>LinearLayout</code> con hijos sueltos (para que <a href="#f-searchbarcontroller">SearchBarController</a> los anime por separado): el <b>engranaje</b> abre <a href="#settings">ajustes</a>; el <b>«+»</b> (<code>btnHelp</code>) abre el <a href="#preview">buscador de fragmentos</a>; el <b>ojo</b> (<code>btnSort</code>) abre el <a href="#sort">diálogo de ordenar</a> de la pestaña visible. Mientras hay canciones marcadas, el ojo pasa a ser un menú de 3 puntos y la barra de búsqueda deja su hueco a «N seleccionadas».</li>
           <li><b>Selección múltiple</b> — <code>showSelectionMenu</code> (<code>menu_song_selection.xml</code>): añadir a cola, añadir a playlist, editar metadatos (modo múltiple), editar etiquetas (modo múltiple) y eliminar. Cada acción limpia la selección al lanzarse. Mientras hay selección, «atrás» la limpia en vez de salir (<code>selectionBackCallback</code>).</li>
-          <li><code>setupPager()</code> — cada pestaña lleva una vista propia (<code>item_nav_tab.xml</code>) para que el icono suba y deje sitio al nombre <b>solo</b> en la pestaña actual; <code>redistributeTabPadding</code> recorta el relleno de las demás para hacerle hueco.</li>
-          <li><code>setupMiniPlayer()</code> — engancha <a href="#f-miniplayercontroller">MiniPlayerController</a> y, a nivel de toda la app, avisa con un toast si el archivo que tocaba sonar ha desaparecido y lo saca de todas las playlists.</li>
+          <li><code>mainactivity/MainTabs</code> — cada pestaña lleva una vista propia (<code>item_nav_tab.xml</code>) para que el icono suba y deje sitio al nombre <b>solo</b> en la pestaña actual; <code>redistributeTabPadding</code> recorta el relleno de las demás para hacerle hueco.</li>
+          <li><code>setupMiniPlayer()</code> — engancha <a href="#f-miniplayercontroller">MiniPlayerController</a> y <code>mainactivity/PlaybackMessages</code>, que a nivel de toda la app avisa con un toast si el archivo que tocaba sonar ha desaparecido y lo saca de todas las playlists.</li>
           <li><code>setupDynamicColor()</code> — tiñe la pestaña activa con <code>playerViewModel.accentColor</code>.</li>
-          <li><code>handleViewIntent</code> — «Abrir con UltiMusic»: si el <code>content://</code> corresponde a una canción catalogada (<code>SafStorage.docPathOf</code>), la reproduce tal cual; si no, lee sus etiquetas al vuelo y la reproduce <b>suelta</b> (id 0), sin escribir nada.</li>
-          <li><code>handleRecountIntent</code> / <code>offerRecountIfDue</code> / <code>openRecount</code> — abrir <a href="#recount">Recount</a> desde su notificación o desde el diálogo de arranque de la última semana de diciembre («Ahora no» no marca nada: vuelve a salir hasta que se entre).</li>
+          <li><code>mainactivity/OpenedFileHandler</code> — «Abrir con UltiMusic»: si el <code>content://</code> corresponde a una canción catalogada (<code>SafStorage.docPathOf</code>), la reproduce tal cual; si no, lee sus etiquetas al vuelo y la reproduce <b>suelta</b> (id 0), sin escribir nada.</li>
+          <li><code>handleRecountIntent</code> / <code>mainactivity/StartupNotices</code> — abrir <a href="#recount">Recount</a> desde su notificación o desde el diálogo de arranque de la última semana de diciembre («Ahora no» no marca nada: vuelve a salir hasta que se entre).</li>
         </ul>
         <p class="note">El mini-reproductor de esta pantalla sigue vivo por debajo de <b>cualquier</b> <code>DialogFragment</code> a pantalla completa, porque <code>MainActivity</code> es la única Activity. Las fichas de detalle y colección repiten el suyo propio; el resto (editores, ajustes, iPod) se abren sin él.</p>
         <aside class="concept">
@@ -1174,7 +1174,14 @@
 
       <article class="file" id="f-playbackservice">
         <header><span class="path">playback/PlaybackService.kt</span><span class="role">MediaSessionService · reproducción + notificación</span></header>
-        <p>El motor de reproducción de verdad: dueño del <code>ExoPlayer</code>, de los seis efectos de audio (amplificador + ecualizador), de la cola en memoria y de su persistencia entre procesos, de la <code>MediaSession</code> y de la notificación.</p>
+        <p>El motor de reproducción de verdad: dueño del <code>ExoPlayer</code>, de la <code>MediaSession</code> y de la notificación. Carga la canción que toca y une las piezas de <code>playback/playbackservice/</code>, que no se conocen entre sí:</p>
+        <ul class="tight">
+          <li><code>PlayQueue</code> — la cola: qué suena y qué viene después. Decide canciones y pide cargarlas; no conoce el <code>ExoPlayer</code>. Se apoya en <code>QueueList</code> (las canciones y la posición), <code>Growing</code> (la cola de un artista, género o etiqueta, que crece de una en una) y <code>QueueOrder.kt</code> (el orden de álbumes y Listas).</li>
+          <li><code>PlaybackStateStore</code> — guarda y recupera la cola entre procesos.</li>
+          <li><code>VolumeBoost</code> — el amplificador y su límite con auriculares.</li>
+          <li><code>EqualizerSettings</code> (valores, presets y su guardado) sobre <code>EqualizerEffects</code> (los efectos de Android); <code>EqPresets.kt</code> trae los predefinidos.</li>
+          <li><code>SongAccent</code> (color de acento de lo que suena), <code>SleepTimer</code>, <code>QueueAwarePlayer</code> y <code>SongMediaItem.kt</code>.</li>
+        </ul>
         <aside class="concept">
           <span class="tag">Por qué un <code>Service</code> y no un <code>ViewModel</code></span>
           <p>Un <code>ViewModel</code> vive mientras vive la Activity; un <code>Service</code> en <b>primer plano</b> (con notificación) es la pieza que el sistema respeta y no mata por presión de memoria. <code>android:stopWithTask="false"</code> evita que cerrar la app desde «recientes» se lo lleve si está sonando algo.</p>
@@ -1183,7 +1190,7 @@
           <span class="tag">Android · <code>MediaSessionService</code> (Media3)</span>
           <p>Envuelve el <code>ExoPlayer</code> en una <code>MediaSession</code> y regala la notificación <code>MediaStyle</code> (operable desde la pantalla de bloqueo), el foco de audio, pausarse al desenchufar los auriculares y los botones Bluetooth, sin una línea de código propia.</p>
         </aside>
-        <h4>La cola</h4>
+        <h4>La cola (<code>PlayQueue</code>)</h4>
         <ul class="tight">
           <li><b>Cola suelta</b> (<code>play(song)</code>): al agotarse se alarga con una canción al azar de toda la biblioteca. <code>playFromGenre(song, genre)</code> es igual pero <b>anclada a un género</b>: la canción al azar sale de ese género.</li>
           <li><b>Colección</b> (<code>playCollection</code>): álbum, artista, género, etiqueta o Lista. Para una <b>Lista</b>, la cola se construye con el sistema <b>«sin repeticiones»</b> (<code>buildListaQueue</code>): lo que ya sonó esta vuelta (según <a href="#f-playlisthistory">PlaylistHistoryStore</a>) va <i>delante</i> de la canción tocada, en el orden en que sonó; lo pendiente va detrás, en el orden de la lista o barajado si la Lista tiene el aleatorio activado (<a href="#f-playlistshuffle">PlaylistShuffleStore</a>). <code>setListaShuffle</code> y <code>resetListaHistory</code> reordenan al instante lo que queda por sonar si esa Lista es la que suena, sin cortar la canción actual.</li>
@@ -1199,7 +1206,7 @@
           <li><code>onCreate()</code> sondea el ecualizador, restaura ajustes y cola, construye la <code>MediaSession</code> (con <code>QueueAwarePlayer</code>, <code>CoverBitmapLoader</code> y un <code>PendingIntent</code> a <code>MainActivity</code>), registra <code>UltiMusicNotificationProvider</code> y pide el vigilante de la fonoteca (<code>startWatchingLibraryChanges(PLAYBACK_SERVICE)</code>), para que una canción nueva aparezca aunque la Activity esté en segundo plano.</li>
           <li>Un <code>Player.Listener</code> informa al <code>PlayTracker</code> de cada cambio play/pausa y de cada salto explícito (<code>onPositionDiscontinuity</code> con motivo <code>SEEK</code>).</li>
           <li><code>onDestroy()</code> hace <code>playTracker.flush()</code> (salva la última escucha), suelta el vigilante, guarda el estado y libera efectos, sesión y reproductor.</li>
-          <li><code>findSong(id)</code>, <code>buildMediaItem(song, path)</code> (con <code>MediaMetadata</code> y un URI de carátula inventado, <code>ultimusic://cover/&lt;id&gt;</code>) e <code>instanceFlow</code> (el puente con <code>PlayerViewModel</code>).</li>
+          <li><code>findSong(id)</code>, <code>mediaItemOf(song, path)</code> (con <code>MediaMetadata</code> y un URI de carátula inventado, <code>ultimusic://cover/&lt;id&gt;</code>) e <code>instanceFlow</code> (el puente con <code>PlayerViewModel</code>).</li>
         </ul>
         <aside class="concept">
           <span class="tag">Diseño · <code>QueueAwarePlayer</code>, por qué hace falta envolver el ExoPlayer</span>
@@ -1618,15 +1625,16 @@
       </article>
 
       <article class="file" id="f-editorfragment">
-        <header><span class="path">ui/editor/MetadataEditorDialogFragment.kt</span><span class="role">DialogFragment · la pantalla del editor</span></header>
+        <header><span class="path">ui/editor/metadataeditor/MetadataEditorDialogFragment.kt</span><span class="role">DialogFragment · la pantalla del editor</span></header>
+        <p>El diálogo lleva los botones, los buscadores y el guardado. El resto son piezas de su carpeta: <code>SongForm</code> (rellenar y leer los campos), <code>MultiValueFields</code> («Varios valores» y qué se ha tocado), <code>AlbumGroups</code> (los álbumes adicionales) y <code>LyricsEditor</code> (letra e idioma). <code>EditorSaveTest</code> abre el editor y comprueba qué acaba en la base de datos.</p>
         <h4>Estructura / flujo</h4>
         <ul class="tight">
           <li><code>newInstance(songId)</code> o <code>newInstance(songIds)</code> — el/los id(s) van en los argumentos (nunca por constructor: Android solo restaura los argumentos al recrear un fragmento). Con más de uno, <code>isMultiEdit</code>.</li>
           <li><b>Una canción</b>: <code>fillForm(song)</code> rellena el formulario <b>solo la primera vez</b> (si no, cada emisión de Room borraría lo que se está escribiendo).</li>
-          <li><b>Varias canciones</b>: <code>fillFormMulti(songs)</code> pone en cada campo su valor común o <b>«Varios valores»</b> como texto de verdad, en gris (no como <i>hint</i>: el hint de un <code>TextInputLayout</code> vive en dos sitios y cambiarlo en caliente los dibuja superpuestos). La portada solo se enseña si todas coinciden. Al guardar solo se escriben los campos que el usuario ha <b>tocado</b> (<code>touchedFields</code> → <code>EditedFields</code>); el resto se queda como estaba en cada canción.</li>
-          <li><b>Álbumes</b> — <code>addAlbumGroup(prefill)</code> infla un grupo «título + disco + pista» por cada álbum de la canción; «+ Añadir otro álbum» añade uno vacío. El primero es el álbum principal. Se guardan como lista de <code>AlbumEdit</code> (ver <a href="#f-songalbumcrossref">SongAlbumCrossRef</a>).</li>
-          <li><b>Desplazamientos</b> — dos <a href="#f-infiniteruler">ValueRuler</a> con su cifra editable: el del vídeo (<code>videoOffsetMs</code>) y el de la <b>letra</b> (<code>lyricsOffsetMs</code>), en muescas de 100 ms (<code>OFFSET_STEP_MS</code>) hasta ±<code>OFFSET_MAX_MS</code>. <code>setupOffsetControls</code> los mantiene sincronizados con una bandera «lo estoy cambiando yo».</li>
-          <li><b>«URL del vídeo»</b> y <b>«Letra»</b> no se escriben a mano: tocarlos abre el <a href="#f-videopicker">buscador de YouTube</a> o el <a href="#f-lyricsdialog">de letras</a>. Cada uno lleva una papelera en su esquina superior para vaciarlo. Al cambiar la letra, <code>updateLanguageFromLyrics</code> deduce el idioma con <a href="#f-languagedetector">LanguageDetector</a>.</li>
+          <li><b>Varias canciones</b>: <code>fillFormMulti(songs)</code> pone en cada campo su valor común o <b>«Varios valores»</b> como texto de verdad, en gris (no como <i>hint</i>: el hint de un <code>TextInputLayout</code> vive en dos sitios y cambiarlo en caliente los dibuja superpuestos). La portada solo se enseña si todas coinciden. Al guardar solo se escriben los campos que el usuario ha <b>tocado</b> (<code>MultiValueFields</code> → <code>EditedFields</code>); el resto se queda como estaba en cada canción. El texto que Android devuelve a los campos al girar el móvil no cuenta como tocado (<code>isFillingForm</code>).</li>
+          <li><b>Álbumes</b> — <code>AlbumGroups.add(prefill)</code> infla un grupo «título + disco + pista» por cada álbum de la canción; «+ Añadir otro álbum» añade uno vacío. El primero es el álbum principal. Se guardan como lista de <code>AlbumEdit</code> (ver <a href="#f-songalbumcrossref">SongAlbumCrossRef</a>).</li>
+          <li><b>Desplazamientos</b> — dos <a href="#f-infiniteruler">ValueRuler</a> con su cifra editable: el del vídeo (<code>videoOffsetMs</code>) y el de la <b>letra</b> (<code>lyricsOffsetMs</code>), en muescas de 100 ms (<code>STEP_MS</code>) hasta ±<code>MAX_MS</code>. <code>helpers/views/OffsetControl</code>, que también usa el iPod, mantiene de acuerdo la regla y la cifra.</li>
+          <li><b>«URL del vídeo»</b> y <b>«Letra»</b> llevan una lupa que abre el <a href="#f-videopicker">buscador de YouTube</a> o el <a href="#f-lyricsdialog">de letras</a>. Cada uno lleva una papelera en su esquina superior para vaciarlo. Al cambiar la letra, <code>LyricsEditor</code> deduce el idioma con <a href="#f-languagedetector">LanguageDetector</a>.</li>
           <li>Álbum, Artista(s) y Productor(es) son <code>MaterialAutoCompleteTextView</code> con los nombres que ya existen, para no crear «Rosalia» y «Rosalía». En los multivalor, elegir una sugerencia solo sustituye el valor tras la última coma (<code>setSuggestions</code>).</li>
           <li><b>Cambios sin guardar</b>: cualquier cambio marca el formulario como <i>sucio</i> (<code>markDirty</code>), y salir (flecha o «atrás», por el despachador del <b>diálogo</b>) pide confirmación. Si el guardado sigue en marcha, no se cierra: se avisa con un toast.</li>
           <li>Guardar llama a <code>save</code> o <code>saveMulti</code> del ViewModel y se cierra al ver el resultado; entonces llama a <code>PlayerViewModel.refreshSong</code> para que la canción que suena se actualice al instante.</li>
@@ -1734,6 +1742,7 @@
           <li>Un <code>OnBackPressedCallback</code> habilitado solo mientras está expandido: «atrás» colapsa en vez de cerrar.</li>
           <li>Tocar una <b>canción</b> → <code>playCollection(matchedSongs, índice)</code>: una búsqueda es una selección deliberada. Tocar un <b>álbum o artista</b> → su ficha, recogiendo antes el teclado. <b>Deslizar</b> una canción la encola (las demás filas no responden).</li>
           <li>Barra de scroll propia sin burbuja de letra (los resultados no van en orden alfabético).</li>
+          <li>El <b>modo SQL</b> (botón, sugerencias, confirmación y resultados) vive en <code>SqlModeController</code>; clasificar comandos y sugerir, en <code>SqlConsole</code>.</li>
         </ul>
         <div class="uses"><span class="chip">TransitionManager</span><span class="chip">OnBackPressedCallback</span><span class="chip">SwipeToQueue</span></div>
       </article>
@@ -1766,8 +1775,9 @@
       </aside>
 
       <article class="file" id="f-settingsdialog">
-        <header><span class="path">ui/settings/SettingsDialogFragment.kt</span><span class="role">DialogFragment · la pantalla de ajustes</span></header>
+        <header><span class="path">ui/settings/settingsdialog/SettingsDialogFragment.kt</span><span class="role">DialogFragment · la pantalla de ajustes</span></header>
         <p>Es un <code>DialogFragment</code> a pantalla completa con <code>Theme.UltiMusic.FullScreenDialog</code>, el mismo patrón que el <a href="#f-editorfragment">editor</a>: se abre encima de la principal sin cambiar de Activity, así que la música no se corta y «atrás» devuelve a la pestaña en la que se estaba.</p>
+        <p>Cada grupo de mandos es una <code>SettingsSection</code> de la misma carpeta, con sus vistas y su estado: <code>BoostSection</code>, <code>EqualizerSection</code>, <code>EqPresetsSection</code>, <code>LanguageSection</code>, <code>AppearanceSection</code>, <code>LibrarySection</code>, <code>ServicesSection</code> y <code>BackupSection</code>. El fragmento las crea y les avisa: <code>bind</code> (buscar vistas), <code>observe</code> (escuchar datos) y <code>tint</code> (color nuevo).</p>
         <p class="note">Aquí <b>no vive el estado</b>. Lo de audio (amplificador, ecualizador) lo guarda <a href="#f-playbackservice">PlaybackService</a>, que es quien tiene el reproductor y aplica de verdad los efectos; el fragmento habla con él a través de <a href="#f-playervm">PlayerViewModel</a> (<code>activityViewModels()</code>, el mismo que el mini-reproductor). Lo de biblioteca (raíces, lista gris, umbral de «Otros») vive en <a href="#f-settingsvm">SettingsViewModel</a>. Esta pantalla solo pinta ese estado y manda los cambios.</p>
         <h4>Estructura / flujo</h4>
         <ul class="tight">
@@ -1878,13 +1888,13 @@
       </article>
 
       <h4>El amplificador por dentro</h4>
-      <p>La lógica de audio no está en el fragmento sino en <a href="#f-playbackservice">PlaybackService</a>, que es donde vive el <code>ExoPlayer</code> (<a href="#f-playervm">PlayerViewModel</a> solo reenvía). Lo que hay allí:</p>
+      <p>La lógica de audio no está en el fragmento sino en <code>VolumeBoost</code>, una pieza de <a href="#f-playbackservice">PlaybackService</a>, que es donde vive el <code>ExoPlayer</code> (<a href="#f-playervm">PlayerViewModel</a> solo reenvía). Lo que hay allí:</p>
       <ul class="tight">
-        <li><code>loudnessEnhancer</code> — el efecto, enganchado a <code>player.audioSessionId</code>. Es <i>nullable</i> y se crea dentro de un <code>try/catch</code> porque hay móviles y emuladores <b>sin</b> este efecto: si falla, la aplicación sigue funcionando exactamente igual, solo que sin amplificar. Además solo existe <b>mientras hace falta</b>: <code>applyBoost()</code> lo crea la primera vez que el amplificador sube de 100&nbsp;% y lo suelta (<code>release()</code>) en cuanto vuelve a 100&nbsp;%, en vez de crearlo una vez en <code>init</code> y dejarlo enganchado (apagado) para siempre — ver el recuadro «Por qué los efectos se crean bajo demanda» más abajo.</li>
-        <li><code>volumeBoost</code> y <code>limitDisabled</code> — el estado, en <code>StateFlow</code>, persistido en unas <code>SharedPreferences</code> propias (<code>audio_settings</code>), aparte de las de la reproducción porque son cosas distintas.</li>
-        <li><code>setVolumeBoost(percent)</code> — recorta el valor <b>siempre</b>, venga de donde venga: nunca por debajo de 100 y, con el límite puesto, nunca por encima de 150. Así el tope no depende de que la interfaz se acuerde de respetarlo.</li>
+        <li><code>loudnessEnhancer</code> — el efecto, enganchado a <code>player.audioSessionId</code>. Es <i>nullable</i> y se crea dentro de un <code>try/catch</code> porque hay móviles y emuladores <b>sin</b> este efecto: si falla, la aplicación sigue funcionando exactamente igual, solo que sin amplificar. Además solo existe <b>mientras hace falta</b>: <code>apply()</code> lo crea la primera vez que el amplificador sube de 100&nbsp;% y lo suelta (<code>release()</code>) en cuanto vuelve a 100&nbsp;%, en vez de crearlo una vez en <code>init</code> y dejarlo enganchado (apagado) para siempre — ver el recuadro «Por qué los efectos se crean bajo demanda» más abajo.</li>
+        <li><code>percent</code> y <code>limitDisabled</code> — el estado, en <code>StateFlow</code>, persistido en unas <code>SharedPreferences</code> propias (<code>audio_settings</code>), aparte de las de la reproducción porque son cosas distintas.</li>
+        <li><code>set(percent)</code> — recorta el valor <b>siempre</b>, venga de donde venga: nunca por debajo de 100 y, con el límite puesto, nunca por encima de 150. Así el tope no depende de que la interfaz se acuerde de respetarlo.</li>
         <li><code>setLimitDisabled(disabled)</code> — devuelve <b>por qué</b> no se ha podido quitar el límite: <code>Check.NONE</code> significa que sí se ha aplicado, y cualquier otro valor que se ha rechazado. Devolver el motivo y no un simple <code>false</code> es lo que permite a la pantalla de ajustes reaccionar distinto ante «hay auriculares» y ante «hay un Bluetooth que no puedo identificar». Al volver a poner el límite, recorta la amplificación si se había pasado.</li>
-        <li><code>applyBoost()</code> — traduce el porcentaje y se lo da al efecto.</li>
+        <li><code>apply()</code> — traduce el porcentaje y se lo da al efecto.</li>
       </ul>
       <aside class="concept">
         <span class="tag">De porcentaje a milibelios: amplitud contra percepción</span>
@@ -1913,8 +1923,8 @@
         <p>La primera versión de esto creaba los seis efectos (<code>LoudnessEnhancer</code> y los cinco del ecualizador) <b>una vez</b> en <code>init</code> y los dejaba enganchados a la sesión de audio toda la vida de la aplicación, apagándolos con <code>enabled = false</code> cuando el usuario no los usaba. El fallo: un <code>AudioEffect</code> enganchado ocupa un hueco del <b>procesador de efectos del sistema</b> aunque esté apagado, y ese procesador es un recurso <b>compartido con el resto de aplicaciones del móvil</b>, no algo privado de UltiMusic. Con los seis siempre enganchados —los usara el usuario o no— UltiMusic ocupaba de más ese recurso compartido; en algunos dispositivos, tener otra aplicación de audio abierta a la vez (YouTube, Instagram…) agotaba el hueco compartido y dejaba **sin sonido a las dos aplicaciones**, no solo a UltiMusic, hasta que se cerraba una de las dos.</p>
         <p>La solución es crear cada efecto solo mientras está activo y soltarlo (<code>release()</code>) en cuanto se apaga, en vez de crearlo una vez y limitarse a alternar <code>enabled</code>:</p>
         <ul class="tight">
-          <li><code>applyBoost()</code> crea <code>loudnessEnhancer</code> la primera vez que el amplificador sube de 100&nbsp;% y lo suelta al volver a 100&nbsp;%.</li>
-          <li><code>ensureEqEffects()</code> crea los cinco efectos del ecualizador cuando se enciende <code>eqEnabled</code>; <code>releaseEqEffects()</code> los suelta al apagarlo. Las llama <code>applyEq()</code>, que es quien decide si tocan crearse o soltarse.</li>
+          <li><code>apply()</code> crea <code>loudnessEnhancer</code> la primera vez que el amplificador sube de 100&nbsp;% y lo suelta al volver a 100&nbsp;%.</li>
+          <li><code>acquire()</code> crea los cinco efectos del ecualizador cuando se enciende <code>enabled</code>; <code>release()</code> los suelta al apagarlo. Las llama <code>apply()</code>, que es quien decide si tocan crearse o soltarse.</li>
           <li>Lo único que se sigue calculando <b>una vez</b>, en <code>onCreate</code>, es <code>probeEqCapabilities()</code>: crea cada efecto un instante para preguntarle sus límites (número de bandas, rangos, si soporta fuerza variable…) y lo suelta enseguida, antes de que la pantalla de ajustes exista siquiera. No hace falta dejarlo enganchado solo para saber sus límites — esos no cambian.</li>
         </ul>
         <p class="note">Esto no cambia nada para quien no usa el amplificador ni el ecualizador: por defecto (100&nbsp;%, ecualizador apagado) UltiMusic no tiene <b>ningún</b> efecto de audio enganchado a su sesión.</p>
@@ -1928,29 +1938,29 @@
       </aside>
 
       <h4>El ecualizador por dentro</h4>
-      <p>Tampoco está en el fragmento sino en <a href="#f-playbackservice">PlaybackService</a>, junto al amplificador y enganchado a la <b>misma</b> sesión de audio del <code>ExoPlayer</code> — solo mientras está activado, ver «Por qué los efectos se crean bajo demanda» arriba. Son cinco efectos más de <code>android.media.audiofx</code>, todos <i>nullable</i> y creados dentro de un <code>try/catch</code> por el mismo motivo que <code>LoudnessEnhancer</code>: hay móviles y emuladores sin ellos.</p>
+      <p>Tampoco está en el fragmento sino en dos piezas de <a href="#f-playbackservice">PlaybackService</a>: <code>EqualizerSettings</code> (los valores, los presets y su guardado) y <code>EqualizerEffects</code> (los efectos de Android, donde se crean, se aplican y se sueltan). Va enganchado a la <b>misma</b> sesión de audio del <code>ExoPlayer</code> — solo mientras está activado, ver «Por qué los efectos se crean bajo demanda» arriba. Son cinco efectos más de <code>android.media.audiofx</code>, todos <i>nullable</i> y creados dentro de un <code>try/catch</code> por el mismo motivo que <code>LoudnessEnhancer</code>: hay móviles y emuladores sin ellos.</p>
       <ul class="tight">
-        <li><code>Equalizer</code> — sube o baja el volumen de bandas de frecuencia concretas, en milibelios. <code>numberOfBands</code>, <code>bandLevelRange</code> y <code>getCenterFreq(banda)</code> los decide el <b>propio dispositivo</b>, no son un número fijo de la aplicación: por eso <code>eqBands</code> (una lista de <code>EqBand(centerFreqHz, minLevelMb, maxLevelMb)</code>) se calcula una única vez en <code>probeEqCapabilities()</code> (llamada desde <code>onCreate</code>) leyendo esas propiedades de un <code>Equalizer</code> temporal, y es lo que usa la pantalla de ajustes para construir sus sliders verticales en código.</li>
+        <li><code>Equalizer</code> — sube o baja el volumen de bandas de frecuencia concretas, en milibelios. <code>numberOfBands</code>, <code>bandLevelRange</code> y <code>getCenterFreq(banda)</code> los decide el <b>propio dispositivo</b>, no son un número fijo de la aplicación: por eso <code>bands</code> (una lista de <code>EqBand(centerFreqHz, minLevelMb, maxLevelMb)</code>) se calcula una única vez en <code>EqualizerEffects</code>, al crearse, leyendo esas propiedades de un <code>Equalizer</code> temporal, y es lo que usa la pantalla de ajustes para construir sus sliders verticales en código.</li>
         <li><code>BassBoost</code> («refuerzo de graves») y <code>Virtualizer</code> («sonido envolvente», ensancha el estéreo simulando altavoces separados) no tienen bandas: cada uno tiene una única <b>fuerza</b> de 0 a 1000 (<code>setStrength()</code>). El Service la expone como porcentaje (0-100), igual que el resto de la aplicación, y multiplica por 10 al aplicarla. Si el dispositivo no admite variar esa fuerza (<code>getStrengthSupported() == false</code>), <code>bassBoostSupported</code>/<code>virtualizerSupported</code> quedan en <code>false</code> y la pantalla de ajustes deshabilita ese slider en concreto.</li>
-        <li><code>PresetReverb</code> («reverberación») simula el eco de un espacio (habitación, sala, auditorio…). A diferencia de los dos anteriores no tiene una fuerza continua: solo admite <b>elegir una sala</b> entre sus siete constantes (<code>PRESET_NONE</code>..<code>PRESET_PLATE</code>), así que <code>reverbPreset</code> guarda un <b>índice</b> (0 = «Ninguno», apaga el efecto) sobre <code>reverbPresetNames</code>, una lista de nombres escrita a mano en <code>PlaybackService.kt</code> (son nombres de una API de Android, no texto traducible de la interfaz — igual criterio que <code>predefinedPresetNames</code>).</li>
-        <li><code>DynamicsProcessing</code> («compresor de rango dinámico») sube el sonido flojo y baja el fuerte <b>en tiempo real</b>, algo que ningún ajuste estático (bandas, refuerzos, ganancia maestra) puede hacer. Es el más complejo de los cinco: solo existe desde Android 9 (API 28), así que se comprueba <code>Build.VERSION.SDK_INT</code> antes de crearlo, y no viene con una configuración por defecto útil — hay que construirlo con un <code>DynamicsProcessing.Config</code> que le dice de antemano cuántos canales tiene (2, a capón: el audio de ExoPlayer es casi siempre estéreo y no merece la pena leer el formato real) y qué «etapas» quiere usar (aquí solo el compresor multibanda, con una <b>única banda</b> que cubre todo el espectro, más un limitador de seguridad para que la compresión no sature). <code>dynamicsStrength</code> (0-100 %) se traduce a los parámetros de esa banda en <code>buildCompressorBand()</code>: a más fuerza, el umbral baja (de −10 a −30 dB) y la razón sube (de 1:1, sin comprimir, a 4:1), con una ganancia de compensación de hasta +6 dB.</li>
-        <li><code>eqEnabled</code> — un único interruptor para los cinco efectos: no tiene sentido tener el ecualizador «a medias». <code>setEqEnabled(enabled)</code> cambia <code>eqEnabled</code> y llama a <code>applyEq()</code>, que crea los cinco efectos (<code>ensureEqEffects()</code>) o los suelta (<code>releaseEqEffects()</code>) según toque.</li>
-        <li><code>eqBandLevels</code>, <code>bassBoostStrength</code>, <code>virtualizerStrength</code>, <code>reverbPreset</code>, <code>dynamicsStrength</code>, <code>eqPreGain</code> — el estado, en <code>StateFlow</code>, persistido en las mismas <code>SharedPreferences</code> del amplificador (<code>audio_settings</code>): una banda por clave (<code>eq_band_0</code>, <code>eq_band_1</code>...) más <code>eq_enabled</code>, <code>bass_boost</code>, <code>virtualizer</code>, <code>reverb_preset</code>, <code>dynamics_strength</code> y <code>eq_pre_gain</code>.</li>
-        <li><code>setEqBandLevel(banda, mB)</code>, <code>setBassBoostStrength(%)</code>, <code>setVirtualizerStrength(%)</code>, <code>setReverbPreset(índice)</code>, <code>setDynamicsStrength(%)</code>, <code>setEqPreGain(%)</code> — tocan solo el control que ha cambiado (y llaman a <code>markEqAsModified()</code>, ver abajo). <code>applyEq()</code>, en cambio, aplica <b>todo</b> de golpe a los cinco efectos: la usan el arranque de la aplicación, el interruptor maestro y <code>resetEqualizer()</code> (todas las bandas y los cuatro refuerzos a cero, la ganancia maestra a su punto neutro del 50 %).</li>
+        <li><code>PresetReverb</code> («reverberación») simula el eco de un espacio (habitación, sala, auditorio…). A diferencia de los dos anteriores no tiene una fuerza continua: solo admite <b>elegir una sala</b> entre sus siete constantes (<code>PRESET_NONE</code>..<code>PRESET_PLATE</code>), así que <code>reverbPreset</code> guarda un <b>índice</b> (0 = «Ninguno», apaga el efecto) sobre <code>REVERB_PRESET_NAMES</code>, una lista de nombres escrita a mano en <code>EqualizerSettings</code> (son nombres de una API de Android, no texto traducible de la interfaz — igual criterio que <code>predefinedPresetNames</code>).</li>
+        <li><code>DynamicsProcessing</code> («compresor de rango dinámico») sube el sonido flojo y baja el fuerte <b>en tiempo real</b>, algo que ningún ajuste estático (bandas, refuerzos, ganancia maestra) puede hacer. Es el más complejo de los cinco: solo existe desde Android 9 (API 28), así que se comprueba <code>Build.VERSION.SDK_INT</code> antes de crearlo, y no viene con una configuración por defecto útil — hay que construirlo con un <code>DynamicsProcessing.Config</code> que le dice de antemano cuántos canales tiene (2, a capón: el audio de ExoPlayer es casi siempre estéreo y no merece la pena leer el formato real) y qué «etapas» quiere usar (aquí solo el compresor multibanda, con una <b>única banda</b> que cubre todo el espectro, más un limitador de seguridad para que la compresión no sature). <code>dynamics</code> (0-100 %) se traduce a los parámetros de esa banda en <code>compressorBand()</code>: a más fuerza, el umbral baja (de −10 a −30 dB) y la razón sube (de 1:1, sin comprimir, a 4:1), con una ganancia de compensación de hasta +6 dB.</li>
+        <li><code>enabled</code> — un único interruptor para los cinco efectos: no tiene sentido tener el ecualizador «a medias». <code>setEnabled(enabled)</code> cambia <code>enabled</code> y llama a <code>apply()</code>, que crea los cinco efectos (<code>acquire()</code>) o los suelta (<code>release()</code>) según toque.</li>
+        <li><code>bandLevels</code>, <code>bassBoostStrength</code>, <code>virtualizerStrength</code>, <code>reverbPreset</code>, <code>dynamics</code>, <code>preGain</code> — el estado, en <code>StateFlow</code>, persistido en las mismas <code>SharedPreferences</code> del amplificador (<code>audio_settings</code>): una banda por clave (<code>eq_band_0</code>, <code>eq_band_1</code>...) más <code>eq_enabled</code>, <code>bass_boost</code>, <code>virtualizer</code>, <code>reverb_preset</code>, <code>dynamics_strength</code> y <code>eq_pre_gain</code>.</li>
+        <li><code>setBandLevel(banda, mB)</code>, <code>setBassBoost(%)</code>, <code>setVirtualizer(%)</code>, <code>setReverbPreset(índice)</code>, <code>setDynamics(%)</code>, <code>setPreGain(%)</code> — tocan solo el control que ha cambiado (y llaman a <code>savedByHand()</code>, ver abajo). <code>apply()</code>, en cambio, aplica <b>todo</b> de golpe a los cinco efectos: la usan el arranque de la aplicación, el interruptor maestro y <code>reset()</code> (todas las bandas y los cuatro refuerzos a cero, la ganancia maestra a su punto neutro del 50 %).</li>
       </ul>
-      <p class="note"><code>EqPreset</code> (ver abajo) sigue empaquetando solo bandas, refuerzo de graves y envolvente, <b>no</b> reverberación ni compresor: aplicar un preset (de fábrica o guardado) no toca esos dos, se quedan como estuvieran. Es una limitación consciente para no rehacer los ocho presets de fábrica al añadirlos; si se quiere que formen parte del preset, hay que extender <code>EqPreset</code>, <code>createPredefinedPresets()</code> y la persistencia de <code>userPresets</code>.</p>
+      <p class="note"><code>EqPreset</code> (ver abajo) sigue empaquetando solo bandas, refuerzo de graves y envolvente, <b>no</b> reverberación ni compresor: aplicar un preset (de fábrica o guardado) no toca esos dos, se quedan como estuvieran. Es una limitación consciente para no rehacer los ocho presets de fábrica al añadirlos; si se quiere que formen parte del preset, hay que extender <code>EqPreset</code>, <code>predefinedEqPresets()</code> y la persistencia de <code>userPresets</code>.</p>
       <aside class="concept">
         <span class="tag">La ganancia maestra: un desplazamiento que no se guarda por banda</span>
-        <p><code>eqPreGain</code> (0-100 %) no es una banda más: es un desplazamiento en milibelios que se <b>suma</b> a las <code>eqBandLevels</code> guardadas al mandarlas de verdad al hardware, en vez de guardarse banda por banda. Es <b>bipolar</b>: <code>preGainMb() = (eqPreGain − 50) × 20</code>, así que el 50 % (su valor por defecto) es el punto neutro (0 mB, sin efecto), 0 % son −1000 mB (−10 dB) y 100 % son +1000 mB (+10 dB) — el control sirve tanto para subir como para bajar el conjunto, no solo para subirlo. <code>effectiveBandLevel(índice, nivel)</code> es quien hace esa suma y recorta el resultado al rango de esa banda concreta (<code>eqBands[índice]</code>), y la usan tanto <code>applyEq()</code> como <code>setEqBandLevel()</code> para que las dos vías de aplicar una banda den siempre el mismo resultado. Así, mover la ganancia maestra desplaza <b>toda la curva</b> del ecualizador sin tocar lo que marca cada slider de banda — y no hace falta que esos sliders se muevan para reflejarlo, porque su posición ya es solo un indicador relativo dentro del rango de su propia banda (no muestran ningún número). Útil para compensar cuando se han subido muchas bandas a la vez y el conjunto empieza a saturar, o para bajar el ecualizador entero sin tocar banda por banda.</p>
+        <p><code>preGain</code> (0-100 %) no es una banda más: es un desplazamiento en milibelios que se <b>suma</b> a las <code>bandLevels</code> guardadas al mandarlas de verdad al hardware, en vez de guardarse banda por banda. Es <b>bipolar</b>: <code>preGainMb() = (preGain − 50) × 20</code>, así que el 50 % (su valor por defecto) es el punto neutro (0 mB, sin efecto), 0 % son −1000 mB (−10 dB) y 100 % son +1000 mB (+10 dB) — el control sirve tanto para subir como para bajar el conjunto, no solo para subirlo. <code>withPreGain(índice, nivel)</code> es quien hace esa suma y recorta el resultado al rango de esa banda concreta (<code>bands[índice]</code>), y la usan tanto <code>apply()</code> como <code>setBandLevel()</code> para que las dos vías de aplicar una banda den siempre el mismo resultado. Así, mover la ganancia maestra desplaza <b>toda la curva</b> del ecualizador sin tocar lo que marca cada slider de banda — y no hace falta que esos sliders se muevan para reflejarlo, porque su posición ya es solo un indicador relativo dentro del rango de su propia banda (no muestran ningún número). Útil para compensar cuando se han subido muchas bandas a la vez y el conjunto empieza a saturar, o para bajar el ecualizador entero sin tocar banda por banda.</p>
       </aside>
       <aside class="concept">
         <span class="tag">Presets: predefinidos, guardados por el usuario y el aviso «Usuario»</span>
         <p><code>EqPreset(nombre, bandLevels, bassBoostStrength, virtualizerStrength)</code> es la clase de nivel superior (fuera de <code>PlayerViewModel</code>, en <code>PlayerViewModel.kt</code>) que empaqueta un preset entero. Hay dos fuentes:</p>
         <ul class="tight">
-          <li><code>predefinedPresets</code> — ocho de fábrica (Plano, Rock, Pop, Jazz, Clásica, Heavy Metal, Hip-Hop, Dance), calculados en <code>createPredefinedPresets()</code> <b>después</b> de conocer <code>eqBands</code>: sus valores son proporciones fijas sobre bandas concretas (graves, agudos…) que se adaptan al número de bandas real del dispositivo. <code>predefinedPresetNames</code> expone solo los nombres, en orden, para que la pantalla de ajustes construya el desplegable sin conocer la clase <code>EqPreset</code>.</li>
-          <li><code>userPresets</code> — los que el usuario ha guardado él mismo con <code>saveUserPreset(nombre)</code>, persistidos en <code>audio_settings</code> con un contador (<code>user_preset_count</code>) y cuatro claves por preset (nombre, niveles de banda unidos por comas, refuerzo de graves y envolvente). <code>restoreUserPresets()</code> los recompone en <code>onCreate</code>, descartando cualquiera cuyo número de bandas ya no cuadre con <code>eqBands</code> (por ejemplo, tras reinstalar en un dispositivo distinto).</li>
+          <li><code>predefinedPresets</code> — ocho de fábrica (Plano, Rock, Pop, Jazz, Clásica, Heavy Metal, Hip-Hop, Dance), calculados en <code>predefinedEqPresets()</code> <b>después</b> de conocer <code>bands</code>: sus valores son proporciones fijas sobre bandas concretas (graves, agudos…) que se adaptan al número de bandas real del dispositivo. <code>predefinedPresetNames</code> expone solo los nombres, en orden, para que la pantalla de ajustes construya el desplegable sin conocer la clase <code>EqPreset</code>.</li>
+          <li><code>userPresets</code> — los que el usuario ha guardado él mismo con <code>saveUserPreset(nombre)</code>, persistidos en <code>audio_settings</code> con un contador (<code>user_preset_count</code>) y cuatro claves por preset (nombre, niveles de banda unidos por comas, refuerzo de graves y envolvente). <code>UserPresetStore</code> los recompone al arrancar, descartando cualquiera cuyo número de bandas ya no cuadre con <code>bands</code> (por ejemplo, tras reinstalar en un dispositivo distinto).</li>
         </ul>
-        <p><code>applyPreset(nombre)</code> busca primero en los predefinidos y luego en los del usuario, y <b>recorta</b> sus valores al rango real de este dispositivo antes de aplicarlos — un preset guardado en otro móvil, con otro rango de bandas, no debería poder mandar milibelios fuera de lo que este ecualizador admite. <code>markEqAsModified()</code> es la otra mitad del mecanismo: cualquier <code>set*</code> tocado a mano pone <code>currentPresetName</code> en <code>«Usuario»</code> (la constante <code>USER_MODIFIED_PRESET_NAME</code>) si no lo estaba ya, para que el desplegable refleje que hay cambios sin guardar. Elegir «Usuario» a mano en el desplegable no hace nada: <code>applyPreset()</code> no encuentra ningún preset con ese nombre y no toca nada.</p>
+        <p><code>applyPreset(nombre)</code> busca primero en los predefinidos y luego en los del usuario, y <b>recorta</b> sus valores al rango real de este dispositivo antes de aplicarlos — un preset guardado en otro móvil, con otro rango de bandas, no debería poder mandar milibelios fuera de lo que este ecualizador admite. <code>savedByHand()</code> es la otra mitad del mecanismo: cualquier <code>set*</code> tocado a mano pone <code>currentPresetName</code> en <code>«Usuario»</code> (la constante <code>EqualizerSettings.USER_MODIFIED</code>) si no lo estaba ya, para que el desplegable refleje que hay cambios sin guardar. Elegir «Usuario» a mano en el desplegable no hace nada: <code>applyPreset()</code> no encuentra ningún preset con ese nombre y no toca nada.</p>
       </aside>
       <p class="note">Los efectos de audio se liberan en <code>PlaybackService.onDestroy()</code> junto con <code>loudnessEnhancer</code> y el propio <code>player</code>: son el mismo tipo de recurso escaso del sistema.</p>
     </section>
@@ -2163,7 +2173,7 @@
       </ol>
 
       <article class="file" id="f-safstorage">
-        <header><span class="path">util/SafStorage.kt</span><span class="role">object · todo el acceso a disco</span></header>
+        <header><span class="path">services/storage/SafStorage.kt</span><span class="role">object · todo el acceso a disco</span></header>
         <p>El punto único por el que la app lee y escribe en el almacenamiento compartido. Su idea central es el <b>docPath</b>: la ruta <b>relativa al volumen</b> de un documento (<code>UltiMusic/Bootlegs/track.mp3</code>), que es justo lo que va detrás de <code>primary:</code> en el id de documento del proveedor estándar. Se usa como identidad en toda la app en vez del <code>content://</code> porque conserva los <code>/</code> (así <code>reconcile</code> y la lista gris siguen comparando nombres y prefijos) y es <b>el mismo</b> concedas la carpeta como parte de un árbol u otro. Solo se soporta el volumen principal, igual que antes.</p>
         <h4>Qué ofrece</h4>
         <ul class="tight">
@@ -2281,9 +2291,9 @@
 
     <!-- ================= UTIL ================= -->
     <section id="util">
-      <h2>Utilidades — <code>util/</code></h2>
+      <h2>Apariencia, letras y utilidades</h2>
       <article class="file" id="f-coverart">
-        <header><span class="path">util/CoverArt.kt</span><span class="role">carátulas con Coil</span></header>
+        <header><span class="path">covers/ CoverArt · AudioCoverFetcher · GroupCoverFetcher · CoverThumbs · CoverLoader</span><span class="role">carátulas con Coil</span></header>
         <p>Resuelve la carátula de cada canción con una cadena de reserva: <b>imagen personalizada → arte embebido en el archivo → miniatura de YouTube cacheada → recuadro de reserva</b>. Incluye <i>Fetchers</i> propios para que Coil sepa extraer la imagen embebida de un audio (<code>AudioCoverFetcher</code>) y componer collages (<code>GroupCoverFetcher</code>), sus <i>Keyers</i> de caché, y un <code>ImageLoader</code> compartido (<code>CoverLoader</code>).</p>
         <p>Todas las imágenes de la app viven en <code>UltiMusic/images</code> (<code>imagesDocPath(context, createIfMissing)</code>), una subcarpeta <b>visible</b> de la carpeta concedida, así que sobreviven a reinstalar si el usuario vuelve a concederla. Cada archivo se nombra como el título de lo que ilustra (<code>sanitizeFileName</code>); <code>reserveFileName</code> resuelve colisiones con «Título (2).ext»… <code>imageUri(context, name)</code> da el URI abrible vía <a href="#f-safstorage">SafStorage</a>. La carpeta se busca <b>sin distinguir mayúsculas</b>: el volumen emulado trata «images» e «Images» como el mismo nombre al crear, y una comparación exacta acababa creando «images (1)», «images (2)»… en cada guardado.</p>
         <p>Para un <b>álbum o artista</b> la cadena tiene un eslabón más: <b>imagen propia → COLLAGE con las carátulas de varias de sus canciones (si hay al menos 4 distintas) → carátula de la primera canción que tenga alguna → recuadro</b>. Lo describe un <code>CoverRef(ownImage, …, group = GroupCoverSource(kind, id))</code> y lo resuelve <code>GroupCoverFetcher</code> bajo demanda, consultando <code>collageCandidatesForAlbum/Artist</code> en el orden en que se ven en la ficha.</p>
@@ -2303,7 +2313,7 @@
       </article>
 
       <article class="file" id="f-dynamiccolor">
-        <header><span class="path">util/DynamicColor.kt</span><span class="role">object · color a partir de la carátula</span></header>
+        <header><span class="path">appearance/DynamicColor.kt</span><span class="role">object · color a partir de la carátula</span></header>
         <p>Saca un <b>color de acento</b> de una carátula para teñir con él la interfaz. Es lo que sustituye al amarillo fijo de UltiMusic cuando hay algo sonando (regla del proyecto: todo lo amarillo usa el color dinámico).</p>
         <aside class="concept">
           <span class="tag">AndroidX · Palette</span>
@@ -2366,7 +2376,7 @@
       </article>
 
       <article class="file" id="f-lrcparser">
-        <header><span class="path">util/LrcParser.kt</span><span class="role">object · letras sincronizadas (LRC)</span></header>
+        <header><span class="path">lyrics/LrcParser.kt</span><span class="role">object · letras sincronizadas (LRC)</span></header>
         <p>Interpreta el formato <b>LRC</b> (<code>[mm:ss.xx]texto</code>, el que devuelve lrclib.net como <code>syncedLyrics</code>, ver <a href="#f-lyricsdialog">LyricsSuggestionsDialogFragment</a>) que puede haber quedado guardado tal cual en <code>Song.lyrics</code>. No hay ningún campo en la base de datos que diga «esta letra está sincronizada»: al elegir una sugerencia se guarda el texto sincronizado si lo hay, y si no el plano, en el mismo <code>lyrics</code> de siempre (igual que si el usuario la hubiera escrito a mano). <code>parse()</code> es lo que distingue un caso del otro.</p>
         <ul class="tight">
           <li><code>parse(raw): List&lt;LyricLine&gt;</code> — una <code>LyricLine(timeMs, text)</code> por cada línea con marca de tiempo, ordenadas por tiempo. Si no encuentra <b>ni una sola</b> marca de tiempo válida devuelve una lista <b>vacía</b>: la señal, para quien la llame (<a href="#f-ipoddialog">IPodDialogFragment</a>), de que es letra sin sincronizar y no hay nada que resaltar. Admite varias marcas de tiempo seguidas antes del texto (un estribillo que se repite en varios instantes de la canción): cada una se convierte en su propia <code>LyricLine</code> con el mismo texto.</li>
@@ -2413,7 +2423,7 @@
       </article>
 
       <article class="file" id="f-networkimage">
-        <header><span class="path">util/NetworkImage.kt</span><span class="role">object · descargar una imagen suelta</span></header>
+        <header><span class="path">helpers/network/NetworkImage.kt</span><span class="role">object · descargar una imagen suelta</span></header>
         <p>Descarga la portada elegida en el <a href="#editor">autorrelleno de metadatos</a> a un archivo temporal de la caché de la app, y devuelve su <code>Uri</code> para que se pueda tratar exactamente igual que una portada elegida a mano con el selector de fotos.</p>
         <p>A diferencia de <a href="#f-repository">LibraryRepository.downloadVideoThumbnail</a> (la miniatura de YouTube), aquí no hace falta pasar por Coil ni recortar nada a cuadrado: las carátulas de iTunes ya vienen cuadradas, así que basta con copiar los bytes tal cual con <code>HttpURLConnection</code>.</p>
         <p class="note">Se guarda en la caché, no directamente en <code>UltiMusic/images</code>, porque todavía no se sabe si el usuario va a guardar el formulario: la importación «de verdad», con el nombre final basado en el título, la sigue haciendo <code>LibraryRepository.importCoverImage</code> al guardar. La <code>Uri</code> de un archivo (<code>Uri.fromFile</code>) la lee <code>ContentResolver.openInputStream</code> sin más, sin necesitar ningún <code>FileProvider</code>: eso solo hace falta para <b>compartir</b> un archivo con otra aplicación, no para que la propia app lea sus propios archivos.</p>
@@ -2422,7 +2432,7 @@
       </article>
 
       <article class="file" id="f-headphones">
-        <header><span class="path">util/Headphones.kt</span><span class="role">object · ¿el sonido va a un oído?</span></header>
+        <header><span class="path">services/android/Headphones.kt</span><span class="role">object · ¿el sonido va a un oído?</span></header>
         <p>Una única función, <code>check(context)</code>, que la usa el <a href="#settings">amplificador de volumen</a>: quitar el tope del 150 % solo se permite cuando el sonido sale al aire, porque un volumen así directo al oído puede dañarlo de verdad.</p>
         <p class="note">La pregunta <b>no</b> es «¿hay algo conectado?» sino «<b>¿ese algo va en la oreja?</b>». Un altavoz Bluetooth en la otra punta del salón está tan conectado como unos auriculares, pero amplificarlo no tiene ningún riesgo, así que ahí sí se deja quitar el tope. Distinguirlos es la parte interesante de este archivo.</p>
         <h4>Las tres respuestas</h4>
@@ -2476,7 +2486,7 @@
       </article>
 
       <article class="file" id="f-librarysort">
-        <header><span class="path">util/LibrarySort.kt</span><span class="role">ordenación genérica de las pestañas</span></header>
+        <header><span class="path">model/LibrarySort.kt</span><span class="role">ordenación genérica de las pestañas</span></header>
         <ul class="tight">
           <li><code>SortableLibraryItem</code> — la interfaz que implementan los modelos ordenables (<code>sortName</code>, <code>sortDuration</code>, <code>sortYear</code>, <code>sortPopularity</code>, <code>sortSongCount</code>). Existe para que una sola función genérica sirva para todos, en vez de varias funciones de extensión que chocarían por firma en la JVM.</li>
           <li><code>SortField</code> — Nombre, Número de canciones, Duración, Año, Popularidad, cada uno con su <code>naturalDirection</code> (nombre A→Z; nº de canciones, duración y popularidad de más a menos; año de menos a más). «Invertir orden» pasa a la contraria.</li>
@@ -2500,7 +2510,7 @@
       </article>
 
       <article class="file" id="f-subtitles">
-        <header><span class="path">util/Subtitles.kt · helpers/text/ViewCountFormat.kt</span><span class="role">funciones · subtítulos de las filas</span></header>
+        <header><span class="path">helpers/songs/Subtitles.kt · helpers/text/ViewCountFormat.kt</span><span class="role">funciones · subtítulos de las filas</span></header>
         <ul class="tight">
           <li><code>joinNonBlank(...)</code> — une trozos con « | » saltándose los vacíos, para que un dato ausente no deje un separador colgando.</li>
           <li><code>Song.artistDisplay()</code> / <code>Song.albumDisplay()</code> — artistas (o «Artista desconocido») y <b>todos</b> los álbumes de la canción.</li>
@@ -2511,14 +2521,14 @@
       </article>
 
       <article class="file" id="f-applocale">
-        <header><span class="path">util/AppLocale.kt</span><span class="role">object · idioma de la app</span></header>
+        <header><span class="path">appearance/AppLocale.kt</span><span class="role">object · idioma de la app</span></header>
         <p>Español o inglés, elegido con las banderas de Ajustes o, la primera vez, deducido del sistema (<code>applyDefaultIfUnset</code>: «es» → español, cualquier otro → inglés). <code>select(spanish)</code> y <code>isSpanishSelected()</code>. No guarda nada por su cuenta: lo hace <code>AppCompatDelegate.setApplicationLocales</code>, con <code>AppLocalesMetadataHolderService</code> y <code>autoStoreLocales="true"</code> en el manifiesto, y recrea sola cualquier Activity viva, así que el cambio se ve al instante.</p>
         <p class="note">Por eso todos los textos viven en <code>values/strings.xml</code> (español) y <code>values-en/strings.xml</code> (inglés): cualquier cambio de un string se aplica a los dos.</p>
         <div class="uses"><span class="chip">AppCompatDelegate</span><span class="chip">LocaleListCompat</span></div>
       </article>
 
       <article class="file" id="f-languagedetector">
-        <header><span class="path">util/LanguageDetector.kt · LyricsTranslator.kt</span><span class="role">idioma de una letra y su traducción</span></header>
+        <header><span class="path">services/mlkit/LanguageDetector.kt · lyrics/LyricsTranslator.kt</span><span class="role">idioma de una letra y su traducción</span></header>
         <ul class="tight">
           <li><code>LanguageDetector</code> — identifica el idioma de una letra con <b>ML Kit Language ID</b>, en el propio dispositivo (la letra nunca sale de él; el modelo lo baja Google Play Services la primera vez). <code>detect</code> devuelve el nombre del idioma (es lo que va a <code>Song.language</code> y da nombre a su etiqueta), <code>detectTag</code> el código BCP-47 (para decidir si ofrecer «あ» en el iPod) y <code>detectSuspend</code> la versión <code>suspend</code> que usa el repositorio.</li>
           <li><code>LyricsTranslator.translate(lines)</code> — quita las líneas en blanco, manda el resto a <a href="#f-lingva">Lingva</a> y vuelve a colocar cada traducción en su posición original, para que la letra traducida siga alineada con las marcas de tiempo.</li>

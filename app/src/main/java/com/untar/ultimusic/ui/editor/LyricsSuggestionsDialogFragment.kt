@@ -18,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.views.Keyboard
@@ -157,7 +158,7 @@ class LyricsSuggestionsDialogFragment : DialogFragment() {
 
         /** [durationMs] es la duración del archivo que se está editando, para marcar y subir en la
          * lista los candidatos que sean de la misma grabación (ver
-         * [com.untar.ultimusic.data.remote.LrcLibApi.search]); 0 si se desconoce. */
+         * [com.untar.ultimusic.services.lrclib.LrcLibApi.search]); 0 si se desconoce. */
         fun newInstance(title: String, artist: String, durationMs: Long) =
             LyricsSuggestionsDialogFragment().apply {
                 arguments = bundleOf(

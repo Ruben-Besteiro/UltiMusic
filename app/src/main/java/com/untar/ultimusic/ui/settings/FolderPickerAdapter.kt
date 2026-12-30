@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.SafStorage
+import com.untar.ultimusic.services.storage.SafStorage
 
 /** Subcarpetas de la carpeta que se esté viendo en [FolderPickerDialogFragment]. Tocar una navega dentro. */
 class FolderPickerAdapter(

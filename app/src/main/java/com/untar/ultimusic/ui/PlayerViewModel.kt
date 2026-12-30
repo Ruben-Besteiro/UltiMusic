@@ -15,8 +15,10 @@ import androidx.media3.session.MediaSessionService
 import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.playback.PlaybackService
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.Headphones
+import com.untar.ultimusic.playback.playbackservice.EqualizerSettings
+import com.untar.ultimusic.playback.playbackservice.SongAccent
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.services.android.Headphones
 import com.untar.ultimusic.util.RepeatMode
 import com.untar.ultimusic.util.RepeatModeStore
 import kotlin.math.log2
@@ -36,7 +38,7 @@ data class PlaybackProgress(val positionMs: Long = 0L, val durationMs: Long = 0L
 
 /**
  * Qué tipo de colección ocupa la cola cuando NO es una cola suelta (ver
- * [com.untar.ultimusic.playback.PlaybackService.isLooseQueue]). La usa el iPod para elegir la
+ * [com.untar.ultimusic.playback.playbackservice.PlayQueue.isLooseQueue]). La usa el iPod para elegir la
  * palabra correcta al anunciar cuántas canciones quedan ("en la lista", "en el álbum", "de este
  * artista"...) y qué decir al llegar a la última (ver
  * [com.untar.ultimusic.ui.player.IPodDialogFragment]). [LISTA], [GENRE] y [TAG] los pone la ficha
@@ -51,7 +53,7 @@ enum class CollectionKind {
     SONGS;
 
     /** Si su cola va creciendo de una en una (artista, género, etiqueta, Canciones) en vez de
-     *  llenarse entera de golpe (álbum, lista). Ver `PlaybackService.startGrowing`. */
+     *  llenarse entera de golpe (álbum, lista). Ver `PlayQueue.startGrowing`. */
     val grows: Boolean get() = this == GENRE || this == TAG || this == ARTIST || this == SONGS
 }
 
@@ -61,7 +63,7 @@ const val BOOST_MIN_PERCENT = 100
 /**
  * Tope del amplificador mientras el límite está puesto. Por encima de esto hay que marcar
  * "Desactivar límite", que solo se permite sin auriculares (ver
- * [com.untar.ultimusic.playback.PlaybackService.setLimitDisabled]).
+ * [com.untar.ultimusic.playback.playbackservice.VolumeBoost.setLimitDisabled]).
  */
 const val BOOST_LIMIT_PERCENT = 150
 
@@ -80,7 +82,7 @@ const val BOOST_MAX_PERCENT = 1000
 /**
  * Cuántos decibelios añade el amplificador puesto en [percent]. La explicación completa del porqué
  * de esta fórmula (y no el `20 * log10` que uno esperaría) está en el comentario de
- * [com.untar.ultimusic.playback.PlaybackService.applyBoost], que es quien la usa de verdad.
+ * [com.untar.ultimusic.playback.playbackservice.VolumeBoost], que es quien la usa de verdad.
  *
  * `internal` (no `private`) porque [PlaybackService][com.untar.ultimusic.playback.PlaybackService]
  * vive en otro fichero y otro paquete, pero dentro del mismo módulo de la aplicación.
@@ -90,7 +92,7 @@ internal fun boostGainDb(percent: Int): Double = 10.0 * log2(percent / 100.0)
 /**
  * Una banda del ecualizador: su frecuencia central (en Hz, para la etiqueta) y el rango de
  * milibelios que admite su slider. El número de bandas y este rango los decide el propio
- * dispositivo (ver [com.untar.ultimusic.playback.PlaybackService.eqBands]), no son un número fijo
+ * dispositivo (ver [com.untar.ultimusic.playback.playbackservice.EqualizerEffects.bands]), no son un número fijo
  * de la aplicación.
  */
 data class EqBand(val centerFreqHz: Int, val minLevelMb: Int, val maxLevelMb: Int)
@@ -311,12 +313,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun <T> serviceEvents(selector: (PlaybackService) -> Flow<T>): Flow<T> =
         serviceFlow.flatMapLatest { it?.let(selector) ?: emptyFlow() }
 
-    val queue: StateFlow<List<Song>> = serviceState(emptyList()) { it.queue }
-    val currentIndex: StateFlow<Int> = serviceState(0) { it.currentIndex }
-    val isLooseQueue: StateFlow<Boolean> = serviceState(false) { it.isLooseQueue }
+    val queue: StateFlow<List<Song>> = serviceState(emptyList()) { it.playQueue.queue }
+    val currentIndex: StateFlow<Int> = serviceState(0) { it.playQueue.currentIndex }
+    val isLooseQueue: StateFlow<Boolean> = serviceState(false) { it.playQueue.isLooseQueue }
 
-    /** Ver `PlaybackService.canGrow`: la cola de un artista/género/etiqueta seguirá creciendo sola. */
-    val canGrow: StateFlow<Boolean> = serviceState(false) { it.canGrow }
+    /** Ver `PlayQueue.canGrow`: la cola de un artista/género/etiqueta seguirá creciendo sola. */
+    val canGrow: StateFlow<Boolean> = serviceState(false) { it.playQueue.canGrow }
 
     /** Botón de repetir del mini-reproductor (ver [RepeatModeStore]). */
     val repeatMode: StateFlow<RepeatMode> = RepeatModeStore.mode
@@ -332,11 +334,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
      * Service todavía no está listo) vale [DynamicColor.DEFAULT], el amarillo de toda la vida.
      */
     val accentTarget: StateFlow<Int> =
-        serviceFlow.flatMapLatest { it?.accentColor ?: com.untar.ultimusic.data.AccentThemePreferences.color }
+        serviceFlow.flatMapLatest { it?.accent?.color ?: com.untar.ultimusic.data.AccentThemePreferences.color }
             .stateIn(viewModelScope, SharingStarted.Eagerly, DynamicColor.DEFAULT)
 
-    private val accentUpdate: StateFlow<PlaybackService.AccentUpdate> =
-        serviceState(PlaybackService.AccentUpdate(null, 0)) { it.accentUpdate }
+    private val accentUpdate: StateFlow<SongAccent.Update> =
+        serviceState(SongAccent.Update(null, 0)) { it.accent.updates }
 
     private val _highlightSong = MutableStateFlow<Song?>(null)
 
@@ -377,7 +379,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 _highlightSong.value = update.song
                 accentFade?.cancel()
                 val from = _accentColor.value
-                val target = service?.accentColor?.value ?: return@collect
+                val target = service?.accent?.color?.value ?: return@collect
                 if (from == target) return@collect
                 accentFade = ValueAnimator.ofObject(ArgbEvaluator(), from, target).apply {
                     duration = ACCENT_FADE_MS
@@ -395,67 +397,67 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
      * de metadatos) no se refrescaría en esa vista aunque el acento sí lo haga. */
     val coverRevision: StateFlow<Int> = serviceState(0) { it.coverRevision }
 
-    val currentPlaylistName: StateFlow<String?> = serviceState(null) { it.currentPlaylistName }
-    val currentCollectionKind: StateFlow<CollectionKind?> = serviceState(null) { it.currentCollectionKind }
+    val currentPlaylistName: StateFlow<String?> = serviceState(null) { it.playQueue.currentPlaylistName }
+    val currentCollectionKind: StateFlow<CollectionKind?> = serviceState(null) { it.playQueue.currentCollectionKind }
 
     /** Avisa de que el archivo de una canción no aparece por ningún lado (ver `MainActivity`). */
     val missingFile: Flow<Song> = serviceEvents { it.missingFile }
 
     /** Avisa cuando se intenta agregar la canción que se está reproduciendo actualmente a la cola. */
-    val currentSongAddedToQueue: Flow<Song> = serviceEvents { it.currentSongAddedToQueue }
+    val currentSongAddedToQueue: Flow<Song> = serviceEvents { it.playQueue.currentSongAddedToQueue }
 
     /** Avisa (con el nº de canciones) cada vez que se añade algo a la cola, para el Toast de MainActivity. */
-    val songsAddedToQueue: Flow<Int> = serviceEvents { it.songsAddedToQueue }
+    val songsAddedToQueue: Flow<Int> = serviceEvents { it.playQueue.songsAddedToQueue }
 
     /** Avisa cuando se intenta añadir a la cola sin que suene nada todavía (ver `PlaybackService`). */
-    val cannotAddToEmptyQueue: Flow<Unit> = serviceEvents { it.cannotAddToEmptyQueue }
+    val cannotAddToEmptyQueue: Flow<Unit> = serviceEvents { it.playQueue.cannotAddToEmptyQueue }
 
     /** Avisa (ya con el mensaje formateado) cuando una canción falla al reproducirse tras
      *  reintentarlo una vez y se salta a la siguiente (ver `PlaybackService`). */
     val playbackError: Flow<String> = serviceEvents { it.playbackError }
 
-    val volumeBoost: StateFlow<Int> = serviceState(BOOST_MIN_PERCENT) { it.volumeBoost }
-    val limitDisabled: StateFlow<Boolean> = serviceState(false) { it.limitDisabled }
-    val limitForcedByHeadphones: Flow<Unit> = serviceEvents { it.limitForcedByHeadphones }
+    val volumeBoost: StateFlow<Int> = serviceState(BOOST_MIN_PERCENT) { it.volumeBoost.percent }
+    val limitDisabled: StateFlow<Boolean> = serviceState(false) { it.volumeBoost.limitDisabled }
+    val limitForcedByHeadphones: Flow<Unit> = serviceEvents { it.volumeBoost.limitForcedByHeadphones }
 
-    val eqBands: List<EqBand> get() = service?.eqBands ?: emptyList()
-    val bassBoostSupported: Boolean get() = service?.bassBoostSupported ?: false
-    val virtualizerSupported: Boolean get() = service?.virtualizerSupported ?: false
-    val reverbSupported: Boolean get() = service?.reverbSupported ?: false
-    val dynamicsProcessingSupported: Boolean get() = service?.dynamicsProcessingSupported ?: false
+    val eqBands: List<EqBand> get() = service?.equalizer?.effects?.bands ?: emptyList()
+    val bassBoostSupported: Boolean get() = service?.equalizer?.effects?.bassBoostSupported ?: false
+    val virtualizerSupported: Boolean get() = service?.equalizer?.effects?.virtualizerSupported ?: false
+    val reverbSupported: Boolean get() = service?.equalizer?.effects?.reverbSupported ?: false
+    val dynamicsProcessingSupported: Boolean get() = service?.equalizer?.effects?.dynamicsSupported ?: false
 
     /** Nombres de las salas de `PresetReverb`: una lista fija, así que aquí vale un respaldo propio
      *  para la breve ventana sin Service en vez de devolver una lista vacía. */
-    val reverbPresetNames: List<String> get() = service?.reverbPresetNames ?: FALLBACK_REVERB_PRESET_NAMES
+    val reverbPresetNames: List<String> get() = EqualizerSettings.REVERB_PRESET_NAMES
 
-    val eqEnabled: StateFlow<Boolean> = serviceState(false) { it.eqEnabled }
-    val eqBandLevels: StateFlow<List<Int>> = serviceState(emptyList()) { it.eqBandLevels }
-    val bassBoostStrength: StateFlow<Int> = serviceState(0) { it.bassBoostStrength }
-    val virtualizerStrength: StateFlow<Int> = serviceState(0) { it.virtualizerStrength }
-    val reverbPreset: StateFlow<Int> = serviceState(0) { it.reverbPreset }
-    val dynamicsStrength: StateFlow<Int> = serviceState(0) { it.dynamicsStrength }
-    val eqPreGain: StateFlow<Int> = serviceState(50) { it.eqPreGain }
-    val currentPresetName: StateFlow<String> = serviceState(FALLBACK_FLAT_PRESET_NAME) { it.currentPresetName }
-    val userPresets: StateFlow<List<EqPreset>> = serviceState(emptyList()) { it.userPresets }
-    val predefinedPresetNames: List<String> get() = service?.predefinedPresetNames ?: emptyList()
-    val userModifiedPresetName: String get() = service?.userModifiedPresetName ?: FALLBACK_USER_MODIFIED_PRESET_NAME
+    val eqEnabled: StateFlow<Boolean> = serviceState(false) { it.equalizer.enabled }
+    val eqBandLevels: StateFlow<List<Int>> = serviceState(emptyList()) { it.equalizer.bandLevels }
+    val bassBoostStrength: StateFlow<Int> = serviceState(0) { it.equalizer.bassBoost }
+    val virtualizerStrength: StateFlow<Int> = serviceState(0) { it.equalizer.virtualizer }
+    val reverbPreset: StateFlow<Int> = serviceState(0) { it.equalizer.reverbPreset }
+    val dynamicsStrength: StateFlow<Int> = serviceState(0) { it.equalizer.dynamics }
+    val eqPreGain: StateFlow<Int> = serviceState(50) { it.equalizer.preGain }
+    val currentPresetName: StateFlow<String> = serviceState(EqualizerSettings.FLAT) { it.equalizer.currentPresetName }
+    val userPresets: StateFlow<List<EqPreset>> = serviceState(emptyList()) { it.equalizer.userPresets }
+    val predefinedPresetNames: List<String> get() = service?.equalizer?.predefinedPresetNames ?: emptyList()
+    val userModifiedPresetName: String get() = EqualizerSettings.USER_MODIFIED
 
     /** Debe llamarla la actividad al pasar a segundo plano (`onStop`): ver `PlaybackService.savePlaybackState`. */
     fun savePlaybackState() {
         service?.savePlaybackState()
     }
 
-    fun play(song: Song) = withService { it.play(song) }
+    fun play(song: Song) = withService { it.playQueue.play(song) }
 
-    /** Ver `PlaybackService.playRandomFromLibrary`. */
-    fun playRandomFromLibrary() = withService { it.playRandomFromLibrary() }
+    /** Ver `PlayQueue.playRandomFromLibrary`. */
+    fun playRandomFromLibrary() = withService { it.playQueue.playRandomFromLibrary() }
 
-    fun addToQueue(song: Song) = withService { it.addToQueue(song) }
+    fun addToQueue(song: Song) = withService { it.playQueue.addToQueue(song) }
 
-    fun addToQueue(songs: List<Song>) = withService { it.addToQueue(songs) }
+    fun addToQueue(songs: List<Song>) = withService { it.playQueue.addToQueue(songs) }
 
-    /** Ver `PlaybackService.reorderQueue` (arrastrar y soltar una fila de la cola en el iPod). */
-    fun reorderQueue(songs: List<Song>) = withService { it.reorderQueue(songs) }
+    /** Ver `PlayQueue.reorderQueue` (arrastrar y soltar una fila de la cola en el iPod). */
+    fun reorderQueue(songs: List<Song>) = withService { it.playQueue.reorderQueue(songs) }
 
     /** Selección múltiple por pulsación larga en la cola del iPod (ver [SongSelection] y
      *  [com.untar.ultimusic.ui.player.IPodQueueAdapter]/[com.untar.ultimusic.ui.player.IPodDialogFragment]):
@@ -467,29 +469,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
      *  `onDestroyView`). */
     val queueSelection = SongSelection()
 
-    /** Ver `PlaybackService.removeFromQueue`: quita de la cola las canciones marcadas, nunca la que
+    /** Ver `PlayQueue.removeFromQueue`: quita de la cola las canciones marcadas, nunca la que
      *  suena ahora mismo. */
-    fun removeFromQueue(ids: Set<Long>) = withService { it.removeFromQueue(ids) }
+    fun removeFromQueue(ids: Set<Long>) = withService { it.playQueue.removeFromQueue(ids) }
 
     fun playCollection(
         collection: List<Song>,
         startIndex: Int,
         playlistName: String? = null,
         collectionKind: CollectionKind? = null
-    ) = withService { it.playCollection(collection, startIndex, playlistName, collectionKind) }
+    ) = withService { it.playQueue.playCollection(collection, startIndex, playlistName, collectionKind) }
 
-    /** Ver `PlaybackService.resetListaHistory` (botón de "N reproducidas" de la ficha de una Lista). */
+    /** Ver `PlayQueue.resetListaHistory` (botón de "N reproducidas" de la ficha de una Lista). */
     fun resetListaHistory(playlistName: String, songs: List<Song>) =
-        withService { it.resetListaHistory(playlistName, songs) }
+        withService { it.playQueue.resetListaHistory(playlistName, songs) }
 
     fun skipToPrevious() = withService { it.skipToPrevious() }
 
     fun skipToNext() = withService { it.skipToNext() }
 
-    fun jumpTo(d: Int, forcePlay: Boolean = true) = withService { it.jumpTo(d, forcePlay) }
-
-    /** Ver `PlaybackService.selectFromQueue` (tocar una fila cualquiera de la cola del iPod). */
-    fun selectFromQueue(position: Int) = withService { it.selectFromQueue(position) }
+    /** Ver `PlayQueue.selectFromQueue` (tocar una fila cualquiera de la cola del iPod). */
+    fun selectFromQueue(position: Int) = withService { it.playQueue.selectFromQueue(position) }
 
     fun refreshSong(song: Song) {
         service?.refreshSong(song)
@@ -507,69 +507,59 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // --- Amplificador de volumen ---
 
     fun setVolumeBoost(percent: Int) {
-        service?.setVolumeBoost(percent)
+        service?.volumeBoost?.set(percent)
     }
 
     fun setLimitDisabled(disabled: Boolean): Headphones.Check =
-        service?.setLimitDisabled(disabled) ?: Headphones.Check.NONE
+        service?.volumeBoost?.setLimitDisabled(disabled) ?: Headphones.Check.NONE
 
     // --- Ecualizador ---
 
     fun setEqEnabled(enabled: Boolean) {
-        service?.setEqEnabled(enabled)
+        service?.equalizer?.setEnabled(enabled)
     }
 
     fun setEqBandLevel(band: Int, levelMb: Int) {
-        service?.setEqBandLevel(band, levelMb)
+        service?.equalizer?.setBandLevel(band, levelMb)
     }
 
     fun setBassBoostStrength(percent: Int) {
-        service?.setBassBoostStrength(percent)
+        service?.equalizer?.setBassBoost(percent)
     }
 
     fun setVirtualizerStrength(percent: Int) {
-        service?.setVirtualizerStrength(percent)
+        service?.equalizer?.setVirtualizer(percent)
     }
 
     fun setReverbPreset(preset: Int) {
-        service?.setReverbPreset(preset)
+        service?.equalizer?.setReverbPreset(preset)
     }
 
     fun setDynamicsStrength(percent: Int) {
-        service?.setDynamicsStrength(percent)
+        service?.equalizer?.setDynamics(percent)
     }
 
     fun setEqPreGain(percent: Int) {
-        service?.setEqPreGain(percent)
+        service?.equalizer?.setPreGain(percent)
     }
 
     fun resetEqualizer() {
-        service?.resetEqualizer()
+        service?.equalizer?.reset()
     }
 
     fun applyPreset(presetName: String) {
-        service?.applyPreset(presetName)
+        service?.equalizer?.applyPreset(presetName)
     }
 
     fun saveUserPreset(name: String) {
-        service?.saveUserPreset(name)
+        service?.equalizer?.saveUserPreset(name)
     }
 
     fun deleteUserPreset(name: String) {
-        service?.deleteUserPreset(name)
-    }
-
-    fun markEqAsModified() {
-        service?.markEqAsModified()
+        service?.equalizer?.deleteUserPreset(name)
     }
 
     private companion object {
         const val ACCENT_FADE_MS = 300L
-        const val FALLBACK_FLAT_PRESET_NAME = "Plano"
-        const val FALLBACK_USER_MODIFIED_PRESET_NAME = "Usuario"
-        val FALLBACK_REVERB_PRESET_NAMES = listOf(
-            "Ninguno", "Habitación pequeña", "Habitación mediana", "Sala grande",
-            "Salón mediano", "Salón grande", "Plancha"
-        )
     }
 }

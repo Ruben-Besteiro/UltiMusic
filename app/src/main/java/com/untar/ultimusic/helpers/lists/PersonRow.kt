@@ -9,10 +9,10 @@ import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.model.PersonSummary
-import com.untar.ultimusic.util.CountryFlags
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.bindPersonSubscribers
+import com.untar.ultimusic.appearance.CountryFlags
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.helpers.songs.bindPersonSubscribers
 
 /** Un artista en una lista (`item_person`): la pestaña Artistas y el buscador. */
 class PersonRow(itemView: View) : RecyclerView.ViewHolder(itemView) {

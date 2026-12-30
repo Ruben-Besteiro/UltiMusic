@@ -29,10 +29,10 @@ import com.untar.ultimusic.ui.common.detail.toCard
 import com.untar.ultimusic.ui.common.hasTopDialog
 import com.untar.ultimusic.ui.editor.AlbumEditorDialogFragment
 import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.CountryFlags
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.LibraryTab
+import com.untar.ultimusic.appearance.CountryFlags
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.model.LibraryTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

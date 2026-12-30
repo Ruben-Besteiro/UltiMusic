@@ -15,7 +15,7 @@ import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
 import com.untar.ultimusic.helpers.lists.sectionLetter
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.util.CoverArt
+import com.untar.ultimusic.covers.CoverArt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -44,7 +44,7 @@ class PeopleFragment : Fragment(R.layout.fragment_library_list) {
         val source = libraryViewModel.artists
         val scrollbar = recycler.attachScrollbarDrag { position ->
             if (showingCountries()) sectionLetter(countriesAdapter.countryAt(position)?.let {
-                com.untar.ultimusic.util.CountryFlags.displayName(requireContext(), it.code)
+                com.untar.ultimusic.appearance.CountryFlags.displayName(requireContext(), it.code)
             })
             else sectionLetter(source.value.getOrNull(position)?.name)
         }

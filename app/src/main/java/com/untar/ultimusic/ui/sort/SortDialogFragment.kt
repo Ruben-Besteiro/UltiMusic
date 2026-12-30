@@ -13,17 +13,17 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.remote.YouTubeApiKeyStore
+import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.SongsViewModel
 import com.untar.ultimusic.ui.library.LibraryViewModel
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
-import com.untar.ultimusic.util.FichaSort
-import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.SortField
-import com.untar.ultimusic.util.SortOption
+import com.untar.ultimusic.model.FichaSort
+import com.untar.ultimusic.model.LibraryTab
+import com.untar.ultimusic.model.SortField
+import com.untar.ultimusic.model.SortOption
 
 /**
  * El diálogo de ordenar de la pestaña actual (ver [com.untar.ultimusic.ui.MainActivity.showSort],
@@ -134,7 +134,7 @@ class SortDialogFragment : DialogFragment() {
                 } else {
                     // Ya dijo que no antes: no se le vuelve a insistir con el diálogo, pero sí hay
                     // que decir por qué el radio no se queda marcado y dónde retomarlo si cambia de
-                    // idea (ver SettingsDialogFragment.setupServices).
+                    // idea (ver ServicesSection).
                     Toast.makeText(
                         requireContext(), R.string.youtube_setup_declined_hint, Toast.LENGTH_LONG
                     ).show()

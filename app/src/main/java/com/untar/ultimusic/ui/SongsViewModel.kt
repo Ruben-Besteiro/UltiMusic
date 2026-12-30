@@ -4,12 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.SortPreferences
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.SortOption
-import com.untar.ultimusic.util.sortedByOption
+import com.untar.ultimusic.model.LibraryTab
+import com.untar.ultimusic.model.SortOption
+import com.untar.ultimusic.model.sortedByOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

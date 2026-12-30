@@ -111,7 +111,7 @@
                 android:id="@+id/queueList"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/um_queue_scrim"
+                android:background="@color/um_queue_background"
                 android:clipToPadding="false"
                 android:visibility="gone" />
 
@@ -485,7 +485,7 @@
              ValueRuler.onReleased): mismo aspecto que infoBox (fondo y contorno ipod_info_box) pero
              sin título y wrap_content. Solo se ve en modo vídeo. La cifra exacta de la derecha es
              editable a mano, igual que offsetValue en el editor de metadatos (ver
-             IPodDialogFragment.showIpodOffset). Arrastrar la regla o editar la cifra se nota al
+             OffsetControl). Arrastrar la regla o editar la cifra se nota al
              instante en el vídeo (VideoScreenController.setOffset) y, al soltar/confirmar, se
              guarda en la canción (LibraryRepository.setVideoOffsetMs). -->
         <LinearLayout

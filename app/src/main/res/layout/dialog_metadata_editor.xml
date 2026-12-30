@@ -159,7 +159,7 @@
                 <!-- ===== Álbum(es): título y su posición (disco/pista) dentro de cada uno. Una
                      canción puede estar en más de uno a la vez (N:M, ver SongAlbumCrossRef);
                      "+ Añadir otro álbum" duplica este grupo de campos para el siguiente (ver
-                     MetadataEditorDialogFragment.addAlbumGroup). El primer grupo, con ids fijos, es
+                     AlbumGroups). El primer grupo, con ids fijos, es
                      el álbum PRINCIPAL (el que usa el resto de la aplicación cuando solo hace falta
                      enseñar uno). ===== -->
 

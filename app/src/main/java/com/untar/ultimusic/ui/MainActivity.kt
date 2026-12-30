@@ -1,13 +1,9 @@
 package com.untar.ultimusic.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -15,53 +11,40 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
-import com.untar.ultimusic.helpers.views.SystemBars
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
-import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.tabs.TabLayout
-import com.google.android.material.tabs.TabLayoutMediator
-import com.google.android.play.core.appupdate.AppUpdateManagerFactory
-import com.google.android.play.core.install.model.UpdateAvailability
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.library.LibraryRepository
-import com.untar.ultimusic.data.scan.MusicScanner
-import com.untar.ultimusic.data.scan.ScannedSong
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.helpers.songs.SongMenu
-import com.untar.ultimusic.helpers.views.AccentTint
-import com.untar.ultimusic.model.Album
-import com.untar.ultimusic.model.Artist
-import com.untar.ultimusic.model.Producer
-import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.model.SongAlbumEntry
+import com.untar.ultimusic.helpers.views.SystemBars
+import com.untar.ultimusic.model.LibraryTab
 import com.untar.ultimusic.recount.RecountReminder
+import com.untar.ultimusic.services.storage.SafStorage
 import com.untar.ultimusic.ui.common.BlurredBackground
 import com.untar.ultimusic.ui.common.MiniPlayerController
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
+import com.untar.ultimusic.ui.mainactivity.MainTabs
+import com.untar.ultimusic.ui.mainactivity.OpenedFileHandler
+import com.untar.ultimusic.ui.mainactivity.PlaybackMessages
+import com.untar.ultimusic.ui.mainactivity.StartupNotices
 import com.untar.ultimusic.ui.preview.PreviewSearchDialogFragment
-import com.untar.ultimusic.ui.recount.RecountDialogFragment
 import com.untar.ultimusic.ui.search.SearchBarController
 import com.untar.ultimusic.ui.search.SearchViewModel
-import com.untar.ultimusic.ui.settings.SettingsDialogFragment
+import com.untar.ultimusic.ui.settings.settingsdialog.SettingsDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
-import com.untar.ultimusic.util.LibraryTab
-import com.untar.ultimusic.util.SafStorage
-import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,7 +52,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Clave del Bundle con la pestaña actual, para restaurarla al recrear la Activity (ver setupPager). */
+/** Clave del Bundle con la pestaña actual, para restaurarla al recrear la Activity (ver setupTabs). */
 private const val STATE_SELECTED_TAB = "selected_tab"
 
 class MainActivity : AppCompatActivity() {
@@ -91,53 +74,6 @@ class MainActivity : AppCompatActivity() {
     // conectarle el bind de abajo antes de que exista ningún fragmento — ver el comentario de
     // onCreate.
     private val tagsViewModel: TagsViewModel by viewModels()
-
-    private val tabTitles: List<String> by lazy {
-        listOf(
-            getString(R.string.tab_songs),
-            getString(R.string.tab_albums),
-            getString(R.string.tab_artists),
-            getString(R.string.tab_genres),
-            getString(R.string.tab_tags),
-            getString(R.string.tab_playlists)
-        )
-    }
-
-    /** Un icono por pestaña, en el mismo orden que [tabTitles] y que [MainPagerAdapter]. Géneros
-     *  estrena ic_radio (antes usaba ic_genre); Etiquetas hereda ese icono viejo de "etiqueta de
-     *  ropa", que le pega más temáticamente. */
-    private val tabIcons: List<Int> = listOf(
-        R.drawable.ic_music_note,
-        R.drawable.ic_album,
-        R.drawable.ic_artist,
-        R.drawable.ic_radio,
-        R.drawable.ic_genre,
-        R.drawable.ic_playlist
-    )
-
-    /** Gris de las pestañas no seleccionadas de la barra de navegación (ver applyTabAppearance). */
-    private val mutedTabColor: Int by lazy { ContextCompat.getColor(this, R.color.um_on_surface_muted) }
-
-    /** Ancho del icono de cada pestaña (ver item_nav_tab.xml); ver redistributeTabPadding. */
-    private val tabIconWidthDp = 24f
-
-    /** Padding horizontal "de descanso" de cada pestaña y el mínimo al que se le puede bajar para
-     *  hacerle sitio al nombre de la seleccionada; ver redistributeTabPadding. */
-    private val tabPaddingRestDp = 16f
-    private val tabPaddingMinDp = 4f
-
-    /** Lo máximo que puede ensancharse la pestaña seleccionada respecto a su ancho en reposo
-     *  (icono + padding) con el nombre en una línea; si haría falta más, se parte en dos. */
-    private val tabMaxGrowthFactor = 1.5f
-
-    /**
-     * Último acento recibido de [PlayerViewModel.accentColor], usado para pintar la pestaña actual
-     * tanto al construirla (setupPager) como al cambiar de canción (setupDynamicColor). Empieza
-     * igual que [com.untar.ultimusic.util.DynamicColor.DEFAULT] (el amarillo de siempre, mientras
-     * no suena nada) sin llamar a `ContextCompat` aquí porque este campo se inicializa antes de que
-     * la Activity tenga Context (a diferencia de [mutedTabColor], que usa `by lazy`).
-     */
-    private var currentAccentColor: Int = com.untar.ultimusic.util.DynamicColor.DEFAULT
 
     /** Scope de proceso para tareas best-effort que deben sobrevivir a la Activity (exportar la BD). */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -175,90 +111,14 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, selectionBackCallback)
         setupToolbar()
         setupSearch()
-        setupPager(savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0)
+        setupTabs(savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0)
         setupMiniPlayer()
         setupDynamicColor()
         startLibrary()                 /** Escaneo de la fonoteca: ya no hay que pedir ninguna carpeta **/
         requestNotificationPermissionIfNeeded()
-        handleViewIntent(intent)       /** "Abrir con UltiMusic" desde un gestor de archivos **/
+        openedFile.onCreate(intent)    /** "Abrir con UltiMusic" desde un gestor de archivos **/
         handleRecountIntent(intent)    /** Toque en la notificación de UltiMusic Recount **/
-        // Solo un aviso por arranque, por orden de prioridad: Recount > actualización > valoración. Si
-        // sale uno, los siguientes esperan al próximo arranque. Ni el de actualización ni el de
-        // valoración se repiten al recrear la actividad (girar la pantalla...).
-        // Corrutina porque saber si hay Recount exige mirar el historial en la BD.
-        val firstCreate = savedInstanceState == null
-        lifecycleScope.launch {
-            ReviewPrompt.recordFirstOpen(applicationContext)   /** Para las 24 h de la valoración **/
-            val recountOffered = offerRecountIfDue()   /** Diciembre con escuchas: se ofrece solo **/
-            if (!recountOffered && firstCreate) {
-                offerUpdateIfAvailable(               /** Hay una versión más nueva en la Play Store **/
-                    onNoUpdate = { offerReviewIfDue() } /** 24 h desde la primera apertura y ya escuchada: valoración **/
-                )
-            }
-        }
-    }
-
-    /**
-     * Le pregunta a la Play Store (Play In-App Updates) si hay una versión más nueva que la
-     * instalada y, si la hay, lo avisa con un diálogo propio. La librería solo se usa para SABER si
-     * hay actualización; "Ir a la Play Store" abre la ficha de la app y el usuario actualiza desde
-     * allí.
-     *
-     * Solo funciona con la app instalada desde Play: con una instalada por adb o de otra tienda, la
-     * consulta falla o dice que no hay nada, y no se enseña ningún diálogo. "Ahora no" no guarda
-     * nada: el aviso vuelve a salir en el siguiente arranque mientras siga habiendo actualización.
-     *
-     * [onNoUpdate] se llama cuando NO se enseña el aviso (no hay actualización o la consulta falló),
-     * para que el siguiente aviso de la cadena pueda salir en este arranque.
-     */
-    private fun offerUpdateIfAvailable(onNoUpdate: () -> Unit) {
-        AppUpdateManagerFactory.create(this).appUpdateInfo
-            .addOnSuccessListener { info ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) {
-                    onNoUpdate()
-                    return@addOnSuccessListener
-                }
-                showUpdateDialog()
-            }
-            // Sin Play Store, sin red o instalada fuera de Play: no se avisa de nada.
-            .addOnFailureListener { if (!isFinishing && !isDestroyed) onNoUpdate() }
-    }
-
-    /** El diálogo nativo de valoración de la Play Store, si toca (ver [ReviewPrompt]). */
-    private fun offerReviewIfDue() {
-        lifecycleScope.launch {
-            if (ReviewPrompt.isDue(applicationContext)) ReviewPrompt.launch(this@MainActivity)
-        }
-    }
-
-    private fun showUpdateDialog() {
-        val dialog = ConfirmDialog.show(
-            this, R.string.update_available_title, getString(R.string.update_available_text),
-            playerViewModel.accentColor.value,
-            positive = R.string.update_available_go, negative = R.string.update_available_later
-        ) { openPlayStoreListing() }
-        // Mismo motivo que en offerRecountIfDue: el acento se sigue en vivo mientras esté abierto.
-        val accentJob = lifecycleScope.launch {
-            playerViewModel.accentColor.collect { accent -> AccentTint.buttons(dialog, accent) }
-        }
-        dialog.setOnDismissListener { accentJob.cancel() }
-    }
-
-    /** La ficha de UltiMusic en la app de Play Store o, si no está, en el navegador. */
-    private fun openPlayStoreListing() {
-        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
-            .setPackage("com.android.vending")
-        try {
-            startActivity(market)
-        } catch (_: ActivityNotFoundException) {
-            startActivity(
-                Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
-                )
-            )
-        }
+        notices.offer(firstCreate = savedInstanceState == null)   /** Recount, actualización o valoración **/
     }
 
     /**
@@ -268,9 +128,16 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleViewIntent(intent)
+        openedFile.onNewIntent(intent)
         handleRecountIntent(intent)
     }
+
+    /** "Abrir con UltiMusic". */
+    private val openedFile = OpenedFileHandler(this) { playerViewModel.play(it) }
+
+    private val notices by lazy { StartupNotices(this, playerViewModel) }
+
+    private lateinit var tabs: MainTabs
 
     /**
      * UltiMusic Recount, cuando llega de fuera: el usuario ha tocado la notificación de
@@ -281,55 +148,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleRecountIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(RecountReminder.EXTRA_OPEN_RECOUNT, false) != true) return
         intent.removeExtra(RecountReminder.EXTRA_OPEN_RECOUNT)
-        openRecount()
-    }
-
-    /**
-     * El aviso de arranque de diciembre. Es la otra mitad del recordatorio, y
-     * existe además de la notificación porque no depende de ningún permiso: si el usuario denegó
-     * `POST_NOTIFICATIONS`, esta es la única forma de que se entere.
-     *
-     * Lo apagan -las dos vías a la vez, hasta el año siguiente- ENTRAR ([openRecount]) y "No me
-     * interesa", que marca el año como visto sin abrir nada: si se pulsa sin querer, el Recount
-     * sigue a mano en Ajustes todo diciembre. Cerrar el diálogo con atrás o tocando fuera no marca
-     * nada, y el aviso vuelve a salir en el siguiente arranque.
-     *
-     * Devuelve si ha enseñado el diálogo, para no apilarle encima el de actualización.
-     */
-    private suspend fun offerRecountIfDue(): Boolean {
-        if (!RecountReminder.shouldRemind(applicationContext)) return false
-        if (isFinishing || isDestroyed) return false
-        val year = Calendar.getInstance().get(Calendar.YEAR)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.recount_reminder_title, year))
-            .setMessage(R.string.recount_reminder_text)
-            .setPositiveButton(R.string.recount_reminder_see) { _, _ -> openRecount() }
-            .setNegativeButton(R.string.recount_reminder_not_interested) { _, _ ->
-                RecountReminder.markSeen(this)
-            }
-            .show()
-        // Este aviso sale en el arranque, ANTES de que el servicio se enlace (ver
-        // PlayerViewModel.accentColor y bindService en el propio ViewModel): un AccentTint.buttons
-        // de una sola lectura de accentColor.value casi siempre pillaría el valor por defecto
-        // (el amarillo fijo), aunque hubiera una canción sonando de fondo. Se sigue el acento en
-        // vivo mientras el diálogo esté en pantalla -igual que la pestaña en setupDynamicColor- y
-        // se corta el collect al cerrarlo.
-        val accentJob = lifecycleScope.launch {
-            playerViewModel.accentColor.collect { accent -> AccentTint.buttons(dialog, accent) }
-        }
-        dialog.setOnDismissListener { accentJob.cancel() }
-        return true
-    }
-
-    /**
-     * Abre UltiMusic Recount y da por visto el aviso de este año, que es lo que hace desaparecer a la
-     * vez la notificación y el diálogo de arranque. Entrar desde Ajustes pasa por
-     * [SettingsDialogFragment][com.untar.ultimusic.ui.settings.SettingsDialogFragment] y no por aquí,
-     * pero también marca el año como visto por su cuenta.
-     */
-    private fun openRecount() {
-        RecountReminder.markSeen(this)
-        RecountDialogFragment.show(supportFragmentManager)
+        notices.openRecount()
     }
 
     /**
@@ -354,7 +173,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Arranque de la fonoteca. Ya no hay ningún diálogo: los datos de la app viven en el
-     * almacenamiento interno (ver [com.untar.ultimusic.util.AppStorage]) y la carpeta de música se
+     * almacenamiento interno (ver [com.untar.ultimusic.services.storage.AppStorage]) y la carpeta de música se
      * elige desde el aviso de "no hay canciones" (ver SongsFragment) o desde Ajustes. Sin ninguna
      * carpeta concedida el escaneo no hace nada y la lista sale vacía, con ese aviso.
      */
@@ -508,8 +327,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun showSort() {
         if (supportFragmentManager.findFragmentByTag(SortDialogFragment.TAG) != null) return
-        val position = findViewById<ViewPager2>(R.id.viewPager).currentItem
-        val tab = LibraryTab.values().getOrNull(position) ?: return
+        val tab = LibraryTab.values().getOrNull(findViewById<ViewPager2>(R.id.viewPager).currentItem) ?: return
         SortDialogFragment.newInstance(tab).show(supportFragmentManager, SortDialogFragment.TAG)
     }
 
@@ -561,345 +379,32 @@ class MainActivity : AppCompatActivity() {
         ).bind()
     }
 
-    /**
-     * A diferencia de una TabLayout normal, cada pestaña lleva una vista propia (ver
-     * item_nav_tab.xml): así el icono puede subir solo para dejarle sitio al nombre en la pestaña
-     * actual, algo que `tab.setText/setIcon` no permite. El color (acento vs. gris apagado) lo pone
-     * [applyTabAppearance], llamado aquí al construir cada pestaña y luego en cada cambio de
-     * selección; el de la pestaña actual se re-tiñe además cada vez que cambia el acento (ver
-     * setupDynamicColor).
-     */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        findViewById<TabLayout>(R.id.tabLayout)?.let { outState.putInt(STATE_SELECTED_TAB, it.selectedTabPosition) }
+        outState.putInt(STATE_SELECTED_TAB, tabs.current)
     }
 
-    /**
-     * [initialTab]: la pestaña en la que estaba la Activity antes de recrearse (p. ej. al cambiar
-     * de idioma). ViewPager2 restaura él solo su página, pero las pestañas son vistas nuestras: si
-     * se construyesen siempre con Canciones marcada, la barra quedaría a medias (icono de Listas
-     * en acento, Canciones levantada sin nombre). Por eso se construyen ya con la buena marcada.
-     */
-    private fun setupPager(initialTab: Int) {
-        val viewPager = findViewById<ViewPager2>(R.id.viewPager)
-        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
-        val initial = initialTab.coerceIn(0, tabTitles.size - 1)
-        viewPager.adapter = MainPagerAdapter(this, tabTitles)
-        // Como Phonograph (pager.setOffscreenPageLimit(count - 1)): todas las páginas se crean de
-        // entrada, así que al tocar una pestaña lejana no se infla ningún fragmento en mitad del
-        // scroll suave. Con saltos > 3 páginas (Canciones -> Etiquetas) ViewPager2 encola un
-        // smoothScroll; si el layout se invalidaba entonces, la página acababa siendo otra distinta
-        // a la de la pestaña marcada.
-        //
-        // Pero no de golpe: creadas en el primer pase de maquetado, las 6 páginas se inflaban y
-        // maquetaban ANTES del primer fotograma (todo el arranque en frío esperando a pestañas que no
-        // se ven). Se pinta primero la actual y las demás se van creando de una en una cuando el hilo
-        // principal está libre, una por fotograma (en cuanto se pide el maquetado de la anterior, se
-        // espera a que acabe). En menos de un segundo están todas, como antes.
-        val maxLimit = tabTitles.size - 1
-        android.os.Looper.myQueue().addIdleHandler {
-            if (isDestroyed) return@addIdleHandler false
-            // Nunca con el pager en movimiento (arrastre o salto animado de animatePagerTo): invalidar
-            // su maquetado a mitad de recorrido es justo lo que lo dejaba en otra página.
-            val still = viewPager.scrollState == ViewPager2.SCROLL_STATE_IDLE && !viewPager.isFakeDragging
-            if (still && !viewPager.isLayoutRequested) viewPager.offscreenPageLimit = viewPager.offscreenPageLimit.coerceAtLeast(0) + 1
-            viewPager.offscreenPageLimit < maxLimit
+    private fun setupTabs(initialTab: Int) {
+        tabs = MainTabs(this, findViewById(R.id.viewPager), findViewById(R.id.tabLayout)) { position ->
+            // La selección múltiple es solo de la pestaña Canciones (posición 0, ver
+            // SongsViewModel.selection): si se sale de ella, se limpia sola en vez de
+            // quedarse "colgada" con el menú de 3 puntos puesto en otra pestaña.
+            if (position != 0) songsViewModel.selection.clear()
         }
-        // Sin TabLayoutMediator: su clic en una pestaña llama a setCurrentItem(pos, smooth), que
-        // para saltos > 3 páginas hace el truco del salto a medias + scroll encolado. Aquí el clic
-        // anima con un fake drag (ver animatePagerTo) y la duración de Phonograph.
-        for (position in tabTitles.indices) {
-            val tab = tabLayout.newTab()
-            val customView = LayoutInflater.from(this).inflate(R.layout.item_nav_tab, tabLayout, false)
-            customView.findViewById<ImageView>(R.id.navIcon).setImageResource(tabIcons[position])
-            customView.findViewById<TextView>(R.id.navLabel).text = tabTitles[position]
-            tab.customView = customView
-            applyTabAppearance(tab, selected = position == initial, currentAccentColor)
-            tabLayout.addTab(tab, position == initial)
-        }
-        viewPager.setCurrentItem(initial, false)
-        // Deslizar con el dedo -> marca la pestaña de la página que queda.
-        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                if (tabLayout.selectedTabPosition != position && pagerAnimator == null) {
-                    tabLayout.getTabAt(position)?.select()
-                }
-            }
-        })
-
-        redistributeTabPadding(tabLayout, selectedPosition = initial)
-
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                if (viewPager.currentItem != tab.position) animatePagerTo(viewPager, tab.position)
-                applyTabAppearance(tab, true, currentAccentColor)
-                redistributeTabPadding(tabLayout, tab.position)
-                // La selección múltiple es solo de la pestaña Canciones (posición 0, ver
-                // SongsViewModel.selection): si se sale de ella, se limpia sola en vez de
-                // quedarse "colgada" con el menú de 3 puntos puesto en otra pestaña.
-                if (tab.position != 0) songsViewModel.selection.clear()
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab) = applyTabAppearance(tab, false, currentAccentColor)
-            override fun onTabReselected(tab: TabLayout.Tab) {}
-        })
-    }
-
-    private var pagerAnimator: android.animation.ValueAnimator? = null
-
-    /**
-     * Mismo scroll que el ViewPager clásico de Phonograph al tocar una pestaña: duración
-     * `(páginas + 1) * 100` ms con tope de 600, e interpolador quíntico `(t-1)^5 + 1`. Se hace con
-     * fake drag porque ViewPager2 no deja fijar la duración de setCurrentItem(smooth). Todas las
-     * páginas existen ya (offscreenPageLimit, que se completa durante el primer segundo tras abrir,
-     * ver setupPager), así que el recorrido no crea fragmentos.
-     */
-    private fun animatePagerTo(viewPager: ViewPager2, target: Int) {
-        pagerAnimator?.cancel()   // su onAnimationEnd cierra el fake drag anterior
-        val pages = Math.abs(target - viewPager.currentItem)
-        if (pages == 0 || viewPager.width == 0 || !viewPager.beginFakeDrag()) {
-            viewPager.setCurrentItem(target, false)
-            return
-        }
-        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val sign = (if (target > viewPager.currentItem) -1f else 1f) * (if (rtl) -1f else 1f)
-        val total = sign * pages * viewPager.width
-        var done = 0f
-        pagerAnimator = android.animation.ValueAnimator.ofFloat(0f, total).apply {
-            duration = minOf((pages + 1) * 100L, 600L)
-            interpolator = android.animation.TimeInterpolator { t -> val u = t - 1f; u * u * u * u * u + 1f }
-            addUpdateListener {
-                val v = it.animatedValue as Float
-                viewPager.fakeDragBy(v - done)
-                done = v
-            }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (viewPager.isFakeDragging) viewPager.endFakeDrag()
-                    if (pagerAnimator === animation) pagerAnimator = null
-                }
-            })
-            start()
-        }
-    }
-
-    /** Icono (y, si `selected`, nombre debajo) en gris apagado o en el color dinámico del acento. */
-    private fun applyTabAppearance(tab: TabLayout.Tab, selected: Boolean, accent: Int) {
-        val view = tab.customView ?: return
-        val icon = view.findViewById<ImageView>(R.id.navIcon)
-        val label = view.findViewById<TextView>(R.id.navLabel)
-        val color = if (selected) accent else mutedTabColor
-        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(color))
-        label.visibility = if (selected) View.VISIBLE else View.GONE
-        label.setTextColor(color)
-    }
-
-    /**
-     * Al aparecer el nombre de la pestaña seleccionada, su ancho crece (el layout de
-     * item_nav_tab.xml es vertical y el texto suele ser más ancho que el icono de 24dp). Sin esto
-     * esa pestaña empujaría a las demás -y, en modo scrollable, Material acabaría desplazando toda
-     * la tira para dejarla visible, sacando la primera pestaña casi de la pantalla-. En su lugar,
-     * le quitamos el mismo padding horizontal a cada pestaña NO seleccionada para hacerle sitio
-     * exacto al texto: el ancho total de la barra no cambia, así que nada se desplaza ni hay que
-     * recortar el nombre (el padding tiene un suelo en [tabPaddingMinDp] por si algún nombre fuera
-     * tan largo que ni así cupiese).
-     */
-    private fun redistributeTabPadding(tabLayout: TabLayout, selectedPosition: Int) {
-        val density = resources.displayMetrics.density
-        val restPaddingPx = tabPaddingRestDp * density
-        val minPaddingPx = tabPaddingMinDp * density
-        val iconWidthPx = tabIconWidthDp * density
-
-        val selectedLabel = tabLayout.getTabAt(selectedPosition)?.customView
-            ?.findViewById<TextView>(R.id.navLabel) ?: return
-        // Si el nombre en una línea haría la pestaña más de 1.5x su ancho en reposo, se parte en
-        // dos (ver splitTabTitle). El ancho de la etiqueta se fija a mano al medido, en vez de
-        // dejarlo a wrap_content, para que coincida exactamente con el hueco que se le abre.
-        val restTabWidthPx = iconWidthPx + 2 * restPaddingPx
-        val maxSingleLinePx = tabMaxGrowthFactor * restTabWidthPx - 2 * restPaddingPx
-        val title = tabTitles.getOrNull(selectedPosition) ?: selectedLabel.text.toString()
-        val lines = splitTabTitle(title, selectedLabel.paint, maxSingleLinePx)
-        selectedLabel.text = lines.joinToString("\n")
-        val labelWidthPx = Math.ceil(lines.maxOf { selectedLabel.paint.measureText(it) }.toDouble()).toInt()
-        selectedLabel.layoutParams = selectedLabel.layoutParams.apply { width = labelWidthPx }
-        val growthPx = (labelWidthPx - iconWidthPx).coerceAtLeast(0f)
-
-        val othersCount = tabLayout.tabCount - 1
-        val reductionPerSidePx = if (othersCount > 0) growthPx / othersCount / 2f else 0f
-        val unselectedPaddingPx = (restPaddingPx - reductionPerSidePx).coerceAtLeast(minPaddingPx).toInt()
-        val restPaddingIntPx = restPaddingPx.toInt()
-
-        for (i in 0 until tabLayout.tabCount) {
-            val view = tabLayout.getTabAt(i)?.customView ?: continue
-            val paddingPx = if (i == selectedPosition) restPaddingIntPx else unselectedPaddingPx
-            view.setPadding(paddingPx, view.paddingTop, paddingPx, view.paddingBottom)
-        }
-    }
-
-    /**
-     * Devuelve [title] en una sola línea si cabe en [maxWidthPx]; si no, en dos. Si el nombre
-     * tiene espacios se corta por el espacio más equilibrado ("Daftar / Putar"); si es una sola
-     * palabra, por sílabas con el separador silábico del sistema para el idioma de la app
-     * ("Eti- / quetas", ver [hyphenateBySyllables]). Si el sistema no tiene datos de separación
-     * para ese idioma, por el punto que deja las dos mitades más parejas, también con guión. Solo
-     * se corta entre grafemas completos (BreakIterator) para no separar un acento o una marca
-     * combinante de su letra, y en escrituras sin guiones (chino, japonés, tailandés...) se parte
-     * sin él.
-     */
-    private fun splitTabTitle(title: String, paint: android.text.TextPaint, maxWidthPx: Float): List<String> {
-        if (paint.measureText(title) <= maxWidthPx) return listOf(title)
-
-        fun cost(a: String, b: String) = maxOf(paint.measureText(a), paint.measureText(b))
-
-        val spaces = title.indices.filter { title[it] == ' ' }
-        if (spaces.isNotEmpty()) {
-            val best = spaces.minBy { cost(title.substring(0, it), title.substring(it + 1)) }
-            return listOf(title.substring(0, best).trimEnd(), title.substring(best + 1).trimStart())
-        }
-
-        if (usesHyphenation(title)) hyphenateBySyllables(title, paint)?.let { return it }
-
-        val boundaries = java.text.BreakIterator.getCharacterInstance().run {
-            setText(title)
-            generateSequence(first()) { next().takeIf { b -> b != java.text.BreakIterator.DONE } }
-                .filter { it in 1 until title.length }
-                .toList()
-        }
-        if (boundaries.isEmpty()) return listOf(title)
-        val hyphen = if (usesHyphenation(title)) "-" else ""
-        val best = boundaries.minBy { cost(title.substring(0, it) + hyphen, title.substring(it)) }
-        return listOf(title.substring(0, best) + hyphen, title.substring(best))
-    }
-
-    /**
-     * Parte una sola palabra en dos líneas por una sílaba, usando el mismo separador silábico
-     * que TextView (patrones por idioma del sistema, según el `textLocale` del [paint], que es el
-     * de la app). Se prueba un StaticLayout cada vez más ancho, desde la mitad de la palabra, y se
-     * queda el primero que la deja en dos líneas con guión: así sale el corte silábico más
-     * equilibrado. Si el sistema corta sin guión (no tiene patrones para el idioma y parte "a la
-     * desesperada" por cualquier letra) se descarta y devuelve null.
-     *
-     * Las líneas se devuelven ya como texto ("Eti-", "quetas") para ponerlas con "\n" en la
-     * etiqueta, en vez de dejar que la etiqueta haga su propia separación: así el corte es
-     * exactamente el medido.
-     */
-    private fun hyphenateBySyllables(word: String, paint: android.text.TextPaint): List<String>? {
-        val fullWidth = paint.measureText(word)
-        val stepPx = resources.displayMetrics.density.coerceAtLeast(1f)
-        var width = fullWidth / 2f
-        while (width < fullWidth) {
-            val layout = android.text.StaticLayout.Builder
-                .obtain(word, 0, word.length, paint, Math.ceil(width.toDouble()).toInt())
-                .setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_FULL)
-                .setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY)
-                .setIncludePad(false)
-                .build()
-            if (layout.lineCount == 2) {
-                val breakAt = layout.getLineEnd(0)
-                val first = word.substring(0, breakAt)
-                // El guión no está en el texto: el layout lo dibuja aparte, así que se nota en
-                // que la línea mide más que su texto.
-                val hyphenated = layout.getLineWidth(0) > paint.measureText(first) + 0.5f
-                if (hyphenated && breakAt in 1 until word.length) {
-                    return listOf("$first-", word.substring(breakAt))
-                }
-            }
-            width += stepPx
-        }
-        return null
-    }
-
-    /** false para escrituras que no parten palabras con guión (CJK, tailandés, etc.). */
-    private fun usesHyphenation(text: String): Boolean {
-        val noHyphen = setOf(
-            Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
-            Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL,
-            Character.UnicodeScript.THAI, Character.UnicodeScript.LAO,
-            Character.UnicodeScript.KHMER, Character.UnicodeScript.MYANMAR
-        )
-        val first = text.firstOrNull { Character.isLetter(it) } ?: return true
-        return Character.UnicodeScript.of(first.code) !in noHyphen
+        tabs.setup(initialTab)
     }
 
     /**
      * El enganche del propio mini-reproductor (título, play/pausa, arrastre para abrir el iPod,
      * color dinámico) vive en [MiniPlayerController], compartido con
-     * [com.untar.ultimusic.ui.library.DetailDialogFragment]. Aquí solo queda lo que es específico
-     * de la actividad: avisar si el archivo que tocaba sonar ha desaparecido.
+     * [com.untar.ultimusic.ui.library.DetailDialogFragment]. Los avisos de la
+     * reproducción (archivo desaparecido, añadido a la cola...) son de [PlaybackMessages].
      */
     private fun setupMiniPlayer() {
         val miniPlayer = findViewById<View>(R.id.miniPlayer)
         val progress = findViewById<SeekBar>(R.id.songProgress)
         MiniPlayerController(miniPlayer, progress, playerViewModel, supportFragmentManager, this).bind()
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Si al ir a reproducir resulta que el archivo ya no está, lo decimos (antes el
-                // reproductor se quedaba mudo en 0:00 sin explicar por qué). No hace falta sacarla de
-                // las listas: PlaybackService reconcilia la fonoteca, y una canción perdida no se ve
-                // en ningún sitio hasta que su archivo reaparece.
-                playerViewModel.missingFile.collect { song ->
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.song_file_missing, song.title),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Da igual desde qué ficha se borrase: todas están encima de esta Activity.
-                LibraryRepository.get(this@MainActivity).deleteFailed.collect { song ->
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.delete_song_failed, song.title),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                playerViewModel.currentSongAddedToQueue.collect {
-                    Toast.makeText(
-                        this@MainActivity,
-                        R.string.cannot_add_current_song_to_queue,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                playerViewModel.cannotAddToEmptyQueue.collect {
-                    Toast.makeText(
-                        this@MainActivity,
-                        R.string.cannot_add_to_empty_queue,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // El mensaje ya viene formateado desde PlaybackService (necesita el título de la
-                // canción y, si se sabe, el motivo del fallo).
-                playerViewModel.playbackError.collect { message ->
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                playerViewModel.songsAddedToQueue.collect { count ->
-                    Toast.makeText(
-                        this@MainActivity,
-                        resources.getQuantityString(R.plurals.toast_added_to_queue, count, count),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
+        PlaybackMessages(this, playerViewModel).bind()
     }
 
     /**
@@ -908,90 +413,15 @@ class MainActivity : AppCompatActivity() {
      * tiñe [MiniPlayerController], compartido con la ficha de detalle.
      *
      * El color lo calcula [PlayerViewModel] a partir de la carátula (ver
-     * [com.untar.ultimusic.util.DynamicColor]); aquí solo se aplica. Mientras no suena
+     * [com.untar.ultimusic.appearance.DynamicColor]); aquí solo se aplica. Mientras no suena
      * nada vale el amarillo de siempre, así que la app arranca igual que antes.
      */
     private fun setupDynamicColor() {
-        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
-
+        // La barra superior, la de pestañas y las franjas de las barras del sistema NO
+        // siguen el acento: se quedan en el gris oscuro (um_surface) y los botones de
+        // arriba en el gris claro (um_on_background) que traen de activity_main.xml.
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                playerViewModel.accentColor.collect { accent ->
-                    currentAccentColor = accent
-                    // Sin esto, el ripple al tocar una pestaña se queda con el colorPrimary del
-                    // tema (amarillo fijo) en vez de seguir el acento.
-                    tabLayout.tabRippleColor = ColorStateList.valueOf(accent)
-                    // La barra superior, la de pestañas y las franjas de las barras del sistema NO
-                    // siguen el acento: se quedan en el gris oscuro (um_surface) y los botones de
-                    // arriba en el gris claro (um_on_background) que traen de activity_main.xml.
-                    // Solo repintamos la pestaña actual: las demás ya están en gris y no cambian.
-                    tabLayout.getTabAt(tabLayout.selectedTabPosition)?.let { tab ->
-                        applyTabAppearance(tab, selected = true, accent)
-                    }
-                }
-            }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { playerViewModel.accentColor.collect(tabs::setAccent) }
         }
     }
-
-    // --- "Abrir con UltiMusic" desde un gestor de archivos ---
-
-    /**
-     * Reproduce el archivo que llega en un intent VIEW. Si ya está catalogado en la fonoteca (mismo
-     * docPath que alguna fila, ver [SafStorage.docPathOf]), se reproduce esa canción tal cual (con su
-     * portada, artistas, letra…); si no —el caso normal, porque puede venir de cualquier carpeta o
-     * app, no solo de una concedida—, se leen sus etiquetas al vuelo directamente sobre el `Uri` (ver
-     * [MusicScanner.readTagsFromUri]) y se reproduce suelta, sin escribir nada en la base de datos ni
-     * copiar el archivo a ningún sitio: `content://` se reproduce y se lee directamente, sin pasar
-     * por MediaStore (ver CLAUDE.md).
-     */
-    private fun handleViewIntent(intent: Intent?) {
-        val uri = intent?.data?.takeIf { intent.action == Intent.ACTION_VIEW } ?: return
-        lifecycleScope.launch {
-            val docPath = if (uri.scheme == "content") SafStorage.docPathOf(uri) else null
-            val song = docPath?.let { LibraryRepository.get(this@MainActivity).songByPath(it) }
-                ?: withContext(Dispatchers.IO) {
-                    MusicScanner.readTagsFromUri(this@MainActivity, uri)?.toAdHocSong()
-                }
-            if (song == null) {
-                Toast.makeText(this@MainActivity, R.string.cannot_open_file, Toast.LENGTH_LONG).show()
-                return@launch
-            }
-            playerViewModel.play(song)
-        }
-    }
-
-    /**
-     * Convierte las etiquetas leídas al vuelo en una canción "suelta" (id 0, sin persistir): solo
-     * para que [PlayerViewModel] y la notificación tengan algo que enseñar mientras suena.
-     */
-    private fun ScannedSong.toAdHocSong(): Song = Song(
-        filePath = filePath,
-        title = title,
-        artists = artist?.let { listOf(Artist(name = it, imageName = null)) } ?: emptyList(),
-        albums = album?.let {
-            listOf(
-                SongAlbumEntry(
-                    album = Album(title = it, artists = emptyList(), year = year, genres = genres, imageName = null),
-                    trackNumber = trackNumber,
-                    discNumber = discNumber
-                )
-            )
-        } ?: emptyList(),
-        producers = producer?.let { listOf(Producer(name = it, imageName = null)) } ?: emptyList(),
-        duration = duration,
-        year = year,
-        genres = genres,
-        lyrics = null,
-        language = null,
-        imageName = null,
-        comment = null,
-        videoUrl = null,
-        videoThumbnailName = null,
-        videoOffsetMs = 0L,
-        lyricsOffsetMs = 0L,
-        ogTitle = null,
-        ogArtist = null,
-        ogYear = null,
-        youtubeViewCount = null
-    )
 }

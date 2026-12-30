@@ -1,8 +1,8 @@
 package com.untar.ultimusic.data
 
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import android.content.Context
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.db.entities.PlayEventEntity
 import com.untar.ultimusic.data.db.relations.SongPlayTotalsRow
@@ -14,9 +14,9 @@ import com.untar.ultimusic.model.MusicalAgeDecade
 import com.untar.ultimusic.model.RecountData
 import com.untar.ultimusic.model.RecountEntry
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverRef
-import com.untar.ultimusic.util.GroupCoverSource
-import com.untar.ultimusic.util.GroupKind
+import com.untar.ultimusic.covers.CoverRef
+import com.untar.ultimusic.covers.GroupCoverSource
+import com.untar.ultimusic.covers.GroupKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

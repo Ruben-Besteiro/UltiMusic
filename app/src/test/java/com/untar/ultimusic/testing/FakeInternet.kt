@@ -1,6 +1,7 @@
 package com.untar.ultimusic.testing
 
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLConnection
@@ -37,6 +38,7 @@ class FakeInternet : ExternalResource() {
         override fun disconnect() = Unit
         override fun usingProxy() = false
         override fun getResponseCode() = if (body != null) HTTP_OK else HTTP_INTERNAL_ERROR
+        override fun getOutputStream() = ByteArrayOutputStream() // lo que se manda no se mira
         override fun getInputStream() = ByteArrayInputStream(body.orEmpty().toByteArray())
     }
 

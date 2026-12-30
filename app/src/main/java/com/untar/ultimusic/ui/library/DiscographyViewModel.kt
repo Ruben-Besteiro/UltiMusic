@@ -3,8 +3,8 @@ package com.untar.ultimusic.ui.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.library.LibraryRepository
-import com.untar.ultimusic.data.remote.MusicBrainzApi
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
+import com.untar.ultimusic.services.musicbrainz.MusicBrainzApi
 import com.untar.ultimusic.helpers.text.TextMatch
 import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.DiscographyAlbum
@@ -31,7 +31,7 @@ data class DiscographyTrackUi(
 )
 
 /**
- * Discografía oficial de un artista (ver [com.untar.ultimusic.data.remote.MusicBrainzApi]) cruzada
+ * Discografía oficial de un artista (ver [com.untar.ultimusic.services.musicbrainz.MusicBrainzApi]) cruzada
  * con lo que el usuario tiene catalogado, para [DiscographyDialogFragment].
  *
  * Es un `AndroidViewModel` (y no uno normal, como
@@ -100,7 +100,7 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
      * Cada pista, dentro de ese subconjunto ya emparejado por álbum, sale "en el dispositivo" si el
      * título coincide (parcialmente) O si el número de pista Y el de disco dentro de ESE álbum
      * coinciden LOS DOS a la vez — un disco sin especificar (en la pista del catálogo siempre hay
-     * uno, ver [com.untar.ultimusic.data.remote.MusicBrainzApi.tracksFor]; en la canción del
+     * uno, ver [com.untar.ultimusic.services.musicbrainz.MusicBrainzApi.tracksFor]; en la canción del
      * dispositivo puede faltar si el usuario no lo etiquetó) cuenta como 1. Comparar solo el número
      * de pista sin el de disco emparejaba, por ejemplo, la pista 4 del disco 2 de un álbum de dos
      * discos con la pista 4 del disco 1 con la que no tiene nada que ver.

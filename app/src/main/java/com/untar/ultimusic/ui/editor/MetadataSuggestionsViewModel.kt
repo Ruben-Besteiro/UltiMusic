@@ -2,8 +2,8 @@ package com.untar.ultimusic.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.remote.GeniusApi
-import com.untar.ultimusic.data.remote.ItunesApi
+import com.untar.ultimusic.services.genius.GeniusApi
+import com.untar.ultimusic.services.itunes.ItunesApi
 import com.untar.ultimusic.helpers.views.LoadedPages
 import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.MetadataSuggestion

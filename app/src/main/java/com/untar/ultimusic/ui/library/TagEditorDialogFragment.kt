@@ -16,7 +16,7 @@ import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.library.colorpicker.ColorPickerView
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Crear o editar una etiqueta personalizada: nombre + color (ver [ColorPickerView]), con una

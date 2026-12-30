@@ -3,11 +3,11 @@ package com.untar.ultimusic.testing
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.untar.ultimusic.data.ArtistGroupingPreferences
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.data.MinDurationPreferences
 import com.untar.ultimusic.data.SettingsPreferences
 import com.untar.ultimusic.data.db.UltiMusicDatabase
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.playlist.PlaylistRepository
 import com.untar.ultimusic.model.Song
 import kotlinx.coroutines.TimeoutCancellationException
@@ -39,11 +39,13 @@ class TestApp : ExternalResource() {
         PlaylistRepository.init(context)
         storage = FakeStorage(context)
         repository = LibraryRepository(dao, context)
+        LibraryRepository.useForTests(repository)
         dbTest { repository.addLibraryRoot(storage.grant("Music")) }
     }
 
     override fun after() {
         dbTest { repository.closeForTests() }
+        LibraryRepository.useForTests(null)
         UltiMusicDatabase.closeForTests()
     }
 

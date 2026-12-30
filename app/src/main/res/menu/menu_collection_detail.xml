@@ -6,7 +6,7 @@
   ese menú (ver menu_collection_actions.xml).
 
   El ojo de ordenar solo sale en un género o una etiqueta (una lista tiene su propio orden manual,
-  de arrastrar): cada uno de los dos tipos guarda su propio orden (ver util/LibrarySort.kt, FichaSort),
+  de arrastrar): cada uno de los dos tipos guarda su propio orden (ver model/LibrarySort.kt, FichaSort),
   y es el que sigue la cola al reproducir desde la ficha.
 -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"

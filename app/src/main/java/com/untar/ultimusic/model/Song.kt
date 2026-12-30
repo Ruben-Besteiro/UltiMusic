@@ -1,6 +1,5 @@
 package com.untar.ultimusic.model
 
-import com.untar.ultimusic.util.SortableLibraryItem
 
 data class Song(
     val id: Long = 0,
@@ -39,7 +38,7 @@ data class Song(
 
     /** Milisegundos que se adelanta (positivo) o atrasa (negativo) la letra sincronizada respecto al
      * audio local, para corregir letras de lrclib.net que no van del todo a tiempo. Mismo mecanismo
-     * que [videoOffsetMs] pero aplicado en [com.untar.ultimusic.util.LrcParser.currentIndex] en vez
+     * que [videoOffsetMs] pero aplicado en [com.untar.ultimusic.lyrics.LrcParser.currentIndex] en vez
      * de en el vídeo. No afecta a letras sin sincronizar: sin marcas de tiempo no hay nada que
      * desplazar. */
     val lyricsOffsetMs: Long,

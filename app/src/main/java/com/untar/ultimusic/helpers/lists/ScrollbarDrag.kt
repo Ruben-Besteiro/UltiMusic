@@ -11,8 +11,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.ui.common.ItemCardDecoration
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.appearance.DynamicColor
 
 private fun Int.dpToPx(density: Float): Int = (this * density).toInt()
 

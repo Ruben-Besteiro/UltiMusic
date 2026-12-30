@@ -24,7 +24,7 @@ import com.untar.ultimusic.ui.common.highlightNowPlaying
 import kotlinx.coroutines.launch
 
 /**
- * Pestaña de Etiquetas, entre Géneros y Listas (ver [com.untar.ultimusic.ui.MainPagerAdapter]).
+ * Pestaña de Etiquetas, entre Géneros y Listas (ver [com.untar.ultimusic.ui.mainactivity.MainPagerAdapter]).
  * Calcada de [GenresFragment] en la lista, pero cada fila se pinta como una "salchicha" de color
  * (ver [TagsAdapter]/item_tag.xml) en vez de texto plano, y al pinchar una se abre la misma ficha
  * intermedia que Géneros/Listas (ver [CollectionDetailDialogFragment.showTag]). A diferencia de

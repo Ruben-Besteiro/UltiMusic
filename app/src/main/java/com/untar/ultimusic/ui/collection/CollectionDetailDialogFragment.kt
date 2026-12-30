@@ -36,9 +36,9 @@ import com.untar.ultimusic.ui.library.TagEditorDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.playlists.AddSongsToPlaylistDialogFragment
 import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
-import com.untar.ultimusic.util.LibraryTab
+import com.untar.ultimusic.model.LibraryTab
 import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.joinNonBlank
+import com.untar.ultimusic.helpers.songs.joinNonBlank
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -161,7 +161,7 @@ class CollectionDetailDialogFragment :
 
     /** Un género o una etiqueta no llenan la cola de golpe: empieza con la canción tocada y se va alargando
      *  de una en una siguiendo el orden del ojo, o al azar con su aleatorio puesto (ver
-     *  PlaybackService.startGrowing). Una lista sí la llena entera. */
+     *  PlayQueue.startGrowing). Una lista sí la llena entera. */
     override fun play(songs: List<Song>, index: Int) {
         playerViewModel.playCollection(songs, index, viewModel.currentKey, viewModel.currentKind)
     }

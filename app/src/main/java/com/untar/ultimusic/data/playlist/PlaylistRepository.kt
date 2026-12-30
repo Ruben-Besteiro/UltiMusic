@@ -2,10 +2,10 @@ package com.untar.ultimusic.data.playlist
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import com.untar.ultimusic.data.db.library.LibraryDao
+import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
-import com.untar.ultimusic.util.AppStorage
+import com.untar.ultimusic.services.storage.AppStorage
 import com.untar.ultimusic.util.PlaylistHistoryStore
 import com.untar.ultimusic.util.PlaylistResumeStore
 import kotlinx.coroutines.CoroutineScope

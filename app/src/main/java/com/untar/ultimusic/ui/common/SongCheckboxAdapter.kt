@@ -13,11 +13,11 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.albumDisplay
-import com.untar.ultimusic.util.artistDisplay
-import com.untar.ultimusic.util.joinNonBlank
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.helpers.songs.albumDisplay
+import com.untar.ultimusic.helpers.songs.artistDisplay
+import com.untar.ultimusic.helpers.songs.joinNonBlank
 
 /**
  * Lista de canciones con casilla de [AddSongsDialogFragment]: una fila más pequeña que
@@ -39,7 +39,7 @@ class SongCheckboxAdapter(
 
     /** Ver [setAccentColor]: el amarillo dinámico de cada casilla (ver CLAUDE.md), igual que
      *  [com.untar.ultimusic.ui.songs.SongsAdapter.setAccentColor]. */
-    private var accentColor: Int = com.untar.ultimusic.util.DynamicColor.DEFAULT
+    private var accentColor: Int = com.untar.ultimusic.appearance.DynamicColor.DEFAULT
 
     @SuppressLint("NotifyDataSetChanged")
     fun submit(list: List<Song>) {

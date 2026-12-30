@@ -5,7 +5,7 @@ import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /** Lo que avisa una fila de canción de una ficha: toque, pulsación larga (con su posición) y botón de
  *  3 puntos. */

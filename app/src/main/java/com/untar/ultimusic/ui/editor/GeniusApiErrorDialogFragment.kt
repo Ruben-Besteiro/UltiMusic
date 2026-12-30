@@ -14,7 +14,7 @@ import com.untar.ultimusic.ui.PlayerViewModel
 /**
  * Aviso de que el API Client de Genius del usuario ha dejado de funcionar (su token devuelve 401 con
  * `invalid_token`: lo ha borrado, lo ha regenerado, o le han suspendido la cuenta). Para cuando esto
- * sale, [com.untar.ultimusic.data.remote.GeniusApi.detailsFor] ya ha borrado el token guardado.
+ * sale, [com.untar.ultimusic.services.genius.GeniusApi.detailsFor] ya ha borrado el token guardado.
  *
  * Es un paso previo a [GeniusTokenDialogFragment], no un sustituto: explica **qué ha pasado** en una
  * frase, y al aceptar se abre el diálogo largo con las instrucciones para sacar otro. Separarlos

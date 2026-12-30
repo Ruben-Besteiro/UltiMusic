@@ -23,7 +23,6 @@ import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -40,10 +39,10 @@ import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.data.LyricsAutoFetcher
 import com.untar.ultimusic.data.ThemePreferences
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.songs.SongMenu
 import com.untar.ultimusic.helpers.views.AccentTint
-import com.untar.ultimusic.helpers.views.Keyboard
+import com.untar.ultimusic.helpers.views.OffsetControl
 import com.untar.ultimusic.helpers.views.attachVerticalDrag
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
@@ -52,25 +51,24 @@ import com.untar.ultimusic.ui.common.GradientStrokeDrawable
 import com.untar.ultimusic.ui.common.SquareFrameLayout
 import com.untar.ultimusic.ui.common.ValueRuler
 import com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment
-import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
-import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.LanguageDetector
-import com.untar.ultimusic.util.LrcParser
-import com.untar.ultimusic.util.LyricLine
-import com.untar.ultimusic.util.LyricsCache
-import com.untar.ultimusic.util.LyricsRomanizer
-import com.untar.ultimusic.util.LyricsTranslator
+import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.covers.CoverLoader
+import com.untar.ultimusic.appearance.DynamicColor
+import com.untar.ultimusic.services.mlkit.LanguageDetector
+import com.untar.ultimusic.lyrics.LrcParser
+import com.untar.ultimusic.lyrics.LyricLine
+import com.untar.ultimusic.lyrics.LyricsCache
+import com.untar.ultimusic.lyrics.romanizer.LyricsRomanizer
+import com.untar.ultimusic.lyrics.LyricsTranslator
 import com.untar.ultimusic.util.RepeatMode
 import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.helpers.text.YouTubeUrl
-import com.untar.ultimusic.util.albumDisplay
-import com.untar.ultimusic.util.artistDisplay
+import com.untar.ultimusic.helpers.songs.albumDisplay
+import com.untar.ultimusic.helpers.songs.artistDisplay
 import com.untar.ultimusic.helpers.network.errorWithReason
-import com.untar.ultimusic.util.joinNonBlank
-import com.untar.ultimusic.util.unknownArtist
+import com.untar.ultimusic.helpers.songs.joinNonBlank
+import com.untar.ultimusic.helpers.songs.unknownArtist
 import java.util.Locale
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -418,7 +416,7 @@ class IPodDialogFragment : DialogFragment() {
         // Desplazamiento de vídeo ya aplicado al controlador activo (ver Song.videoOffsetMs). Solo
         // sirve para detectar, en el collect de currentSong de más abajo, que el editor de metadatos
         // acaba de guardar un valor distinto: no se toca mientras se arrastra el slider (eso no llega
-        // aquí hasta guardar, ver MetadataEditorDialogFragment.setupOffsetControls), solo al guardar.
+        // aquí hasta guardar, ver OffsetControl), solo al guardar.
         var appliedVideoOffsetMs = 0L
         // Estado del botón "あ" (ver más abajo): true mientras lyricsBox muestra la traducción en
         // vez de la letra original. Se resetea solo al cambiar de canción (ver el collect de
@@ -482,7 +480,7 @@ class IPodDialogFragment : DialogFragment() {
          * Muestra/oculta el botón "あ": solo si suena algo, tiene letra y su idioma no es el del
          * sistema. NO mira [Song.language] para decidirlo —ese campo solo se rellena al editar la
          * letra a mano en el editor de metadatos (ver [LanguageDetector] y
-         * `MetadataEditorDialogFragment.updateLanguageFromLyrics`), así que una letra puesta desde
+         * `LyricsEditor`), así que una letra puesta desde
          * el buscador de lrclib.net (el propio recuadro de la letra, o
          * [LyricsSuggestionsDialogFragment]) se queda sin él y el botón nunca aparecería aunque la
          * letra esté clarísimamente en otro idioma—: en su lugar redetecta el idioma EN VIVO sobre
@@ -605,7 +603,7 @@ class IPodDialogFragment : DialogFragment() {
         }
 
         // Lápiz de abajo a la izquierda: abre el mismo buscador de lrclib.net que la lupa del campo
-        // "Letra" del editor de metadatos ([MetadataEditorDialogFragment.openLyricsPicker]), para
+        // "Letra" del editor de metadatos (`MetadataEditorDialogFragment.openLyricsPicker`), para
         // corregir lo que haya puesto la búsqueda automática ([LyricsAutoFetcher]) o ponerla a mano
         // si no encontró nada. El resultado se guarda directo en Room (ver el listener de
         // [LyricsSuggestionsDialogFragment.RESULT_KEY] más abajo), como el enlace del vídeo.
@@ -730,39 +728,12 @@ class IPodDialogFragment : DialogFragment() {
 
         // Regla (+ cifra editable a su derecha) de desplazamiento del modo vídeo. Viven fuera de
         // startVideo/exitVideo porque solo hace falta engancharlas una vez; esas dos funciones solo
-        // las muestran/ocultan y les ponen el valor de la canción (ver [showIpodOffset]).
-        //
-        // [updatingIpodOffsetUi] evita que sincronizar la regla y la cifra entre sí se confunda con
-        // un cambio del usuario y entre en bucle; es el mismo patrón que
-        // MetadataEditorDialogFragment.updatingOffsetUi, del que esta caja es una versión reducida
-        // (sin guardado explícito: aquí no hay botón "Guardar", así que se aplica y se guarda solo).
-        var updatingIpodOffsetUi = false
-
-        /** Refleja [ms] en la regla y en la cifra a la vez, cuadrando la regla a su muesca de
-         * [MetadataEditorDialogFragment.OFFSET_STEP_MS] más cercana. Calco de
-         * MetadataEditorDialogFragment.showOffset. */
-        fun showIpodOffset(ms: Int) {
-            updatingIpodOffsetUi = true
-            val notch = Math.round(ms / MetadataEditorDialogFragment.OFFSET_STEP_MS.toFloat())
-            if (videoOffsetRuler.currentValue != notch) videoOffsetRuler.setValue(notch, notify = false)
-            if (videoOffsetValue.text.toString() != ms.toString()) {
-                videoOffsetValue.setText(ms.toString())
-                videoOffsetValue.setSelection(videoOffsetValue.text.length)
-            }
-            updatingIpodOffsetUi = false
-        }
-
-        /** Lo escrito en la cifra, dentro del rango permitido; 0 si está vacío o a medio escribir.
-         * Calco de MetadataEditorDialogFragment.clampedOffsetOrZero. */
-        fun clampedIpodOffsetOrZero(): Int =
-            videoOffsetValue.text.toString().toIntOrNull()
-                ?.coerceIn(-MetadataEditorDialogFragment.OFFSET_MAX_MS, MetadataEditorDialogFragment.OFFSET_MAX_MS)
-                ?: 0
+        // las muestran/ocultan y les ponen el valor de la canción (ver [OffsetControl]).
 
         /** Aplica [offsetMs] al vídeo en directo y lo guarda en la canción (ver
          * LibraryRepository.setVideoOffsetMs), tanto si viene de soltar la regla como de confirmar
          * la cifra escrita a mano. */
-        fun applyIpodOffset(offsetMs: Long) {
+        fun applyVideoOffset(offsetMs: Long) {
             controller.setOffset(offsetMs, playerViewModel.currentPositionMs())
             val song = playerViewModel.currentSong.value ?: return
             viewLifecycleOwner.lifecycleScope.launch {
@@ -771,59 +742,14 @@ class IPodDialogFragment : DialogFragment() {
             }
         }
 
-        videoOffsetRuler.minValue = -MetadataEditorDialogFragment.OFFSET_MAX_MS / MetadataEditorDialogFragment.OFFSET_STEP_MS
-        videoOffsetRuler.maxValue = MetadataEditorDialogFragment.OFFSET_MAX_MS / MetadataEditorDialogFragment.OFFSET_STEP_MS
-        videoOffsetRuler.onValueChanged = { notch ->
-            if (!updatingIpodOffsetUi) {
-                val ms = notch * MetadataEditorDialogFragment.OFFSET_STEP_MS
-                showIpodOffset(ms)
-                // En caliente, en cada muesca arrastrada: se nota al instante en el vídeo (ver
-                // VideoScreenController.setOffset), sin esperar a soltar el dedo ni al siguiente
-                // tick de sync(). El guardado en Room, en cambio, espera a [onReleased].
-                controller.setOffset(ms.toLong(), playerViewModel.currentPositionMs())
-            }
-        }
-        videoOffsetRuler.onReleased = {
-            // Solo se guarda al soltar (ver ValueRuler.onReleased): arrastrar no debe escribir en
-            // Room en cada píxel, solo el valor definitivo.
-            applyIpodOffset((videoOffsetRuler.currentValue * MetadataEditorDialogFragment.OFFSET_STEP_MS).toLong())
-        }
-
-        // La caja admite cualquier milisegundo exacto escrito a mano. Mientras se escribe, se
-        // refleja en la regla (cuadrando a la muesca de 100 ms más cercana) Y se previsualiza en el
-        // vídeo al instante, igual que arrastrar la regla (setValue va con notify=false para no
-        // duplicar esa previsualización a través de onValueChanged). Lo que SÍ espera a confirmar
-        // (ver más abajo) es el guardado en Room: aplicarlo ya en cada tecla es barato (un seekTo
-        // más), pero escribir en la base de datos en cada pulsación sería tan ruidoso como guardar
-        // en cada píxel arrastrado.
-        videoOffsetValue.doAfterTextChanged { text ->
-            if (updatingIpodOffsetUi) return@doAfterTextChanged
-            val typed = text?.toString()?.toIntOrNull() ?: return@doAfterTextChanged
-            updatingIpodOffsetUi = true
-            val notch = Math.round(typed / MetadataEditorDialogFragment.OFFSET_STEP_MS.toFloat())
-            if (videoOffsetRuler.currentValue != notch) videoOffsetRuler.setValue(notch, notify = false)
-            updatingIpodOffsetUi = false
-            val clamped = typed.coerceIn(-MetadataEditorDialogFragment.OFFSET_MAX_MS, MetadataEditorDialogFragment.OFFSET_MAX_MS)
-            controller.setOffset(clamped.toLong(), playerViewModel.currentPositionMs())
-        }
-        // Al pulsar "hecho" la caja se cuadra dentro del rango (por si quedó a medio escribir un
-        // "-" o se pasó del tope), se aplica de una vez y se cierra el teclado, igual que
-        // MetadataEditorDialogFragment.setupOffsetControls.
-        videoOffsetValue.setOnEditorActionListener { _, _, _ ->
-            val clamped = clampedIpodOffsetOrZero()
-            showIpodOffset(clamped)
-            applyIpodOffset(clamped.toLong())
-            Keyboard.hide(videoOffsetValue)
-            videoOffsetValue.clearFocus()
-            true
-        }
-        videoOffsetValue.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                val clamped = clampedIpodOffsetOrZero()
-                showIpodOffset(clamped)
-                applyIpodOffset(clamped.toLong())
-            }
-        }
+        val videoOffset = OffsetControl(
+            videoOffsetRuler, videoOffsetValue,
+            // En caliente: se nota al instante en el vídeo (ver VideoScreenController.setOffset), sin
+            // esperar a soltar el dedo ni al siguiente tick de sync().
+            onChange = { controller.setOffset(it.toLong(), playerViewModel.currentPositionMs()) },
+            // En Room solo el valor definitivo: ni en cada píxel arrastrado ni en cada tecla.
+            onCommit = { applyVideoOffset(it.toLong()) }
+        )
 
         /**
          * Muestra el videoclip arrancando justo donde va el audio local, y le pasa el sonido: el
@@ -843,7 +769,7 @@ class IPodDialogFragment : DialogFragment() {
             youtubePlayer.isVisible = true
             videoContainer.isVisible = true
             videoOffsetBox.isVisible = true
-            showIpodOffset(song.videoOffsetMs.toInt())
+            videoOffset.show(song.videoOffsetMs.toInt())
 
             btnVideo.setImageResource(R.drawable.ic_music_note)
             // La pantalla del iPod pasa de cuadrada a 16:9 para no dejar bandas vacías arriba y
@@ -1124,7 +1050,7 @@ class IPodDialogFragment : DialogFragment() {
                         // a salir y volver a entrar en modo vídeo. La comparación con
                         // [appliedVideoOffsetMs] evita reposicionar (con el saltito que eso da) en cada
                         // guardado que no toque el offset, p. ej. al editar solo la letra. La misma
-                        // rama recoloca la regla y la cifra propias del iPod (ver [showIpodOffset]
+                        // rama recoloca la regla y la cifra propias del iPod (ver [OffsetControl]
                         // más arriba): así se refleja tanto un cambio hecho en el editor de
                         // metadatos como el que acaban de guardar ellas mismas al soltar/confirmar.
                         if (videoMode && song != null && song.id == videoSongId &&
@@ -1132,7 +1058,7 @@ class IPodDialogFragment : DialogFragment() {
                         ) {
                             appliedVideoOffsetMs = song.videoOffsetMs
                             videoController?.setOffset(song.videoOffsetMs, playerViewModel.currentPositionMs())
-                            showIpodOffset(song.videoOffsetMs.toInt())
+                            videoOffset.show(song.videoOffsetMs.toInt())
                         }
                         if (song != null) {
                             cover.load(CoverArt.cover(requireContext(), song), loader) {
@@ -1433,7 +1359,7 @@ class IPodDialogFragment : DialogFragment() {
      * De paso actualiza [queueExpandHint], el aviso DENTRO del propio contenedor de la cola (debajo
      * de la fila que suena, ver dialog_ipod.xml): solo cuando la canción actual es la ÚNICA que hay
      * en la cola (recién tocada desde Canciones o desde un género, antes de que
-     * [continueWithRandomSong][com.untar.ultimusic.playback.PlaybackService.continueWithRandomSong]
+     * [continueWithRandomSong][com.untar.ultimusic.playback.playbackservice.PlayQueue.continueWithRandomSong]
      * la haya alargado con la primera canción de más). Es un aviso aparte de [queueEndText]: ese vive
      * siempre en infoBox (incluida una cola suelta ya alargada, sin nada manual por delante);
      * este solo aparece una vez, al principio.

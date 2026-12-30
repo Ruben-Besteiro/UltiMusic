@@ -10,7 +10,7 @@ import androidx.annotation.ColorInt
 import androidx.core.widget.doAfterTextChanged
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.views.AccentTint
-import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.appearance.DynamicColor
 
 /**
  * Color picker completo del editor de etiquetas (ver `TagEditorDialogFragment`): cuadrado de
