@@ -16,31 +16,30 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
-import com.google.android.material.button.MaterialButton
-import com.untar.ultimusic.ui.settings.SettingsViewModel
-import com.untar.ultimusic.util.DynamicColor
-import com.untar.ultimusic.util.SafStorage
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
+import com.untar.ultimusic.helpers.lists.attachSwipeToQueue
+import com.untar.ultimusic.helpers.lists.sectionLetter
+import com.untar.ultimusic.helpers.songs.SongMenu
+import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.ui.common.attachScrollbarDrag
-import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.ui.common.attachSwipeToQueue
-import com.untar.ultimusic.ui.common.sectionLetter
-import com.untar.ultimusic.util.TimeFormat
-import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
-import com.untar.ultimusic.ui.library.DetailDialogFragment
-import com.untar.ultimusic.ui.library.SongTagsDialogFragment
-import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.SongsViewModel
+import com.untar.ultimusic.ui.common.BlurredBackground
+import com.untar.ultimusic.ui.common.highlightNowPlaying
+import com.untar.ultimusic.ui.library.DetailDialogFragment
+import com.untar.ultimusic.ui.library.TagsViewModel
+import com.untar.ultimusic.ui.settings.SettingsViewModel
 import com.untar.ultimusic.util.CoverArt
+import com.untar.ultimusic.util.DynamicColor
+import com.untar.ultimusic.util.SafStorage
 import com.untar.ultimusic.util.joinNonBlank
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -90,11 +89,16 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
             addFolderButton.visibility = if (withButton) View.VISIBLE else View.GONE
         }
 
+        val songMenu = SongMenu(
+            requireContext(), viewLifecycleOwner, parentFragmentManager, playerViewModel,
+            goToAlbum = { DetailDialogFragment.showAlbum(this, it) },
+            goToArtist = { DetailDialogFragment.showArtist(this, it) }
+        )
         val adapter = SongsAdapter(
             // Con selección activa, tocar una fila la marca/desmarca en vez de reproducir; si no,
-            // se reproduce como siempre (ver SongsViewModel.selectedIds).
+            // se reproduce como siempre (ver SongsViewModel.selection).
             onSongClick = { song ->
-                if (songsViewModel.selectedIds.value.isEmpty()) {
+                if (!songsViewModel.selection.isActive) {
                     // Toda la fonoteca en el orden del ojo, a partir de la tocada: la cola va
                     // creciendo de una en una (ver PlaybackService.startGrowing).
                     val list = songsViewModel.songs.value
@@ -105,36 +109,13 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
                         playerViewModel.play(song)
                     }
                 } else {
-                    songsViewModel.toggleSelection(song.id)
+                    songsViewModel.selection.toggle(song.id)
                 }
             },
             // Mantener pulsada una canción empieza la selección con ella ya marcada. Si ya había
             // una selección en marcha, se limita a marcar/desmarcar esta también.
-            onSongLongClick = { song ->
-                if (songsViewModel.selectedIds.value.isEmpty()) songsViewModel.startSelection(song.id)
-                else songsViewModel.toggleSelection(song.id)
-            },
-            onAddToQueue = { song -> playerViewModel.addToQueue(song) },
-            onAddToPlaylist = { song -> showAddToPlaylist(song) },
-            onEditMetadata = { song ->
-                if (parentFragmentManager.findFragmentByTag("metadataEditor") == null) {
-                    MetadataEditorDialogFragment.newInstance(song.id)
-                        .show(parentFragmentManager, "metadataEditor")
-                }
-            },
-            onEditTags = { song ->
-                if (parentFragmentManager.findFragmentByTag(SongTagsDialogFragment.TAG) == null) {
-                    SongTagsDialogFragment.newInstance(song.id)
-                        .show(parentFragmentManager, SongTagsDialogFragment.TAG)
-                }
-            },
-            onDeleteSong = { song -> showDeleteDialog(song) },
-            onGoToAlbum = { song ->
-                song.album?.let { DetailDialogFragment.showAlbum(this, it.id) }
-            },
-            onGoToArtist = { song ->
-                song.artists.firstOrNull()?.let { DetailDialogFragment.showArtist(this, it.id) }
-            }
+            onSongLongClick = { song -> songsViewModel.selection.toggle(song.id) },
+            onMenu = { anchor, song -> songMenu.show(anchor, song) }
         )
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.setHasFixedSize(true)
@@ -226,26 +207,16 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
                     }
                 }
                 launch {
-                    songsViewModel.selectedIds.collect { ids -> adapter.setSelection(ids) }
+                    BlurredBackground.textColor.collect { adapter.setSummaryColor(it) }
+                }
+                launch {
+                    songsViewModel.selection.selectedIds.collect { ids -> adapter.setSelection(ids) }
                 }
                 launch {
                     tagsViewModel.songTagsById.collect { byId -> adapter.setTags(byId) }
                 }
             }
         }
-    }
-
-    /**
-     * Carga (en una corrutina, porque toca disco) qué listas existen y en cuáles ya está la
-     * canción, y abre el diálogo de casillas de pertenencia con esos datos.
-     */
-    private fun showAddToPlaylist(song: Song) {
-        SongActions.showAddToPlaylist(viewLifecycleOwner, parentFragmentManager, listOf(song))
-    }
-
-    /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
-    private fun showDeleteDialog(song: Song) {
-        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
     }
 
     /**

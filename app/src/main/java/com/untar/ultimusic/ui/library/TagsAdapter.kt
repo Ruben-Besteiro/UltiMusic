@@ -7,8 +7,8 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.DynamicColor
 
 /**

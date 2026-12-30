@@ -5,7 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.AsyncDifferConfig
@@ -16,10 +15,10 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.common.FlowLayout
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
@@ -54,13 +53,7 @@ import com.untar.ultimusic.util.bindSongSubtitle
 class SongsAdapter(
     private val onSongClick: (Song) -> Unit,
     private val onSongLongClick: (Song) -> Unit,
-    private val onAddToQueue: (Song) -> Unit,
-    private val onAddToPlaylist: (Song) -> Unit,
-    private val onEditMetadata: (Song) -> Unit,
-    private val onEditTags: (Song) -> Unit,
-    private val onDeleteSong: (Song) -> Unit,
-    private val onGoToAlbum: (Song) -> Unit,
-    private val onGoToArtist: (Song) -> Unit
+    private val onMenu: (anchor: View, song: Song) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
@@ -101,6 +94,7 @@ class SongsAdapter(
     private var tagsById: Map<Long, List<TagSummary>> = emptyMap()
 
     private var summaryText: String = ""
+    private var summaryColor: Int? = null
 
     fun submit(list: List<Song>) {
         differ.submitList(list)
@@ -114,6 +108,14 @@ class SongsAdapter(
     fun setSummary(text: String) {
         if (summaryText == text) return
         summaryText = text
+        notifyItemChanged(0)
+    }
+
+    /** Blanco o negro según la imagen de fondo (ver `BlurredBackground.textColor`), o null si aún no
+     *  se sabe: entonces manda el color del XML. */
+    fun setSummaryColor(color: Int?) {
+        if (summaryColor == color) return
+        summaryColor = color
         notifyItemChanged(0)
     }
 
@@ -159,15 +161,14 @@ class SongsAdapter(
         } else {
             SongViewHolder(
                 inflater.inflate(R.layout.item_song, parent, false),
-                onSongClick, onSongLongClick, onAddToQueue, onAddToPlaylist, onEditMetadata, onEditTags,
-                onDeleteSong, onGoToAlbum, onGoToArtist
+                onSongClick, onSongLongClick, onMenu
             )
         }
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         if (holder is HeaderViewHolder) {
-            holder.bind(summaryText)
+            holder.bind(summaryText, summaryColor)
             return
         }
         val song = songs[position - 1]
@@ -187,8 +188,9 @@ class SongsAdapter(
 
     class HeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val summary: TextView = itemView.findViewById(R.id.songsSummary)
-        fun bind(text: String) {
+        fun bind(text: String, color: Int?) {
             summary.text = text
+            color?.let(summary::setTextColor)
         }
     }
 
@@ -196,13 +198,7 @@ class SongsAdapter(
         itemView: View,
         onSongClick: (Song) -> Unit,
         onSongLongClick: (Song) -> Unit,
-        onAddToQueue: (Song) -> Unit,
-        onAddToPlaylist: (Song) -> Unit,
-        onEditMetadata: (Song) -> Unit,
-        onEditTags: (Song) -> Unit,
-        onDeleteSong: (Song) -> Unit,
-        onGoToAlbum: (Song) -> Unit,
-        onGoToArtist: (Song) -> Unit
+        onMenu: (anchor: View, song: Song) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
         private val cover: ShapeableImageView = itemView.findViewById(R.id.cover)
         private val selectionScrim: View = itemView.findViewById(R.id.selectionScrim)
@@ -229,27 +225,7 @@ class SongsAdapter(
             // El menú de 3 puntos de la fila se queda tal cual, seleccionando o no: sigue actuando
             // sobre ESTA canción sola (ver la cabecera de la clase).
             more.setOnClickListener { anchor ->
-                val song = song ?: return@setOnClickListener
-                PopupMenu(anchor.context, anchor).apply {
-                    menuInflater.inflate(R.menu.menu_song_item, menu)
-                    // Solo tiene sentido "ir a" lo que la canción de verdad tenga.
-                    menu.findItem(R.id.action_go_to_album)?.isVisible = song.album != null
-                    menu.findItem(R.id.action_go_to_artist)?.isVisible = song.artists.isNotEmpty()
-                    setOnMenuItemClickListener { item ->
-                        when (item.itemId) {
-                            R.id.action_add_to_queue -> { onAddToQueue(song); true }
-                            R.id.action_add_to_playlist -> { onAddToPlaylist(song); true }
-                            R.id.action_go_to_album -> { onGoToAlbum(song); true }
-                            R.id.action_go_to_artist -> { onGoToArtist(song); true }
-                            R.id.action_edit_metadata -> { onEditMetadata(song); true }
-                            R.id.action_edit_tags -> { onEditTags(song); true }
-                            R.id.action_share_song -> { com.untar.ultimusic.util.ShareSong.share(anchor.context, song); true }
-                            R.id.action_delete_song -> { onDeleteSong(song); true }
-                            else -> false
-                        }
-                    }
-                    show()
-                }
+                song?.let { onMenu(anchor, it) }
             }
         }
 

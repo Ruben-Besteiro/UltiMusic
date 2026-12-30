@@ -3,23 +3,23 @@ package com.untar.ultimusic.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.SortPreferences
+import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongSelection
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
 import com.untar.ultimusic.util.sortedByOption
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
 
 /**
  * Expone la lista de canciones observando la base de datos (vía [LibraryRepository]). Así las
@@ -64,16 +64,7 @@ class SongsViewModel(app: Application) : AndroidViewModel(app) {
      * de ámbito de actividad), que es justo lo que hace falta para que la toolbar (de la actividad)
      * se entere de lo que pasa en la lista (del fragmento).
      */
-    private val selection = SongSelection()
-    val selectedIds: StateFlow<Set<Long>> = selection.selectedIds
-
-    /** Empieza una selección con una sola canción marcada (pulsación larga sobre ella). */
-    fun startSelection(songId: Long) = selection.start(songId)
-
-    /** Marca o desmarca una canción; si se queda sin ninguna, la selección múltiple termina sola. */
-    fun toggleSelection(songId: Long) = selection.toggle(songId)
-
-    fun clearSelection() = selection.clear()
+    val selection = SongSelection()
 
     /**
      * Reconciliación en curso, si la hay. `onCreate` y `onResume` llaman a [loadIfNeeded] casi a la

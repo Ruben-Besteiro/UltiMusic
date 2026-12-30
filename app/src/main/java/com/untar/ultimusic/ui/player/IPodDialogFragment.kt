@@ -1,7 +1,6 @@
 package com.untar.ultimusic.ui.player
 
 import android.app.Dialog
-import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Outline
 import android.os.Bundle
@@ -9,9 +8,7 @@ import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewOutlineProvider
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -40,23 +37,23 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import com.untar.ultimusic.R
-import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.data.LyricsAutoFetcher
 import com.untar.ultimusic.data.ThemePreferences
+import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.songs.SongMenu
+import com.untar.ultimusic.helpers.views.AccentTint
+import com.untar.ultimusic.helpers.views.Keyboard
+import com.untar.ultimusic.helpers.views.attachVerticalDrag
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.GradientStrokeDrawable
 import com.untar.ultimusic.ui.common.SquareFrameLayout
 import com.untar.ultimusic.ui.common.ValueRuler
-import com.untar.ultimusic.ui.common.attachVerticalDrag
 import com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment
 import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
-import com.untar.ultimusic.ui.library.SongTagsDialogFragment
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
@@ -65,17 +62,18 @@ import com.untar.ultimusic.util.LrcParser
 import com.untar.ultimusic.util.LyricLine
 import com.untar.ultimusic.util.LyricsCache
 import com.untar.ultimusic.util.LyricsRomanizer
-import com.untar.ultimusic.util.errorWithReason
 import com.untar.ultimusic.util.LyricsTranslator
-import com.untar.ultimusic.util.TimeFormat
-import com.untar.ultimusic.util.YouTubeUrl
+import com.untar.ultimusic.util.RepeatMode
+import com.untar.ultimusic.helpers.text.TimeFormat
+import com.untar.ultimusic.helpers.text.YouTubeUrl
 import com.untar.ultimusic.util.albumDisplay
 import com.untar.ultimusic.util.artistDisplay
+import com.untar.ultimusic.helpers.network.errorWithReason
 import com.untar.ultimusic.util.joinNonBlank
 import com.untar.ultimusic.util.unknownArtist
+import java.util.Locale
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * Ventana a pantalla completa con forma de iPod. Se abre de dos formas: tocando la carátula del
@@ -215,7 +213,7 @@ class IPodDialogFragment : DialogFragment() {
         )
         super.onStart()
         // Ocupar toda la pantalla (por defecto un diálogo se ajusta a su contenido).
-        dialog?.window?.setLayout(MATCH_PARENT, MATCH_PARENT)
+        FullScreenDialog.expand(dialog)
     }
 
     /**
@@ -263,11 +261,11 @@ class IPodDialogFragment : DialogFragment() {
      * continuo. La usan la "X", el botón atrás y el arrastre hacia abajo (ver [onViewCreated]).
      */
     private fun animateClose(root: View) {
-        // Con una selección múltiple activa en la cola (ver PlayerViewModel.queueSelectedIds), la
+        // Con una selección múltiple activa en la cola (ver PlayerViewModel.queueSelection), la
         // "X", el botón atrás y el arrastre hacia abajo la limpian en vez de cerrar la ventana —
         // igual que DetailDialogFragment/CollectionDetailDialogFragment con la suya.
-        if (playerViewModel.queueSelectedIds.value.isNotEmpty()) {
-            playerViewModel.clearQueueSelection()
+        if (playerViewModel.queueSelection.isActive) {
+            playerViewModel.queueSelection.clear()
             return
         }
         if (closing) return
@@ -378,21 +376,17 @@ class IPodDialogFragment : DialogFragment() {
             // Con selección activa, tocar una fila la marca/desmarca en vez de saltar a ella; igual
             // que SongsFragment (ver el comentario de IPodQueueAdapter sobre selección múltiple).
             onItemClick = { position ->
-                if (playerViewModel.queueSelectedIds.value.isEmpty()) {
+                if (!playerViewModel.queueSelection.isActive) {
                     playerViewModel.selectFromQueue(position)
                 } else {
                     playerViewModel.queue.value.getOrNull(position)?.let {
-                        playerViewModel.toggleQueueSelection(it.id)
+                        playerViewModel.queueSelection.toggle(it.id)
                     }
                 }
             },
             onItemLongClick = { position ->
                 playerViewModel.queue.value.getOrNull(position)?.let { song ->
-                    if (playerViewModel.queueSelectedIds.value.isEmpty()) {
-                        playerViewModel.startQueueSelection(song.id)
-                    } else {
-                        playerViewModel.toggleQueueSelection(song.id)
-                    }
+                    playerViewModel.queueSelection.toggle(song.id)
                 }
             },
             onStartDrag = { holder -> itemTouchHelper?.startDrag(holder) },
@@ -819,8 +813,7 @@ class IPodDialogFragment : DialogFragment() {
             val clamped = clampedIpodOffsetOrZero()
             showIpodOffset(clamped)
             applyIpodOffset(clamped.toLong())
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(videoOffsetValue.windowToken, 0)
+            Keyboard.hide(videoOffsetValue)
             videoOffsetValue.clearFocus()
             true
         }
@@ -889,9 +882,9 @@ class IPodDialogFragment : DialogFragment() {
             btnMenu.setImageResource(R.drawable.ic_menu)
             btnMenu.setOnClickListener {
                 // Con selección activa este mismo botón abre el menú de la selección en vez de
-                // mostrar/ocultar la cola (ver el `launch` de queueSelectedIds más abajo, que le
+                // mostrar/ocultar la cola (ver el `launch` de queueSelection más abajo, que le
                 // cambia el icono a los 3 puntos mientras dure).
-                if (playerViewModel.queueSelectedIds.value.isNotEmpty()) {
+                if (playerViewModel.queueSelection.isActive) {
                     showQueueSelectionMenu(it)
                 } else {
                     queueList.isVisible = !queueList.isVisible
@@ -1255,7 +1248,7 @@ class IPodDialogFragment : DialogFragment() {
                         }
                 }
                 // Selección múltiple por pulsación larga en la cola (ver IPodQueueAdapter/
-                // PlayerViewModel.queueSelectedIds): mientras dure, btnMenu cambia del icono de las 3
+                // PlayerViewModel.queueSelection): mientras dure, btnMenu cambia del icono de las 3
                 // rayas al de los 3 puntos (ver su listener más arriba, que abre showQueueSelectionMenu
                 // en vez de mostrar/ocultar la cola) e infoBox enseña la cuenta (ver updateInfoBox).
                 // Si la cola de un artista/género/etiqueta pasa a poder o no seguir creciendo (p. ej. al
@@ -1268,7 +1261,7 @@ class IPodDialogFragment : DialogFragment() {
                     playerViewModel.repeatMode.collect { updateInfoBox(queueList, tvTitle, tvMeta, queueExpandHint) }
                 }
                 launch {
-                    playerViewModel.queueSelectedIds.collect { ids ->
+                    playerViewModel.queueSelection.selectedIds.collect { ids ->
                         queueAdapter.setSelection(ids)
                         btnMenu.setImageResource(if (ids.isNotEmpty()) R.drawable.ic_more_vert else R.drawable.ic_menu)
                         updateInfoBox(queueList, tvTitle, tvMeta, queueExpandHint)
@@ -1451,10 +1444,10 @@ class IPodDialogFragment : DialogFragment() {
         tvMeta: TextView,
         queueExpandHint: TextView
     ) {
-        // Selección múltiple activa en la cola (ver PlayerViewModel.queueSelectedIds y el `launch`
+        // Selección múltiple activa en la cola (ver PlayerViewModel.queueSelection y el `launch`
         // que la colecta más abajo): infoBox se pisa con la cuenta de seleccionadas, igual que la
         // barra principal cambia su texto por "N seleccionadas" (ver MainActivity.setupToolbar).
-        val selectedIds = playerViewModel.queueSelectedIds.value
+        val selectedIds = playerViewModel.queueSelection.selectedIds.value
         if (queueList.isVisible && selectedIds.isNotEmpty()) {
             tvTitle.isVisible = false
             tvMeta.text = resources.getQuantityString(
@@ -1538,117 +1531,19 @@ class IPodDialogFragment : DialogFragment() {
         }
     }
 
-    private fun showSongMenu(anchor: View, song: Song) {
-        PopupMenu(anchor.context, anchor).apply {
-            menuInflater.inflate(R.menu.menu_song_item, menu)
-            // Solo tiene sentido "ir a" lo que la canción de verdad tenga.
-            menu.findItem(R.id.action_go_to_album)?.isVisible = song.album != null
-            menu.findItem(R.id.action_go_to_artist)?.isVisible = song.artists.isNotEmpty()
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    R.id.action_add_to_queue -> { playerViewModel.addToQueue(song); true }
-                    R.id.action_add_to_playlist -> { showAddToPlaylist(song); true }
-                    R.id.action_go_to_album -> {
-                        song.album?.let { DetailDialogFragment.showAlbum(requireActivity(), it.id) }
-                        true
-                    }
-                    R.id.action_go_to_artist -> {
-                        song.artists.firstOrNull()?.let {
-                            DetailDialogFragment.showArtist(requireActivity(), it.id)
-                        }
-                        true
-                    }
-                    R.id.action_edit_metadata -> {
-                        if (childFragmentManager.findFragmentByTag(TAG_METADATA_EDITOR) == null) {
-                            MetadataEditorDialogFragment.newInstance(song.id)
-                                .show(childFragmentManager, TAG_METADATA_EDITOR)
-                        }
-                        true
-                    }
-                    R.id.action_edit_tags -> {
-                        if (childFragmentManager.findFragmentByTag(SongTagsDialogFragment.TAG) == null) {
-                            SongTagsDialogFragment.newInstance(song.id)
-                                .show(childFragmentManager, SongTagsDialogFragment.TAG)
-                        }
-                        true
-                    }
-                    R.id.action_share_song -> { com.untar.ultimusic.util.ShareSong.share(requireContext(), song); true }
-                    R.id.action_delete_song -> { showDeleteSongDialog(song); true }
-                    else -> false
-                }
-            }
-            show()
-        }
-    }
+    private fun showSongMenu(anchor: View, song: Song) = songMenu().show(anchor, song)
 
-    /** Igual que `SongsFragment.showAddToPlaylist`. */
-    private fun showAddToPlaylist(song: Song) {
-        SongActions.showAddToPlaylist(viewLifecycleOwner, childFragmentManager, listOf(song))
-    }
+    /** Menú de 3 puntos de la selección múltiple de la cola: "Quitar de la cola" en vez de "Añadir a la
+     *  cola", porque ya están en ella. */
+    private fun showQueueSelectionMenu(anchor: View) = songMenu().showForSelection(
+        anchor, playerViewModel.queue.value, playerViewModel.queueSelection, R.menu.menu_queue_selection
+    )
 
-    /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
-    private fun showDeleteSongDialog(song: Song) {
-        SongActions.confirmDelete(requireContext(), listOf(song), playerViewModel.accentTarget.value)
-    }
-
-    /** Menú de 3 puntos de la selección múltiple de la cola (ver menu_queue_selection.xml y
-     *  [R.id.btnMenu] mientras dura, más arriba): mismas acciones que [R.menu.menu_song_selection]
-     *  (el de la pestaña Canciones, ver `MainActivity.showSelectionMenu`) salvo "Añadir a la cola",
-     *  que aquí no pinta nada -ya están en ella-, sustituida por "Quitar de la cola". */
-    private fun showQueueSelectionMenu(anchor: View) {
-        val ids = playerViewModel.queueSelectedIds.value
-        val selected = playerViewModel.queue.value.filter { it.id in ids }
-        if (selected.isEmpty()) return
-        PopupMenu(requireContext(), anchor).apply {
-            menuInflater.inflate(R.menu.menu_queue_selection, menu)
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    R.id.action_remove_from_queue -> {
-                        playerViewModel.clearQueueSelection()
-                        playerViewModel.removeFromQueue(ids)
-                        true
-                    }
-                    R.id.action_add_to_playlist -> { showAddToPlaylistForQueueSelection(selected); true }
-                    R.id.action_edit_metadata -> { showMetadataEditorForQueueSelection(selected); true }
-                    R.id.action_edit_tags -> { showEditTagsForQueueSelection(selected); true }
-                    R.id.action_share_song -> { playerViewModel.clearQueueSelection(); com.untar.ultimusic.util.ShareSong.share(requireContext(), selected); true }
-                    R.id.action_delete_song -> { showDeleteDialogForQueueSelection(selected); true }
-                    else -> false
-                }
-            }
-            show()
-        }
-    }
-
-    /** Igual que [showAddToPlaylist] pero para varias canciones a la vez (ver
-     *  `MainActivity.showAddToPlaylistForSelection`). */
-    private fun showAddToPlaylistForQueueSelection(selected: List<Song>) {
-        playerViewModel.clearQueueSelection()
-        SongActions.showAddToPlaylist(viewLifecycleOwner, childFragmentManager, selected)
-    }
-
-    private fun showMetadataEditorForQueueSelection(selected: List<Song>) {
-        playerViewModel.clearQueueSelection()
-        if (childFragmentManager.findFragmentByTag(TAG_METADATA_EDITOR) == null) {
-            MetadataEditorDialogFragment.newInstance(selected.map { it.id })
-                .show(childFragmentManager, TAG_METADATA_EDITOR)
-        }
-    }
-
-    private fun showEditTagsForQueueSelection(selected: List<Song>) {
-        playerViewModel.clearQueueSelection()
-        if (childFragmentManager.findFragmentByTag(SongTagsDialogFragment.TAG) == null) {
-            SongTagsDialogFragment.newInstance(selected.map { it.id })
-                .show(childFragmentManager, SongTagsDialogFragment.TAG)
-        }
-    }
-
-    /** Igual que [showDeleteSongDialog] pero para varias canciones a la vez (ver
-     *  `MainActivity.showDeleteDialogForSelection`). */
-    private fun showDeleteDialogForQueueSelection(selected: List<Song>) {
-        playerViewModel.clearQueueSelection()
-        SongActions.confirmDelete(requireContext(), selected, playerViewModel.accentTarget.value)
-    }
+    private fun songMenu() = SongMenu(
+        requireContext(), viewLifecycleOwner, childFragmentManager, playerViewModel,
+        goToAlbum = { DetailDialogFragment.showAlbum(requireActivity(), it) },
+        goToArtist = { DetailDialogFragment.showArtist(requireActivity(), it) }
+    )
 
     override fun onDestroyView() {
         // El audio local nunca se pausó por el modo vídeo, así que aquí no hay nada que devolver.
@@ -1659,14 +1554,13 @@ class IPodDialogFragment : DialogFragment() {
         exitVideoAction = null
         // La selección de la cola vive en PlayerViewModel, no aquí (ver su comentario): por eso hay
         // que limpiarla a mano al cerrar la ventana, o seguiría marcada la próxima vez que se abra.
-        playerViewModel.clearQueueSelection()
+        playerViewModel.queueSelection.clear()
         super.onDestroyView()
     }
 
     companion object {
         private const val ARG_SUPPRESS_ENTER_ANIM = "suppress_enter_anim"
         private const val TAG_VIDEO_PICKER = "video_picker"
-        private const val TAG_METADATA_EDITOR = "metadataEditor"
         private const val TAG_LYRICS_SUGGESTIONS = "lyrics_suggestions"
 
         /** Alto/ancho de un vídeo 16:9, para que la pantalla del iPod se ajuste a él en modo vídeo. */

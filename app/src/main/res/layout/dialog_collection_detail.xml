@@ -9,21 +9,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/collectionRoot"
+    android:id="@+id/songListRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/um_background"
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/collectionHeader"
+        android:id="@+id/songListHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/um_surface"
         android:orientation="vertical">
 
         <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/collectionToolbar"
+            android:id="@+id/songListToolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
@@ -112,11 +112,11 @@
 
     <!--
       Solo para un género (ver CollectionDetailDialogFragment): carrusel horizontal con los álbumes
-      que llevan ese género entre los suyos, igual que recyclerDetailAlbums de
+      que llevan ese género entre los suyos, igual que songListCarousel de
       dialog_library_detail.xml en la ficha de un artista. Oculto si no hay ninguno.
     -->
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerCollectionAlbums"
+        android:id="@+id/songListCarousel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
@@ -126,7 +126,7 @@
         tools:listitem="@layout/item_detail_album_card" />
 
     <View
-        android:id="@+id/collectionAlbumsDivider"
+        android:id="@+id/songListCarouselDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="4dp"
@@ -140,7 +140,7 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerCollectionSongs"
+            android:id="@+id/songListRecycler"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"

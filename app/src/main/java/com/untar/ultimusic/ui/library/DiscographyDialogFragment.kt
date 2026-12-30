@@ -1,19 +1,10 @@
 package com.untar.ultimusic.ui.library
 
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.widget.ProgressBar
-import android.widget.TextView
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -24,8 +15,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.ui.PlayerViewModel
 import kotlinx.coroutines.launch
 
@@ -36,8 +28,7 @@ import kotlinx.coroutines.launch
  * de disco+lupa de la ficha de artista (ver [DetailDialogFragment], `menu_library_detail.xml`).
  *
  * De solo lectura, sin ningún resultado que devolver: a diferencia de
- * [com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment] (de donde se copia el andamiaje de
- * carga/vacío/error), aquí no hay nada que elegir, solo que consultar. Mismo patrón de pantalla
+ * [com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment], aquí no hay nada que elegir, solo que consultar. Mismo patrón de pantalla
  * completa que el resto de diálogos de la aplicación.
  */
 class DiscographyDialogFragment : DialogFragment() {
@@ -45,15 +36,9 @@ class DiscographyDialogFragment : DialogFragment() {
     private val viewModel: DiscographyViewModel by viewModels()
     private val playerViewModel: PlayerViewModel by activityViewModels()
 
-    private lateinit var list: RecyclerView
-    private lateinit var loading: ProgressBar
-    private lateinit var messageGroup: View
-    private lateinit var message: TextView
-    private lateinit var retryButton: MaterialButton
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -64,20 +49,13 @@ class DiscographyDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val root = view.findViewById<View>(R.id.discographyRoot)
         val toolbar = view.findViewById<MaterialToolbar>(R.id.discographyToolbar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar)
         toolbar.setNavigationOnClickListener { dismiss() }
 
         val artistName = requireArguments().getString(ARG_ARTIST_NAME).orEmpty()
@@ -87,50 +65,34 @@ class DiscographyDialogFragment : DialogFragment() {
         // disco.
         toolbar.title = albumTitle ?: getString(R.string.discography_title, artistName)
 
-        list = view.findViewById(R.id.discographyList)
-        loading = view.findViewById(R.id.discographyLoading)
-        messageGroup = view.findViewById(R.id.discographyMessageGroup)
-        message = view.findViewById(R.id.discographyMessage)
-        retryButton = view.findViewById(R.id.discographyRetry)
+        val list = view.findViewById<RecyclerView>(R.id.discographyList)
+        val loading = LoadingView(view, content = list, onRetry = viewModel::retry)
 
         val adapter = DiscographyAdapter()
         list.layoutManager = LinearLayoutManager(requireContext())
         list.adapter = adapter
-        retryButton.setOnClickListener { viewModel.retry() }
 
         viewModel.load(requireArguments().getLong(ARG_ARTIST_ID), artistName, albumTitle)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.state.collect { state -> render(state, adapter) }
+                    viewModel.state.collect { state ->
+                        loading.show(
+                            state,
+                            empty = if (albumTitle != null) R.string.discography_empty_album else R.string.discography_empty,
+                            error = R.string.discography_error,
+                            onContent = adapter::submit
+                        )
+                    }
                 }
-                // Regla del proyecto: todo lo amarillo usa el color dinámico (ver
-                // LyricsSuggestionsDialogFragment, de donde se copia este bloque).
+                // Regla del proyecto: todo lo amarillo usa el color dinámico.
                 launch {
                     playerViewModel.accentColor.collect { accent ->
-                        loading.indeterminateTintList = ColorStateList.valueOf(accent)
-                        com.untar.ultimusic.util.AccentTint.textButton(retryButton, accent)
+                        loading.setAccentColor(accent)
                     }
                 }
             }
-        }
-    }
-
-    private fun render(state: DiscographyUiState, adapter: DiscographyAdapter) {
-        loading.isVisible = state is DiscographyUiState.Loading
-        list.isVisible = state is DiscographyUiState.Success
-        messageGroup.isVisible = state is DiscographyUiState.Empty || state is DiscographyUiState.Error
-        retryButton.isVisible = state is DiscographyUiState.Error
-
-        val isAlbumScoped = requireArguments().getString(ARG_ALBUM_TITLE) != null
-        when (state) {
-            is DiscographyUiState.Success -> adapter.submit(state.albums)
-            DiscographyUiState.Empty -> message.setText(
-                if (isAlbumScoped) R.string.discography_empty_album else R.string.discography_empty
-            )
-            DiscographyUiState.Error -> message.setText(R.string.discography_error)
-            DiscographyUiState.Loading -> Unit
         }
     }
 

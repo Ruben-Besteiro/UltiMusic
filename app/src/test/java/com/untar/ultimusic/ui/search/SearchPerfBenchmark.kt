@@ -5,7 +5,7 @@ import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.CoverRef
-import com.untar.ultimusic.util.TextSearch
+import com.untar.ultimusic.helpers.text.TextSearch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.random.Random

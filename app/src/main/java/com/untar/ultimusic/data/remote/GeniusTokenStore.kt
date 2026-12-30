@@ -1,8 +1,8 @@
 package com.untar.ultimusic.data.remote
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.untar.ultimusic.BuildConfig
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 
 /**
  * Dónde vive el *client access token* de Genius, que a partir de ahora **pone cada usuario**, no la
@@ -48,17 +48,11 @@ object GeniusTokenStore {
      */
     private val TOKEN_SHAPE = Regex("[A-Za-z0-9_-]{40,128}")
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que a [ApiCache] y por el mismo motivo. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /**
      * El token a usar: el que puso el usuario o, si no hay, el de la compilación. Cadena vacía si no

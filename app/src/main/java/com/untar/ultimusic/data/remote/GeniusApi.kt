@@ -1,13 +1,13 @@
 package com.untar.ultimusic.data.remote
 
-import com.untar.ultimusic.util.TextMatch
+import com.untar.ultimusic.helpers.network.HttpClient
+import com.untar.ultimusic.helpers.text.TextMatch
+import java.net.URL
+import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 /**
  * Cliente de la API de Genius, para **enriquecer** el candidato que el usuario elige en el
@@ -63,16 +63,10 @@ import java.net.URLEncoder
 object GeniusApi {
 
     private const val BASE_URL = "https://api.genius.com"
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
 
     /** Cuántos resultados de búsqueda se miran buscando uno que case de verdad. Genius ordena por
      * popularidad, así que si la canción buscada no está entre los primeros es que no la tiene. */
     private const val MAX_HITS_CHECKED = 10
-
-    /** Más corto que el de las búsquedas: en [validateToken] hay alguien mirando la pantalla y
-     *  esperando un sí o un no, así que vale más contestar "no se ha podido comprobar" que tenerlo
-     *  ocho segundos delante de un spinner. */
-    private const val VALIDATION_TIMEOUT_MS = 5_000
 
     /** false si no se ha configurado ningún token (ver el javadoc de la clase): entonces no se
      * llama a Genius siquiera. Se comprueba antes de cada uso para que la app siga siendo usable
@@ -91,24 +85,10 @@ object GeniusApi {
      * que sí a cualquier cosa. Aquí hace falta una petición de verdad, y además sin tocar el
      * [rateLimitGuard]: un token recién pegado no tiene por qué pagar el castigo del anterior.
      */
-    suspend fun validateToken(candidate: String): Boolean = withContext(Dispatchers.IO) {
-        if (candidate.isBlank()) return@withContext false
-        runCatching {
-            val connection = (URL("$BASE_URL/search?q=test").openConnection() as HttpURLConnection)
-                .apply {
-                    setRequestProperty("Authorization", "Bearer ${candidate.trim()}")
-                    setRequestProperty("User-Agent", USER_AGENT)
-                    setRequestProperty("Accept", "application/json")
-                    connectTimeout = VALIDATION_TIMEOUT_MS
-                    readTimeout = VALIDATION_TIMEOUT_MS
-                }
-            try {
-                connection.responseCode == HttpURLConnection.HTTP_OK
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrDefault(false)
-    }
+    suspend fun validateToken(candidate: String): Boolean =
+        candidate.isNotBlank() && HttpClient.accepts(
+            "$BASE_URL/search?q=test", headers = mapOf("Authorization" to "Bearer ${candidate.trim()}")
+        )
 
     /**
      * Lo que Genius aporta sobre un candidato ya elegido. Todos los campos son opcionales: Genius
@@ -282,7 +262,6 @@ object GeniusApi {
                 url = url,
                 service = "Genius",
                 guard = rateLimitGuard,
-                userAgent = USER_AGENT,
                 headers = mapOf("Authorization" to "Bearer ${GeniusTokenStore.token}")
             )
         )

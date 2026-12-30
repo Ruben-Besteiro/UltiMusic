@@ -32,7 +32,6 @@ object DeezerApi {
 
     private const val SEARCH_URL = "https://api.deezer.com/search"
     private const val TRACK_URL = "https://api.deezer.com/track"
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
 
     /** Resultados por página; el scroll infinito del diálogo va pidiendo el resto. */
     private const val PAGE_SIZE = 25
@@ -105,7 +104,6 @@ object DeezerApi {
             url = url,
             service = "Deezer",
             guard = rateLimitGuard,
-            userAgent = USER_AGENT,
             useCache = false
         )
         val json = JSONObject(body)

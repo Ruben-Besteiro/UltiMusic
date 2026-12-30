@@ -1,20 +1,14 @@
 package com.untar.ultimusic.ui.settings
 
-import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.setFragmentResult
@@ -26,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.util.SafStorage
 import kotlinx.coroutines.launch
@@ -78,7 +73,7 @@ class FolderPickerDialogFragment : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
         // Con una sola raíz concedida no hace falta el selector: se entra directamente en ella, como
         // pasaba cuando `UltiMusic` era la única carpeta posible.
         if (roots.size == 1) {
@@ -95,9 +90,7 @@ class FolderPickerDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -107,12 +100,7 @@ class FolderPickerDialogFragment : DialogFragment() {
         emptyView = view.findViewById(R.id.folderPickerEmpty)
         chooseButton = view.findViewById(R.id.btnChooseFolder)
 
-        ViewCompat.setOnApplyWindowInsetsListener(pickerRoot) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(pickerRoot, toolbar)
 
         adapter = FolderPickerAdapter { folder ->
             val rootIndex = currentRootIndex
@@ -140,7 +128,7 @@ class FolderPickerDialogFragment : DialogFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 playerViewModel.accentColor.collect { accent ->
-                    com.untar.ultimusic.util.AccentTint.textButton(chooseButton, accent)
+                    com.untar.ultimusic.helpers.views.AccentTint.textButton(chooseButton, accent)
                 }
             }
         }

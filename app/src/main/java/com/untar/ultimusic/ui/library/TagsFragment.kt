@@ -2,9 +2,7 @@ package com.untar.ultimusic.ui.library
 
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.View
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -14,14 +12,15 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
+import com.untar.ultimusic.helpers.lists.sectionLetter
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
-import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.ui.common.sectionLetter
-import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.launch
 
 /**
@@ -105,12 +104,10 @@ class TagsFragment : Fragment(R.layout.fragment_tags) {
 
     /** Confirmación antes de borrar; mismo patrón que `PlaylistsFragment.showDeleteDialog`. */
     private fun showDeleteTagDialog(tag: TagSummary) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.playlist_delete) // genérico ("Eliminar"), reutilizado tal cual
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.tag_delete_confirm), tag.name))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.playlist_delete) { _, _ -> tagsViewModel.deleteTag(tag.id) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        ConfirmDialog.show(
+            requireContext(), R.string.playlist_delete,
+            ConfirmDialog.textAbout(requireContext(), R.string.tag_delete_confirm, tag.name),
+            playerViewModel.accentTarget.value, positive = R.string.playlist_delete
+        ) { tagsViewModel.deleteTag(tag.id) }
     }
 }

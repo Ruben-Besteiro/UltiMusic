@@ -404,7 +404,7 @@
                 android:focusable="true"
                 android:foreground="@drawable/ipod_lyrics_overlay_button_ripple"
                 android:gravity="center"
-                android:textColor="@android:color/white"
+                android:textColor="@color/um_on_background"
                 android:textSize="16sp"
                 android:visibility="gone" />
 
@@ -446,7 +446,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="8dp"
                 android:text="@string/ipod_lyrics_expand"
-                android:textColor="@android:color/white"
+                android:textColor="@color/um_on_background"
                 android:textSize="13sp" />
             -->
 
@@ -467,7 +467,7 @@
                 android:foreground="@drawable/ipod_lyrics_overlay_button_ripple"
                 android:padding="9dp"
                 android:src="@drawable/ic_edit"
-                android:tint="@android:color/white"
+                android:tint="@color/um_on_background"
                 android:visibility="gone" />
 
             <!-- Mientras LyricsAutoFetcher busca la letra de la canción que suena. Su color lo pone

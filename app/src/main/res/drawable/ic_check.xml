@@ -1,6 +1,6 @@
 <!-- Tick suelto (mismo trazo que ic_check_circle.xml, sin el círculo detrás), para el botón de
      confirmar de AddSongsToTagDialogFragment: a diferencia de ic_check_circle -pensado para ir
-     ENCIMA de bg_circle_selection, siempre blanco fijo-, este lleva tint propio como ic_close.xml,
+     ENCIMA de bg_circle_selection, blanco o negro según el tema-, este lleva tint propio como ic_close.xml,
      para poder vivir suelto en una barra. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

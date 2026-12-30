@@ -11,10 +11,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
+import com.untar.ultimusic.helpers.lists.sectionLetter
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.ui.common.sectionLetter
 import com.untar.ultimusic.util.CoverArt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch

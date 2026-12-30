@@ -15,10 +15,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.DynamicColor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * de [com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment].
  *
  * Dos modos, según [songIds] traiga uno o varios (ver [isMultiEdit], selección múltiple de la
- * pestaña Canciones — [com.untar.ultimusic.ui.MainActivity.showEditTagsForSelection]):
+ * pestaña Canciones — [com.untar.ultimusic.helpers.songs.SongMenu.showForSelection]):
  * - **Canción única**: se COLECCIONA [TagsViewModel.tagsOfSong] EN VIVO, sin botón de aceptar de
  *   verdad -"Aceptar" solo cierra-: cada toque (añadir o quitar) escribe en Room al instante, igual
  *   que [TagPickerDialogFragment] hijo (vía `childFragmentManager`), y este diálogo se repinta solo

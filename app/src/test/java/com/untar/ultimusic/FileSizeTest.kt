@@ -58,25 +58,19 @@ class FileSizeTest {
         /** Se quedan así, cada una por su motivo. */
         val EXCEPTIONS = mapOf(
             // Historial de migraciones ya publicadas: no se toca. Se sube el número al añadir una.
-            "data/db/Migrations.kt" to 458,
-            // Se pasan por poco y son una sola cosa: partirlas no aportaría nada.
-            "ui/editor/AlbumEditorDialogFragment.kt" to 342,
-            "ui/editor/MetadataSuggestionsDialogFragment.kt" to 325,
-            "ui/recount/RecountDialogFragment.kt" to 301
+            "data/db/Migrations.kt" to 458
         )
 
         /** Por dividir. El número solo puede bajar. */
         val PENDING = mapOf(
             "playback/PlaybackService.kt" to 1289,
-            "ui/settings/SettingsDialogFragment.kt" to 1175,
-            "ui/player/IPodDialogFragment.kt" to 1038,
-            "ui/editor/MetadataEditorDialogFragment.kt" to 856,
-            "ui/MainActivity.kt" to 688,
-            "ui/collection/CollectionDetailDialogFragment.kt" to 649,
-            "ui/library/DetailDialogFragment.kt" to 564,
+            "ui/settings/SettingsDialogFragment.kt" to 1151,
+            "ui/player/IPodDialogFragment.kt" to 946,
+            "ui/editor/MetadataEditorDialogFragment.kt" to 601,
+            "ui/MainActivity.kt" to 642,
             "util/LyricsRomanizer.kt" to 440,
             "util/CoverArt.kt" to 411,
-            "ui/search/SearchBarController.kt" to 403
+            "ui/search/SearchBarController.kt" to 367
         )
     }
 }

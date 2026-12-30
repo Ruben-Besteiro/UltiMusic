@@ -10,12 +10,12 @@ import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.data.db.library.AlbumEdit
 import com.untar.ultimusic.data.db.library.LibraryDao
 import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.helpers.text.YouTubeUrl
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.LanguageDetector
 import com.untar.ultimusic.util.LyricsCache
 import com.untar.ultimusic.util.SafStorage
-import com.untar.ultimusic.util.YouTubeUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

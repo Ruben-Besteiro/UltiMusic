@@ -2,6 +2,7 @@ package com.untar.ultimusic.ui.search
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.R
@@ -13,7 +14,7 @@ import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.util.SqlConsole
 import com.untar.ultimusic.util.SqlPlan
 import com.untar.ultimusic.util.SqlSchema
-import com.untar.ultimusic.util.TextSearch
+import com.untar.ultimusic.helpers.text.TextSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -80,9 +81,13 @@ sealed interface SqlOutcome {
  *
  * Vive en el ámbito del propio diálogo, así que al cerrarlo la búsqueda se olvida.
  */
-class SearchViewModel(app: Application) : AndroidViewModel(app) {
+class SearchViewModel @VisibleForTesting internal constructor(
+    app: Application,
+    private val repository: LibraryRepository
+) : AndroidViewModel(app) {
 
-    private val repository = LibraryRepository.get(app)
+    /** El que usa Android para crearlo. */
+    constructor(app: Application) : this(app, LibraryRepository.get(app))
 
     private val _query = MutableStateFlow("")
 
@@ -227,7 +232,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * ¿Está el buscador desplegado? Lo marca [SearchBarController]. Antes el índice se construía al
-     * abrir la app (el controlador observa [results] desde el arranque, con el buscador cerrado) y se
+     * abrir la app (el controlador observa [found] desde el arranque, con el buscador cerrado) y se
      * rehacía con CADA cambio de la fonoteca —letras de todas las canciones incluidas—, que al
      * arrancar en frío son muchos (países de artistas, reconciliación, letras automáticas). Ahora,
      * con el buscador cerrado, no hay ni suscripción a la fonoteca ni trabajo.
@@ -276,25 +281,31 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         .debounce { if (it.isEmpty()) 0L else QUERY_DEBOUNCE_MS }
 
     /**
+     * Lo encontrado y la búsqueda (normalizada) a la que corresponde. Sin ella, una lista vacía de una
+     * búsqueda sería igual que la vacía de no haber escrito nada, y [found] no avisaría del cambio.
+     */
+    data class Found(val query: String = "", val rows: List<SearchResult> = emptyList())
+
+    /**
      * Cerrado → lista vacía sin tocar la fonoteca. Abierto → [combine] de la aguja con el índice que
      * toque: cada tecla solo filtra (el índice ya está hecho), y cada cambio de la fonoteca rehace el
      * índice y vuelve a filtrar, así que los resultados se corrigen solos. [flatMapLatest] cambia de
      * flujo al abrir/cerrar o al cambiar de modo, cancelando el anterior.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val results: StateFlow<List<SearchResult>> = combine(_active, _lyricsMode) { active, lyrics -> active to lyrics }
+    val found: StateFlow<Found> = combine(_active, _lyricsMode) { active, lyrics -> active to lyrics }
         .distinctUntilChanged()
         .flatMapLatest { (active, lyricsMode) ->
             when {
-                !active -> flowOf(emptyList())
+                !active -> flowOf(Found())
                 lyricsMode -> combine(needle, lyricsIndex) { n, idx ->
-                    lyricsMatcher.match(n, idx).map { SearchResult.SongRow(it) }
+                    Found(n, lyricsMatcher.match(n, idx).map { SearchResult.SongRow(it) })
                 }
-                else -> combine(needle, titleIndex) { n, idx -> build(titleMatcher.match(n, idx)) }
+                else -> combine(needle, titleIndex) { n, idx -> Found(n, build(titleMatcher.match(n, idx))) }
             }
         }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Found())
 
     /**
      * Solo las canciones encontradas, en el mismo orden en que se ven. Es lo que se le pasa al
@@ -302,7 +313,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
      * así que suena el resto de resultados a continuación y al acabar se para.
      */
     val matchedSongs: List<Song>
-        get() = ((_sqlOutcome.value as? SqlOutcome.Rows)?.rows ?: results.value)
+        get() = ((_sqlOutcome.value as? SqlOutcome.Rows)?.rows ?: found.value.rows)
             .filterIsInstance<SearchResult.SongRow>().map { it.song }
 
     /**

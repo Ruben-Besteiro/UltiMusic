@@ -8,6 +8,7 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.network.errorWithReason
 import com.untar.ultimusic.model.Song
 import java.io.File
 

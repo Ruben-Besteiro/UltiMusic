@@ -4,7 +4,7 @@ import com.untar.ultimusic.data.db.library.LibraryDao
 import com.untar.ultimusic.data.db.relations.ArtistChannelCandidateRow
 import com.untar.ultimusic.data.remote.YouTubeStatsApi
 import com.untar.ultimusic.data.remote.YouTubeStatsRefresh
-import com.untar.ultimusic.util.YouTubeUrl
+import com.untar.ultimusic.helpers.text.YouTubeUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

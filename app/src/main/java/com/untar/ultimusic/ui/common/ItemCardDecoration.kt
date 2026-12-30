@@ -7,20 +7,21 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewOutlineProvider
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.core.graphics.ColorUtils
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import com.untar.ultimusic.helpers.lists.ScrollbarController
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import kotlinx.coroutines.flow.combine
-import java.util.WeakHashMap
-import kotlinx.coroutines.launch
 import com.untar.ultimusic.util.DynamicColor
+import java.util.WeakHashMap
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
  * Pinta detrás de cada elemento de un RecyclerView un rectángulo de esquinas redondeadas con el

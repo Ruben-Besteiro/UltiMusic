@@ -2,6 +2,7 @@ package com.untar.ultimusic.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import com.untar.ultimusic.ui.CollectionKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,20 +30,14 @@ object CollectionShuffleStore {
 
     private const val PREFS_NAME = "collection_shuffle"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     private val flows = CollectionKind.entries.associateWith { MutableStateFlow(false) }
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs = p
-            for ((kind, flow) in flows) flow.value = p.getBoolean(kind.name, false)
-        }
+    fun init(context: Context) = file.open(context) { p ->
+        for ((kind, flow) in flows) flow.value = p.getBoolean(kind.name, false)
     }
 
     /** Falso (orden de la ficha) si nunca se ha tocado el botón de ese tipo. */

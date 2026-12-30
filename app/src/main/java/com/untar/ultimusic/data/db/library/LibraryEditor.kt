@@ -64,9 +64,7 @@ internal class LibraryEditor(private val dao: LibraryDao) {
         }
 
         // Un artista, álbum o productor del que ya no cuelga ninguna canción deja de tener sentido.
-        dao.pruneOrphanArtists()
-        dao.pruneOrphanAlbums()
-        dao.pruneOrphanProducers()
+        dao.pruneOrphans()
         dao.mergeDuplicateAlbums()
     }
 

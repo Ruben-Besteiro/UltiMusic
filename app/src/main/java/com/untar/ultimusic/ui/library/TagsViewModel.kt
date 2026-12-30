@@ -10,7 +10,7 @@ import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
-import com.untar.ultimusic.util.TextSearch
+import com.untar.ultimusic.helpers.text.TextSearch
 import com.untar.ultimusic.util.sortedByOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -8,21 +8,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/detailRoot"
+    android:id="@+id/songListRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/um_background"
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/detailHeader"
+        android:id="@+id/songListHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/um_surface"
         android:orientation="vertical">
 
         <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/detailToolbar"
+            android:id="@+id/songListToolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
@@ -75,7 +75,7 @@
       pequeña de la tarjeta de la pestaña de Álbumes (item_detail_album_card.xml).
     -->
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerDetailAlbums"
+        android:id="@+id/songListCarousel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
@@ -85,7 +85,7 @@
         tools:listitem="@layout/item_detail_album_card" />
 
     <View
-        android:id="@+id/detailAlbumsDivider"
+        android:id="@+id/songListCarouselDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="4dp"
@@ -99,7 +99,7 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerDetailSongs"
+            android:id="@+id/songListRecycler"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"

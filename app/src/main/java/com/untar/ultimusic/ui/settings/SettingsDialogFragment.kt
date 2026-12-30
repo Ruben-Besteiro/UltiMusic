@@ -3,18 +3,15 @@ package com.untar.ultimusic.ui.settings
 import android.Manifest
 import android.content.Context
 import android.content.res.ColorStateList
-import android.os.Build
-import android.os.Bundle
-import android.net.Uri
-import android.text.TextUtils
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -28,11 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
@@ -52,28 +45,31 @@ import com.google.android.material.slider.Slider
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.AccentThemePreferences
 import com.untar.ultimusic.data.ArtistSeparatorPreferences
+import com.untar.ultimusic.data.BackgroundPreferences
 import com.untar.ultimusic.data.DynamicColorPreferences
 import com.untar.ultimusic.data.KeepScreenOnPreferences
 import com.untar.ultimusic.data.MinDurationPreferences
-import com.untar.ultimusic.data.BackgroundPreferences
 import com.untar.ultimusic.data.SleepTimerPreferences
 import com.untar.ultimusic.data.ThemePreferences
 import com.untar.ultimusic.data.backup.BackupArchive
 import com.untar.ultimusic.data.remote.GeniusTokenStore
 import com.untar.ultimusic.data.remote.YouTubeApiKeyStore
+import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.views.AccentTint
+import com.untar.ultimusic.helpers.views.Keyboard
 import com.untar.ultimusic.model.GreylistFolder
 import com.untar.ultimusic.model.LibraryRoot
+import com.untar.ultimusic.recount.RecountReminder
 import com.untar.ultimusic.ui.BOOST_LIMIT_PERCENT
 import com.untar.ultimusic.ui.BOOST_MAX_PERCENT
 import com.untar.ultimusic.ui.BOOST_MIN_PERCENT
 import com.untar.ultimusic.ui.EqPreset
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.recount.RecountReminder
-import com.untar.ultimusic.ui.recount.RecountDialogFragment
 import com.untar.ultimusic.ui.common.ValueRuler
 import com.untar.ultimusic.ui.editor.GeniusTokenDialogFragment
+import com.untar.ultimusic.ui.recount.RecountDialogFragment
 import com.untar.ultimusic.ui.sort.YouTubeApiKeyDialogFragment
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.AppLocale
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.Headphones
@@ -260,7 +256,7 @@ class SettingsDialogFragment : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -271,9 +267,7 @@ class SettingsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -348,13 +342,7 @@ class SettingsDialogFragment : DialogFragment() {
 
         // La barra de estado es transparente en este tema, así que la toolbar se aparta ella sola
         // de la hora y la batería con un padding del tamaño de ese hueco.
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar, keyboard = true)
 
         toolbar.setNavigationOnClickListener { dismiss() }
 
@@ -410,8 +398,7 @@ class SettingsDialogFragment : DialogFragment() {
         }
         field.setOnEditorActionListener { _, _, _ ->
             normalize()
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(field.windowToken, 0)
+            Keyboard.hide(field)
             field.clearFocus()
             true
         }
@@ -780,13 +767,11 @@ class SettingsDialogFragment : DialogFragment() {
     private fun showRemoveLibraryRootDialog(root: LibraryRoot) {
         val treeUri = Uri.parse(root.path)
         val name = SafStorage.docPathOfTree(treeUri)?.substringAfterLast('/') ?: root.path
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.settings_library_root_delete_desc)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.settings_library_roots_remove_confirm), name))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.dialog_ok) { _, _ -> settingsViewModel.removeLibraryRoot(treeUri) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        ConfirmDialog.show(
+            requireContext(), R.string.settings_library_root_delete_desc,
+            ConfirmDialog.textAbout(requireContext(), R.string.settings_library_roots_remove_confirm, name),
+            playerViewModel.accentTarget.value
+        ) { settingsViewModel.removeLibraryRoot(treeUri) }
     }
 
     /**
@@ -817,13 +802,11 @@ class SettingsDialogFragment : DialogFragment() {
     /** Confirmación antes de quitar una subcarpeta, dejando claro que no se borra del dispositivo. */
     private fun showRemoveGreylistFolderDialog(folder: GreylistFolder) {
         val name = folder.path.substringAfterLast('/')
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.settings_greylist_delete_desc)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.settings_greylist_remove_confirm), name))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.dialog_ok) { _, _ -> settingsViewModel.removeGreylistFolder(folder.path) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        ConfirmDialog.show(
+            requireContext(), R.string.settings_greylist_delete_desc,
+            ConfirmDialog.textAbout(requireContext(), R.string.settings_greylist_remove_confirm, name),
+            playerViewModel.accentTarget.value
+        ) { settingsViewModel.removeGreylistFolder(folder.path) }
     }
 
     /**
@@ -1087,16 +1070,14 @@ class SettingsDialogFragment : DialogFragment() {
     private fun showDeletePresetConfirm() {
         val name = playerViewModel.currentPresetName.value
         if (playerViewModel.userPresets.value.none { it.name == name }) return
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.settings_eq_delete_preset)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.settings_eq_delete_preset_confirm), name))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.dialog_ok) { _, _ ->
-                playerViewModel.deleteUserPreset(name)
-                toast(R.string.settings_eq_preset_deleted)
-            }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        ConfirmDialog.show(
+            requireContext(), R.string.settings_eq_delete_preset,
+            ConfirmDialog.textAbout(requireContext(), R.string.settings_eq_delete_preset_confirm, name),
+            playerViewModel.accentTarget.value
+        ) {
+            playerViewModel.deleteUserPreset(name)
+            toast(R.string.settings_eq_preset_deleted)
+        }
     }
 
     /** "230" -> "230 Hz", "1200" -> "1.2 kHz". Con Locale.ROOT para que el punto no cambie con el idioma. */
@@ -1237,8 +1218,7 @@ class SettingsDialogFragment : DialogFragment() {
         }
         artistGroupingValue.setOnEditorActionListener { _, _, _ ->
             normalizeArtistGroupingInput()
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(artistGroupingValue.windowToken, 0)
+            Keyboard.hide(artistGroupingValue)
             artistGroupingValue.clearFocus()
             true
         }
@@ -1309,13 +1289,10 @@ class SettingsDialogFragment : DialogFragment() {
     private val importBackupLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@registerForActivityResult
-            val dialog = AlertDialog.Builder(requireContext())
-                .setTitle(R.string.settings_backup_import)
-                .setMessage(R.string.settings_backup_import_confirm)
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .setPositiveButton(R.string.dialog_ok) { _, _ -> importBackup(uri) }
-                .show()
-            AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+            ConfirmDialog.show(
+                requireContext(), R.string.settings_backup_import, getString(R.string.settings_backup_import_confirm),
+                playerViewModel.accentTarget.value
+            ) { importBackup(uri) }
         }
 
     private fun setupBackup(exportButton: TextView, importButton: TextView) {
@@ -1575,8 +1552,7 @@ class SettingsDialogFragment : DialogFragment() {
     }
 
     private fun hideKeyboard() {
-        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(valueInput.windowToken, 0)
+        Keyboard.hide(valueInput)
         valueInput.clearFocus()
     }
 

@@ -56,7 +56,7 @@ class AlbumEditorViewModel(app: Application) : AndroidViewModel(app) {
 
     /** True mientras [save] está escribiendo (portada, fila en Room). El diálogo lo consulta al
      * intentar salir para no dejar el guardado a medias: ver
-     * [AlbumEditorDialogFragment.attemptClose]. */
+     * [EditorDialogFragment.attemptClose]. */
     private val _isSaving = MutableStateFlow(false)
     val isSaving = _isSaving.asStateFlow()
 

@@ -15,8 +15,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
@@ -35,7 +35,7 @@ import java.util.Collections
  * [androidx.recyclerview.widget.ItemTouchHelper] de [IPodDialogFragment].
  *
  * Selección múltiple: mantener pulsada una fila la marca (ver [onItemLongClick] y
- * [com.untar.ultimusic.ui.PlayerViewModel.queueSelectedIds]), igual que en la pestaña Canciones
+ * [com.untar.ultimusic.ui.PlayerViewModel.queueSelection]), igual que en la pestaña Canciones
  * (ver [com.untar.ultimusic.ui.songs.SongsAdapter]). Mientras dure, el manejador de arrastre se
  * oculta ([setSelection]): no tiene sentido reordenar con varias filas marcadas a la vez.
  */

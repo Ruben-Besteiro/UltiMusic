@@ -2,34 +2,34 @@ package com.untar.ultimusic.ui
 
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.session.MediaSessionService
+import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.playback.PlaybackService
-import com.untar.ultimusic.ui.common.SongSelection
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.Headphones
+import com.untar.ultimusic.util.RepeatMode
+import com.untar.ultimusic.util.RepeatModeStore
+import kotlin.math.log2
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.log2
 
 /** Progreso de reproducción de la canción actual. */
 data class PlaybackProgress(val positionMs: Long = 0L, val durationMs: Long = 0L)
@@ -459,17 +459,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Selección múltiple por pulsación larga en la cola del iPod (ver [SongSelection] y
      *  [com.untar.ultimusic.ui.player.IPodQueueAdapter]/[com.untar.ultimusic.ui.player.IPodDialogFragment]):
-     *  mismo mecanismo que [com.untar.ultimusic.ui.SongsViewModel.selectedIds], pero vive aquí -no en
+     *  mismo mecanismo que [com.untar.ultimusic.ui.SongsViewModel.selection], pero vive aquí -no en
      *  el propio [com.untar.ultimusic.ui.player.IPodDialogFragment], que se destruye al cerrar la
      *  ventana- porque el iPod se puede cerrar y reabrir sin que la selección tenga por qué
      *  sobrevivir; de hecho conviene que NO sobreviva, así que
      *  [com.untar.ultimusic.ui.player.IPodDialogFragment] la limpia también al cerrarse (ver su
      *  `onDestroyView`). */
-    private val queueSelection = SongSelection()
-    val queueSelectedIds: StateFlow<Set<Long>> = queueSelection.selectedIds
-    fun startQueueSelection(songId: Long) = queueSelection.start(songId)
-    fun toggleQueueSelection(songId: Long) = queueSelection.toggle(songId)
-    fun clearQueueSelection() = queueSelection.clear()
+    val queueSelection = SongSelection()
 
     /** Ver `PlaybackService.removeFromQueue`: quita de la cola las canciones marcadas, nunca la que
      *  suena ahora mismo. */

@@ -10,14 +10,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
-import android.widget.ListPopupWindow
 import android.widget.ImageView
+import android.widget.ListPopupWindow
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentActivity
@@ -30,23 +28,21 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
+import com.untar.ultimusic.helpers.lists.attachSwipeToQueue
+import com.untar.ultimusic.helpers.songs.SongMenu
+import com.untar.ultimusic.helpers.views.Keyboard
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.ui.common.attachSwipeToQueue
-import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
 import com.untar.ultimusic.ui.library.DetailDialogFragment
-import com.untar.ultimusic.ui.library.SongTagsDialogFragment
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.SqlConsole
 import com.untar.ultimusic.util.SqlPlan
 import kotlinx.coroutines.launch
 
 private const val ANIM_DURATION_MS = 180L
-private const val EDITOR_TAG = "metadataEditor"
 
 /**
  * Convierte la barra de búsqueda de [com.untar.ultimusic.ui.MainActivity] en un buscador de verdad,
@@ -129,35 +125,20 @@ class SearchBarController(
             override fun onDestroy(owner: LifecycleOwner) = suggestionPopup.dismiss()
         })
 
+        val songMenu = SongMenu(
+            activity, lifecycleOwner, activity.supportFragmentManager, playerViewModel,
+            goToAlbum = {
+                hideKeyboard()
+                DetailDialogFragment.showAlbum(activity, it)
+            },
+            goToArtist = {
+                hideKeyboard()
+                DetailDialogFragment.showArtist(activity, it)
+            }
+        )
         adapter = SearchAdapter(
             onSongClick = ::playFromResults,
-            onAddToQueue = { song -> playerViewModel.addToQueue(song) },
-            onAddToPlaylist = ::showAddToPlaylist,
-            onEditMetadata = { song ->
-                if (activity.supportFragmentManager.findFragmentByTag(EDITOR_TAG) == null) {
-                    MetadataEditorDialogFragment.newInstance(song.id)
-                        .show(activity.supportFragmentManager, EDITOR_TAG)
-                }
-            },
-            onEditTags = { song ->
-                if (activity.supportFragmentManager.findFragmentByTag(SongTagsDialogFragment.TAG) == null) {
-                    SongTagsDialogFragment.newInstance(song.id)
-                        .show(activity.supportFragmentManager, SongTagsDialogFragment.TAG)
-                }
-            },
-            onDeleteSong = ::showDeleteDialog,
-            onGoToAlbum = { song ->
-                song.album?.let {
-                    hideKeyboard()
-                    DetailDialogFragment.showAlbum(activity, it.id)
-                }
-            },
-            onGoToArtist = { song ->
-                song.artists.firstOrNull()?.let {
-                    hideKeyboard()
-                    DetailDialogFragment.showArtist(activity, it.id)
-                }
-            },
+            onMenu = { anchor, song -> songMenu.show(anchor, song) },
             onAlbumClick = { album ->
                 hideKeyboard()
                 DetailDialogFragment.showAlbum(activity, album.id)
@@ -235,14 +216,14 @@ class SearchBarController(
                 launch {
                     viewModel.lyricsMode.collect { on ->
                         if (lyricsCheck.isChecked != on) lyricsCheck.isChecked = on
-                        if (!sqlMode) showEmptyMessage(viewModel.results.value.isEmpty())
+                        if (!sqlMode) showEmptyMessage(viewModel.found.value)
                     }
                 }
                 launch {
-                    viewModel.results.collect { results ->
+                    viewModel.found.collect { found ->
                         if (sqlMode) return@collect
-                        adapter.submit(results)
-                        showEmptyMessage(results.isEmpty())
+                        adapter.submit(found.rows)
+                        showEmptyMessage(found)
                     }
                 }
                 launch { viewModel.sqlOutcome.collect { if (sqlMode) renderSql() } }
@@ -313,8 +294,8 @@ class SearchBarController(
         browseContent.visibility = View.GONE
         searchResultsContainer.visibility = View.VISIBLE
 
-        showEmptyMessage(viewModel.results.value.isEmpty())
-        searchInput.post { showKeyboard() }
+        showEmptyMessage(viewModel.found.value)
+        searchInput.post { Keyboard.show(searchInput) }
     }
 
     private fun collapse() {
@@ -344,16 +325,16 @@ class SearchBarController(
     }
 
     /** Mensaje del hueco central: cambia según si aún no se ha escrito nada o si no hay resultados. */
-    private fun showEmptyMessage(noResults: Boolean) {
-        emptyView.isVisible = noResults
+    private fun showEmptyMessage(found: SearchViewModel.Found) {
+        emptyView.isVisible = found.rows.isEmpty()
         // La casilla solo está disponible con la lista vacía (recién abierto o sin resultados).
-        lyricsRow.isVisible = noResults && !sqlMode
-        if (!noResults) return
+        lyricsRow.isVisible = found.rows.isEmpty() && !sqlMode
+        if (found.rows.isNotEmpty()) return
         emptyView.setTextColor(activity.getColor(R.color.um_on_background))
 
         val query = viewModel.query.value.trim()
         emptyView.text =
-            if (query.isEmpty()) activity.getString(
+            if (query.isEmpty() || found.query.isEmpty()) activity.getString(
                 if (viewModel.lyricsMode.value) R.string.search_prompt_lyrics else R.string.search_prompt
             )
             else activity.getString(R.string.search_no_results, query)
@@ -375,8 +356,8 @@ class SearchBarController(
         if (on) viewModel.loadSqlSchema()
         if (expanded) {
             if (on) renderSql() else {
-                adapter.submit(viewModel.results.value)
-                showEmptyMessage(viewModel.results.value.isEmpty())
+                adapter.submit(viewModel.found.value.rows)
+                showEmptyMessage(viewModel.found.value)
             }
         }
         if (on) updateSuggestions()
@@ -424,13 +405,10 @@ class SearchBarController(
             is SqlPlan.Write -> {
                 val message = activity.getString(plan.explanation) + "\n\n" +
                     activity.getString(R.string.sql_confirm_command) + "\n" + sql.trim()
-                val dialog = AlertDialog.Builder(activity)
-                    .setTitle(R.string.sql_confirm_title)
-                    .setMessage(message)
-                    .setNegativeButton(R.string.dialog_cancel, null)
-                    .setPositiveButton(R.string.sql_confirm_run) { _, _ -> viewModel.runSql(sql) }
-                    .show()
-                AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+                ConfirmDialog.show(
+                    activity, R.string.sql_confirm_title, message, playerViewModel.accentTarget.value,
+                    positive = R.string.sql_confirm_run
+                ) { viewModel.runSql(sql) }
             }
         }
     }
@@ -486,25 +464,6 @@ class SearchBarController(
         if (index >= 0) playerViewModel.playCollection(songs, index)
     }
 
-    /** Igual que en la pestaña «Canciones»: ver `SongsFragment.showAddToPlaylist`. */
-    private fun showAddToPlaylist(song: Song) {
-        SongActions.showAddToPlaylist(lifecycleOwner, activity.supportFragmentManager, listOf(song))
-    }
-
-    /** Confirmación antes de borrar de verdad el archivo del dispositivo. */
-    private fun showDeleteDialog(song: Song) {
-        SongActions.confirmDelete(activity, listOf(song), playerViewModel.accentTarget.value)
-    }
-
     /** Recoge el teclado. Hace falta antes de abrir una ficha encima (álbum/artista). */
-    private fun hideKeyboard() {
-        val imm = activity.getSystemService(InputMethodManager::class.java)
-        imm?.hideSoftInputFromWindow(searchInput.windowToken, 0)
-    }
-
-    private fun showKeyboard() {
-        searchInput.requestFocus()
-        val imm = activity.getSystemService(InputMethodManager::class.java)
-        imm?.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
-    }
+    private fun hideKeyboard() = Keyboard.hide(searchInput)
 }

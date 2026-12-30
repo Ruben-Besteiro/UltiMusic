@@ -2,12 +2,13 @@ package com.untar.ultimusic.util
 
 import android.content.Context
 import android.net.Uri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.untar.ultimusic.helpers.network.HttpClient
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Descarga una imagen suelta de la red (la portada elegida en el autorrelleno de metadatos, ver
@@ -29,13 +30,6 @@ import java.util.concurrent.TimeUnit
  */
 object NetworkImage {
 
-    /** Mismo dato de contacto que mandan los clientes de API de la app (ver
-     * [com.untar.ultimusic.data.remote.ItunesApi]): identificarse es buena práctica y no cuesta
-     * nada, aunque descargar una imagen del CDN de Apple no lo exija. Se repite aquí en vez de
-     * reutilizar la constante de `ItunesApi` para que los dos archivos sigan siendo
-     * independientes entre sí. */
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
-
     private const val TIMEOUT_MS = 8_000
 
     /** Prefijo de [File.createTempFile] para estos archivos: lo usa también [pruneOldTempFiles]
@@ -56,7 +50,7 @@ object NetworkImage {
     suspend fun download(context: Context, url: String): Uri? = withContext(Dispatchers.IO) {
         runCatching {
             val connection = URL(url).openConnection() as HttpURLConnection
-            connection.setRequestProperty("User-Agent", USER_AGENT)
+            connection.setRequestProperty("User-Agent", HttpClient.USER_AGENT)
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             try {

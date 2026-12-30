@@ -41,43 +41,7 @@
             android:layout_height="match_parent"
             tools:listitem="@layout/item_metadata_suggestion" />
 
-        <!-- Su color se tiñe con el acento dinámico al arrancar (ver el fragmento): por defecto
-             saldría del amarillo fijo de colorPrimary (ver themes.xml), y la regla del proyecto es
-             que todo lo amarillo use el color dinámico. -->
-        <ProgressBar
-            android:id="@+id/suggestionsLoading"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center" />
-
-        <LinearLayout
-            android:id="@+id/suggestionsMessageGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/suggestionsMessage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="@color/um_on_surface_muted"
-                android:textSize="15sp"
-                tools:text="@string/suggestions_empty" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/suggestionsRetry"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/suggestions_retry"
-                android:visibility="gone" />
-
-        </LinearLayout>
+        <include layout="@layout/view_loading_state" />
 
     </FrameLayout>
 

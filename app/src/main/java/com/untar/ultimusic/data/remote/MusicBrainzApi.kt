@@ -4,7 +4,7 @@ import android.net.Uri
 import com.untar.ultimusic.model.DiscographyAlbum
 import com.untar.ultimusic.model.DiscographyTrack
 import com.untar.ultimusic.model.StoreLink
-import com.untar.ultimusic.util.TextMatch
+import com.untar.ultimusic.helpers.text.TextMatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -42,7 +42,6 @@ import java.net.URLEncoder
 object MusicBrainzApi {
 
     private const val BASE_URL = "https://musicbrainz.org/ws/2"
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
 
     /** Cover Art Archive: una imagen por publicación, indexada por el mismo id de MusicBrainz. Se
      *  pide directamente como URL de imagen (redirige al archivo): no hace falta ninguna petición a
@@ -451,7 +450,7 @@ object MusicBrainzApi {
             if (wait > 0) delay(wait)
             lastRequestAtMs = System.currentTimeMillis()
         }
-        return HttpJson.get(url = url, service = "MusicBrainz", guard = rateLimitGuard, userAgent = USER_AGENT)
+        return HttpJson.get(url = url, service = "MusicBrainz", guard = rateLimitGuard)
     }
 
     private val pacingLock = Mutex()

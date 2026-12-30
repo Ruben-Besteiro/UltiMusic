@@ -2,10 +2,10 @@ package com.untar.ultimusic.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.remote.ApiRateLimitException
 import com.untar.ultimusic.data.remote.GeniusApi
 import com.untar.ultimusic.data.remote.ItunesApi
-import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.views.LoadedPages
+import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.MetadataSuggestion
 import com.untar.ultimusic.model.SuggestionKind
 import kotlinx.coroutines.delay
@@ -13,29 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-/** Estado de la búsqueda que pinta [MetadataSuggestionsDialogFragment]. */
-sealed interface SuggestionsUiState {
-    data object Loading : SuggestionsUiState
-
-    /** [hasMore] dice si a iTunes le queda otra página después de esta (ver
-     * [ItunesApi.SearchPage]); [loadingMore] es la página siguiente pidiéndose de fondo,
-     * mientras las ya cargadas se siguen viendo (a diferencia de [Loading], que tapa la lista
-     * entera y solo es para la búsqueda inicial). */
-    data class Success(
-        val suggestions: List<MetadataSuggestion>,
-        val hasMore: Boolean,
-        val loadingMore: Boolean = false
-    ) : SuggestionsUiState
-
-    data object Empty : SuggestionsUiState
-    data object Error : SuggestionsUiState
-
-    /** iTunes nos ha limitado las peticiones. Se separa de [Error] porque "espera un minuto" y
-     *  "comprueba tu conexión" piden cosas distintas al usuario: con el mensaje genérico se pondría
-     *  a darle a Reintentar, que es justo lo que NO ayuda. [retryInSeconds] es cuánto queda. */
-    data class RateLimited(val retryInSeconds: Long) : SuggestionsUiState
-}
 
 /**
  * Busca candidatos de autorrelleno en iTunes para [MetadataSuggestionsDialogFragment]. Sirve
@@ -59,8 +36,8 @@ class MetadataSuggestionsViewModel : ViewModel() {
         const val EMPTY_PAGE_SKIP_DELAY_MS = 1_000L
     }
 
-    private val _state = MutableStateFlow<SuggestionsUiState>(SuggestionsUiState.Loading)
-    val state: StateFlow<SuggestionsUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<LoadingState<LoadedPages<MetadataSuggestion>>>(LoadingState.Loading)
+    val state: StateFlow<LoadingState<LoadedPages<MetadataSuggestion>>> = _state.asStateFlow()
 
     /** Qué se buscó la primera vez, para poder repetir la búsqueda con [retry] sin que quien
      * llame tenga que volver a pasar los argumentos. */
@@ -88,7 +65,7 @@ class MetadataSuggestionsViewModel : ViewModel() {
         val (kind, primary, secondary) = lastQuery ?: return
         nextOffset = 0
         viewModelScope.launch {
-            _state.value = SuggestionsUiState.Loading
+            _state.value = LoadingState.Loading
             val result = runCatching { fetchAccumulating(kind, primary, secondary, offset = 0) }
             _state.value = result.fold(
                 onSuccess = { page ->
@@ -96,18 +73,12 @@ class MetadataSuggestionsViewModel : ViewModel() {
                     if (page.suggestions.isEmpty()) {
                         // Vacía de verdad: o no queda página siguiente, o se agotaron los saltos
                         // de fetchAccumulating sin encontrar ni un candidato aprovechable.
-                        SuggestionsUiState.Empty
+                        LoadingState.Empty
                     } else {
-                        SuggestionsUiState.Success(page.suggestions, page.hasMore)
+                        LoadingState.Success(LoadedPages(page.suggestions, page.hasMore))
                     }
                 },
-                onFailure = { error ->
-                    if (error is ApiRateLimitException) {
-                        SuggestionsUiState.RateLimited(error.retryInSeconds())
-                    } else {
-                        SuggestionsUiState.Error
-                    }
-                }
+                onFailure = { LoadingState.failed(it) }
             )
         }
     }
@@ -115,38 +86,23 @@ class MetadataSuggestionsViewModel : ViewModel() {
     /**
      * Pide la siguiente página y la añade al final de la lista ya mostrada — la llama el diálogo
      * al acercarse el usuario al final de la lista (scroll infinito). Se ignora si ya no queda
-     * página siguiente, si ya hay una pidiéndose, o si el estado actual no es [SuggestionsUiState.
-     * Success] (p. ej. si todavía está cargando la primera búsqueda).
+     * página siguiente, si ya hay una pidiéndose, o si el estado actual no es [LoadingState.Success]
+     * (p. ej. si todavía está cargando la primera búsqueda).
      */
     fun loadMore() {
-        val current = _state.value as? SuggestionsUiState.Success ?: return
+        val current = (_state.value as? LoadingState.Success<LoadedPages<MetadataSuggestion>>)?.content ?: return
         if (!current.hasMore || current.loadingMore) return
         val (kind, primary, secondary) = lastQuery ?: return
 
-        _state.value = current.copy(loadingMore = true)
+        _state.value = LoadingState.Success(current.copy(loadingMore = true))
         viewModelScope.launch {
             val result = runCatching { fetchAccumulating(kind, primary, secondary, offset = nextOffset) }
             _state.value = result.fold(
                 onSuccess = { page ->
                     nextOffset = page.nextOffset
-                    SuggestionsUiState.Success(
-                        suggestions = current.suggestions + page.suggestions,
-                        hasMore = page.hasMore
-                    )
+                    LoadingState.Success(LoadedPages(current.items + page.suggestions, page.hasMore))
                 },
-                // Un fallo al cargar MÁS no debe tirar la lista que ya se veía: se deja la
-                // página siguiente sin cargar (hasMore sigue en true) y el usuario puede volver a
-                // acercarse al final para reintentarlo sin perder lo que ya tenía.
-                //
-                // Con un rate limit sí se corta el scroll infinito (hasMore = false): si no, cada
-                // acercamiento al final volvería a pedir la misma página que acaban de denegarnos,
-                // en bucle y mientras el usuario siga arrastrando. Lo ya cargado se queda intacto.
-                onFailure = { error ->
-                    current.copy(
-                        loadingMore = false,
-                        hasMore = if (error is ApiRateLimitException) false else current.hasMore
-                    )
-                }
+                onFailure = { error -> LoadingState.Success(current.afterFailedPage(error)) }
             )
         }
     }

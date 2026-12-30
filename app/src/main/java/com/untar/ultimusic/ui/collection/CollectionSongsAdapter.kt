@@ -7,17 +7,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
-import com.untar.ultimusic.ui.common.DiffedList
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.AccentTint
+import com.untar.ultimusic.ui.common.detail.SongListAdapter
+import com.untar.ultimusic.ui.common.detail.SongRowCallbacks
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.bindSongSubtitle
@@ -26,7 +26,7 @@ import java.util.Collections
 /**
  * Lista de canciones de la ficha de una lista, un género o una etiqueta (ver
  * [CollectionDetailDialogFragment]): misma fila que la pestaña Canciones (portada + "Título" +
- * subtítulo de dos líneas con visitas de YouTube, ver [bindSongSubtitle]), pero con [onSongClick]
+ * subtítulo de dos líneas con visitas de YouTube, ver [bindSongSubtitle]), pero con [SongRowCallbacks.onClick]
  * avisando de la POSICIÓN en vez de la canción —hace falta para arrancar la
  * reproducción de la colección justo por ahí, ver [com.untar.ultimusic.ui.PlayerViewModel.playCollection]—
  * y, en una lista, un manejador de arrastre para reordenar (ver [reorderable]).
@@ -38,64 +38,26 @@ import java.util.Collections
  * ([removeDescRes]: "Quitar de la lista" o "Quitar de la etiqueta"), porque
  * [CollectionDetailDialogFragment] es quien sabe cuál de las dos se está mirando.
  *
- * Selección múltiple: mantener pulsada una fila la marca (ver [onSongLongClick] y
- * [CollectionDetailViewModel.selectedIds]), igual que en la pestaña Canciones (ver
+ * Selección múltiple: mantener pulsada una fila la marca (ver [SongRowCallbacks.onLongClick] y
+ * [CollectionDetailViewModel.selection]), igual que en la pestaña Canciones (ver
  * [com.untar.ultimusic.ui.songs.SongsAdapter]). Mientras dure, el manejador de arrastre y la X de
- * cada fila se ocultan (ver [setSelection]): no tiene sentido reordenar o quitar una sola fila con
+ * cada fila se ocultan: no tiene sentido reordenar o quitar una sola fila con
  * varias marcadas a la vez, esas acciones masivas viven en el menú de 3 puntos de la selección
- * (ver [CollectionDetailDialogFragment.showSelectionMenu]).
+ * (ver [com.untar.ultimusic.helpers.songs.SongMenu]).
  */
 class CollectionSongsAdapter(
     private val reorderable: Boolean,
-    private val onSongClick: (Int) -> Unit,
-    private val onSongLongClick: (Int) -> Unit,
+    private val callbacks: SongRowCallbacks,
     private val onStartDrag: (RecyclerView.ViewHolder) -> Unit,
     private val onReordered: (List<Song>) -> Unit,
-    private val onAddToQueue: (Song) -> Unit,
-    private val onAddToPlaylist: (Song) -> Unit,
-    private val onEditMetadata: (Song) -> Unit,
-    private val onEditTags: (Song) -> Unit,
-    private val onDeleteSong: (Song) -> Unit,
-    private val onGoToAlbum: (Song) -> Unit,
-    private val onGoToArtist: (Song) -> Unit,
     private val onRemove: (Song) -> Unit
-) : RecyclerView.Adapter<CollectionSongsAdapter.SongViewHolder>() {
-
-    private val songs: MutableList<Song> = mutableListOf()
+) : SongListAdapter<CollectionSongsAdapter.SongViewHolder>() {
 
     /** Ver [setRemovable]. */
     private var removable: Boolean = false
 
     @StringRes
     private var removeDescRes: Int = R.string.remove_song_from_tag_desc
-
-    /** Ids de las canciones marcadas; no vacío = selección múltiple activa. */
-    private var selectedIds: Set<Long> = emptySet()
-
-    private var accentColor: Int = com.untar.ultimusic.util.DynamicColor.DEFAULT
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun submit(list: List<Song>) {
-        songs.clear()
-        songs.addAll(list)
-        notifyDataSetChanged()
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun setSelection(ids: Set<Long>) {
-        if (selectedIds == ids) return
-        selectedIds = ids
-        // Sin notifyDataSetChanged: repinta en el sitio las filas que ya hay, sin rehacer la lista.
-        notifyItemRangeChanged(0, itemCount, DiffedList.PAYLOAD_REBIND)
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun setAccentColor(color: Int) {
-        if (accentColor == color) return
-        accentColor = color
-        // Siempre, no solo con selección: el título de cada fila va en el color claro (ver bind).
-        notifyItemRangeChanged(0, itemCount, DiffedList.PAYLOAD_REBIND)
-    }
 
     /** [removable] enseña/oculta la X de cada fila; [descRes] es lo que lee un lector de pantalla al
      *  enfocarla ("Quitar de la lista" o "Quitar de la etiqueta", ver [R.string.remove_song_from_playlist_desc]/
@@ -108,8 +70,6 @@ class CollectionSongsAdapter(
         notifyDataSetChanged()
     }
 
-    fun currentSongs(): List<Song> = songs.toList()
-
     /** Reordena en memoria mientras se arrastra. La persistencia se hace al soltar ([onReordered]). */
     fun moveItem(from: Int, to: Int) {
         Collections.swap(songs, from, to)
@@ -118,10 +78,6 @@ class CollectionSongsAdapter(
 
     /** Al soltar la fila arrastrada, avisa del nuevo orden para persistirlo. */
     fun commitReorder() = onReordered(songs.toList())
-
-    fun songAt(position: Int): Song? = songs.getOrNull(position)
-
-    override fun getItemCount(): Int = songs.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
         val inflater = LayoutInflater.from(parent.context)
@@ -135,15 +91,7 @@ class CollectionSongsAdapter(
             selected = song.id in selectedIds,
             selectionActive = selectedIds.isNotEmpty(),
             accentColor = accentColor,
-            onSongClick = onSongClick,
-            onSongLongClick = onSongLongClick,
-            onAddToQueue = onAddToQueue,
-            onAddToPlaylist = onAddToPlaylist,
-            onEditMetadata = onEditMetadata,
-            onEditTags = onEditTags,
-            onDeleteSong = onDeleteSong,
-            onGoToAlbum = onGoToAlbum,
-            onGoToArtist = onGoToArtist,
+            callbacks = callbacks,
             onRemove = onRemove
         )
     }
@@ -173,15 +121,7 @@ class CollectionSongsAdapter(
             selected: Boolean,
             selectionActive: Boolean,
             accentColor: Int,
-            onSongClick: (Int) -> Unit,
-            onSongLongClick: (Int) -> Unit,
-            onAddToQueue: (Song) -> Unit,
-            onAddToPlaylist: (Song) -> Unit,
-            onEditMetadata: (Song) -> Unit,
-            onEditTags: (Song) -> Unit,
-            onDeleteSong: (Song) -> Unit,
-            onGoToAlbum: (Song) -> Unit,
-            onGoToArtist: (Song) -> Unit,
+            callbacks: SongRowCallbacks,
             onRemove: (Song) -> Unit
         ) {
             title.text = song.title
@@ -207,29 +147,9 @@ class CollectionSongsAdapter(
             removeButton.contentDescription = itemView.context.getString(removeDescRes)
             removeButton.setOnClickListener { onRemove(song) }
 
-            itemView.setOnClickListener { onSongClick(bindingAdapterPosition) }
-            itemView.setOnLongClickListener { onSongLongClick(bindingAdapterPosition); true }
-            more.setOnClickListener { anchor ->
-                PopupMenu(anchor.context, anchor).apply {
-                    menuInflater.inflate(R.menu.menu_song_item, menu)
-                    menu.findItem(R.id.action_go_to_album)?.isVisible = song.album != null
-                    menu.findItem(R.id.action_go_to_artist)?.isVisible = song.artists.isNotEmpty()
-                    setOnMenuItemClickListener { item ->
-                        when (item.itemId) {
-                            R.id.action_add_to_queue -> { onAddToQueue(song); true }
-                            R.id.action_add_to_playlist -> { onAddToPlaylist(song); true }
-                            R.id.action_go_to_album -> { onGoToAlbum(song); true }
-                            R.id.action_go_to_artist -> { onGoToArtist(song); true }
-                            R.id.action_edit_metadata -> { onEditMetadata(song); true }
-                            R.id.action_edit_tags -> { onEditTags(song); true }
-                            R.id.action_share_song -> { com.untar.ultimusic.util.ShareSong.share(anchor.context, song); true }
-                            R.id.action_delete_song -> { onDeleteSong(song); true }
-                            else -> false
-                        }
-                    }
-                    show()
-                }
-            }
+            itemView.setOnClickListener { callbacks.onClick(bindingAdapterPosition) }
+            itemView.setOnLongClickListener { callbacks.onLongClick(bindingAdapterPosition); true }
+            more.setOnClickListener { anchor -> callbacks.onMenu(anchor, song) }
         }
     }
 }

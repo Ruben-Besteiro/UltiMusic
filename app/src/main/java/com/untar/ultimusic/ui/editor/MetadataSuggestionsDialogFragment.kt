@@ -5,18 +5,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.setFragmentResult
@@ -27,7 +21,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.remote.ApiRateLimitException
@@ -35,10 +28,13 @@ import com.untar.ultimusic.data.remote.ApiUnauthorizedException
 import com.untar.ultimusic.data.remote.GeniusApi
 import com.untar.ultimusic.data.remote.ItunesApi
 import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.lists.loadMoreOnScroll
+import com.untar.ultimusic.helpers.views.AccentTint
+import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.model.MetadataSuggestion
 import com.untar.ultimusic.model.SuggestionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.launch
 
 /**
@@ -73,15 +69,11 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
      * instante, antes de que el diálogo termine de cerrarse. */
     private var resultSent = false
 
-    private lateinit var list: RecyclerView
-    private lateinit var loading: ProgressBar
-    private lateinit var messageGroup: View
-    private lateinit var message: TextView
-    private lateinit var retryButton: MaterialButton
+    private lateinit var loading: LoadingView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -92,27 +84,17 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val root = view.findViewById<View>(R.id.suggestionsRoot)
         val toolbar = view.findViewById<MaterialToolbar>(R.id.suggestionsToolbar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar)
         toolbar.setNavigationOnClickListener { dismiss() }
 
-        list = view.findViewById(R.id.suggestionsList)
-        loading = view.findViewById(R.id.suggestionsLoading)
-        messageGroup = view.findViewById(R.id.suggestionsMessageGroup)
-        message = view.findViewById(R.id.suggestionsMessage)
-        retryButton = view.findViewById(R.id.suggestionsRetry)
+        val list = view.findViewById<RecyclerView>(R.id.suggestionsList)
+        loading = LoadingView(view, content = list, onRetry = viewModel::retry)
 
         // Genius solo entra en juego en sugerencias de CANCIÓN y con token utilizable; en cualquier
         // otro caso la carátula es la de iTunes y se sabe ya, sin esperar a nada (ver la cabecera
@@ -125,20 +107,11 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
         )
         list.layoutManager = LinearLayoutManager(requireContext())
         list.adapter = adapter
-        retryButton.setOnClickListener { viewModel.retry() }
 
         // Scroll infinito: al acercarse a las últimas filas (mientras se baja, dy > 0) se pide la
         // página siguiente. loadMore() ya se protege solo contra llamadas repetidas (mira
         // hasMore/loadingMore antes de pedir nada), así que no hace falta ningún guard aquí.
-        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy <= 0) return
-                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                val lastVisible = layoutManager.findLastVisibleItemPosition()
-                val itemCount = recyclerView.adapter?.itemCount ?: 0
-                if (lastVisible >= itemCount - LOAD_MORE_THRESHOLD) viewModel.loadMore()
-            }
-        })
+        list.loadMoreOnScroll(viewModel::loadMore)
 
         viewModel.search(
             kind,
@@ -149,7 +122,9 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.state.collect { state -> render(state, adapter) }
+                    viewModel.state.collect { state ->
+                        loading.show(state, empty = R.string.suggestions_empty) { adapter.submit(it.items, it.loadingMore) }
+                    }
                 }
                 // El spinner de carga y el botón de "Reintentar" salen por defecto de
                 // colorPrimary (amarillo fijo, ver themes.xml); la regla del proyecto es que
@@ -158,32 +133,11 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
                 // AccentTint.kt).
                 launch {
                     playerViewModel.accentColor.collect { accent ->
-                        loading.indeterminateTintList = ColorStateList.valueOf(accent)
-                        AccentTint.textButton(retryButton, accent)
+                        loading.setAccentColor(accent)
                         adapter.setAccent(accent)
                     }
                 }
             }
-        }
-    }
-
-    private fun render(state: SuggestionsUiState, adapter: MetadataSuggestionsAdapter) {
-        loading.isVisible = state is SuggestionsUiState.Loading
-        list.isVisible = state is SuggestionsUiState.Success
-        messageGroup.isVisible = state is SuggestionsUiState.Empty ||
-            state is SuggestionsUiState.Error ||
-            state is SuggestionsUiState.RateLimited
-        // Sin botón de reintentar con un rate limit: reintentar es justo lo que no hay que hacer, y
-        // el freno lo denegaría igualmente sin llegar a salir a la red (ver RateLimitGuard).
-        retryButton.isVisible = state is SuggestionsUiState.Error
-
-        when (state) {
-            is SuggestionsUiState.Success -> adapter.submit(state.suggestions, state.loadingMore)
-            is SuggestionsUiState.Empty -> message.setText(R.string.suggestions_empty)
-            is SuggestionsUiState.Error -> message.setText(R.string.suggestions_error)
-            is SuggestionsUiState.RateLimited ->
-                message.text = getString(R.string.suggestions_rate_limited, state.retryInSeconds)
-            SuggestionsUiState.Loading -> Unit
         }
     }
 
@@ -210,9 +164,7 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
     private fun onSuggestionPicked(suggestion: MetadataSuggestion) {
         if (resultSent) return
         resultSent = true
-        loading.isVisible = true
-        list.isVisible = false
-        messageGroup.isVisible = false
+        loading.setBusy(true)
 
         viewLifecycleOwner.lifecycleScope.launch {
             var tokenInvalid = false
@@ -231,8 +183,7 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
             }
             // Se destapa la lista antes de abrir el diálogo de casillas: si el usuario cancela ahí,
             // vuelve a ver la lista de sugerencias tal cual la dejó, en vez de un spinner colgado.
-            loading.isVisible = false
-            list.isVisible = true
+            loading.setBusy(false)
             showOverwritePicker(suggestion, details, tokenInvalid)
         }
     }
@@ -245,8 +196,8 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
      * Diálogo "Elige qué quieres sobrescribir": una casilla por cada campo que la sugerencia haya
      * traído de verdad (las que no trajeron nada ni se enseñan, no hay nada que ofrecer sobrescribir
      * con ellas), todas marcadas por defecto. Solo al confirmar se manda [RESULT_KEY] con los campos
-     * desmarcados vaciados —lo que para [MetadataEditorDialogFragment.applySuggestion]/
-     * [AlbumEditorDialogFragment.applySuggestion] significa "no toques esto"—, y solo entonces se
+     * desmarcados vaciados —lo que para [EditorDialogFragment.fillFromSuggestion]
+     * significa "no toques esto"—, y solo entonces se
      * cierra este diálogo entero. Al cancelar no se manda nada y se libera [resultSent] para poder
      * elegir otra fila.
      *
@@ -443,11 +394,6 @@ class MetadataSuggestionsDialogFragment : DialogFragment() {
     }
 
     companion object {
-        /** Filas antes del final desde las que ya se pide la página siguiente, para que llegue a
-         * tiempo (cargarla de golpe) antes de que el usuario alcance el final de verdad y vea un
-         * hueco en blanco esperando la respuesta de iTunes. */
-        private const val LOAD_MORE_THRESHOLD = 5
-
         /** Clave con la que el editor escucha el resultado. */
         const val RESULT_KEY = "metadata_suggestions_result"
         const val RESULT_TITLE = "title"

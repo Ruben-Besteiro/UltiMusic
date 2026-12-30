@@ -1,7 +1,7 @@
 package com.untar.ultimusic.data
 
 import android.content.Context
-import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortDirection
 import com.untar.ultimusic.util.SortField
@@ -17,17 +17,11 @@ object SortPreferences {
 
     private const val PREFS_NAME = "library_sort"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /** [SortOption.DEFAULT] si nunca se ha tocado esta pestaña, o si el campo guardado ya no es
      *  válido para ella (ver [LibraryTab.sanitize]: pasa si se cambian los criterios disponibles de

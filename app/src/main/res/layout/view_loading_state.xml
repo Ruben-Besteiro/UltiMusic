@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Carga, mensaje y botón de reintentar, para incluir en un FrameLayout encima de una lista. Los pinta
+  LoadingView. El spinner sale por defecto del amarillo fijo de colorPrimary (ver themes.xml): se tiñe
+  con el color dinámico en LoadingView.setAccentColor.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <ProgressBar
+        android:id="@+id/loadingSpinner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/loadingMessageGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/loadingMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/um_on_surface_muted"
+            android:textSize="15sp"
+            tools:text="@string/suggestions_empty" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/loadingRetry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/suggestions_retry"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+</merge>

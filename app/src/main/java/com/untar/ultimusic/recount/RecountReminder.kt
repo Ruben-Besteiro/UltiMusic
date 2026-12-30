@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -14,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.db.UltiMusicDatabase
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import com.untar.ultimusic.ui.MainActivity
 import java.util.Calendar
 
@@ -53,8 +53,8 @@ object RecountReminder {
     /** Extra con el que la notificación le pide a [MainActivity] que abra el Recount al arrancar. */
     const val EXTRA_OPEN_RECOUNT = "com.untar.ultimusic.OPEN_RECOUNT"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /**
      * Cuándo se instaló la app por primera vez (`PackageInfo.firstInstallTime`, que sobrevive a las
@@ -64,15 +64,10 @@ object RecountReminder {
     private var firstInstallTime: Long = 0L
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            firstInstallTime = runCatching {
-                context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
-            }.getOrDefault(0L)
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
+    fun init(context: Context) = file.open(context) {
+        firstInstallTime = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+        }.getOrDefault(0L)
     }
 
     /**

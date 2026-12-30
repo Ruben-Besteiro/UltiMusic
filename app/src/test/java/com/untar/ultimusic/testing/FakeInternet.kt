@@ -11,6 +11,9 @@ import org.junit.rules.ExternalResource
 /**
  * Internet para los tests: cada petición `https` la contesta [answer] (null = el servidor falla) y
  * ninguna sale de verdad. [requests] son las direcciones pedidas, en orden.
+ *
+ * El test tiene que usar `RobolectricTestRunner`: sin él se carga otra copia de esta clase, y Java no deja
+ * instalarla dos veces en el mismo proceso.
  */
 class FakeInternet : ExternalResource() {
 

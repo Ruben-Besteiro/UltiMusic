@@ -1,9 +1,9 @@
 package com.untar.ultimusic.ui.search
 
+import com.untar.ultimusic.helpers.text.TextSearch
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.TextSearch
 
 /** Un elemento de la biblioteca junto a su nombre visible YA normalizado (ver [TextSearch]). */
 internal class Indexed<T>(val item: T, val key: String)

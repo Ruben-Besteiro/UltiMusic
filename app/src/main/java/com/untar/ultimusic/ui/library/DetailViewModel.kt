@@ -6,33 +6,33 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.songs.SongSelection
+import com.untar.ultimusic.helpers.text.TimeFormat
+import com.untar.ultimusic.helpers.text.formatCompactCount
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.CountrySummary
-import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongSelection
+import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.util.CoverRef
 import com.untar.ultimusic.util.FichaSort
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
-import com.untar.ultimusic.util.TimeFormat
-import com.untar.ultimusic.util.formatCompactCount
 import com.untar.ultimusic.util.sortedByOption
 import com.untar.ultimusic.util.unknownArtist
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
 
 /** Qué se está mirando en la ficha de detalle. */
 /** Qué se está mirando en la ficha de detalle. COUNTRY es el "perfil de artista" de un país (ver
@@ -218,13 +218,9 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     val currentArtistId: Long? get() = resolvedTarget.value?.takeIf { it.first == DetailKind.ARTIST }?.second
 
     /** Selección múltiple por pulsación larga (ver [SongSelection]): mismo mecanismo que
-     *  [com.untar.ultimusic.ui.SongsViewModel.selectedIds], aplicado a la lista de canciones de
+     *  [com.untar.ultimusic.ui.SongsViewModel.selection], aplicado a la lista de canciones de
      *  ESTA ficha (ver [DetailSongsAdapter]/[DetailDialogFragment]). */
-    private val selection = SongSelection()
-    val selectedIds: StateFlow<Set<Long>> = selection.selectedIds
-    fun startSelection(songId: Long) = selection.start(songId)
-    fun toggleSelection(songId: Long) = selection.toggle(songId)
-    fun clearSelection() = selection.clear()
+    val selection = SongSelection()
 
     fun setTarget(kind: DetailKind, id: Long) {
         if (target.value != null) return

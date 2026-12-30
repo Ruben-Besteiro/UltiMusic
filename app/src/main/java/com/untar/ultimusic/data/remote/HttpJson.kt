@@ -1,5 +1,6 @@
 package com.untar.ultimusic.data.remote
 
+import com.untar.ultimusic.helpers.network.HttpClient
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -53,7 +54,6 @@ internal object HttpJson {
         url: String,
         service: String,
         guard: RateLimitGuard,
-        userAgent: String,
         ttlMs: Long = ApiCache.DEFAULT_TTL_MS,
         headers: Map<String, String> = emptyMap(),
         useCache: Boolean = true
@@ -66,7 +66,7 @@ internal object HttpJson {
         while (true) {
             attempt++
             try {
-                return fetch(url, service, guard, userAgent, headers, useCache)
+                return fetch(url, service, guard, headers, useCache)
             } catch (transient: ConnectionFailedException) {
                 if (attempt >= MAX_ATTEMPTS) throw transient.cause as IOException
                 Thread.sleep(RETRY_DELAY_MS * attempt)
@@ -83,12 +83,11 @@ internal object HttpJson {
         url: String,
         service: String,
         guard: RateLimitGuard,
-        userAgent: String,
         headers: Map<String, String>,
         useCache: Boolean
     ): String {
         val connection = URL(url).openConnection() as HttpURLConnection
-        connection.setRequestProperty("User-Agent", userAgent)
+        connection.setRequestProperty("User-Agent", HttpClient.USER_AGENT)
         connection.setRequestProperty("Accept", "application/json")
         headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
         connection.connectTimeout = TIMEOUT_MS

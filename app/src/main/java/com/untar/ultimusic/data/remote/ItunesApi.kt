@@ -2,7 +2,7 @@ package com.untar.ultimusic.data.remote
 
 import com.untar.ultimusic.model.MetadataSuggestion
 import com.untar.ultimusic.model.ReleaseType
-import com.untar.ultimusic.util.TextMatch
+import com.untar.ultimusic.helpers.text.TextMatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -60,7 +60,6 @@ object ItunesApi {
      * [artistCatalogMatches]). */
     private const val LOOKUP_URL = "https://itunes.apple.com/lookup"
 
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
 
     /** Cuántos resultados se piden por página. iTunes admite hasta 200 de golpe, pero se piden de
      * 25 en 25 para que la primera pantalla de sugerencias llegue cuanto antes: el resto lo va
@@ -410,8 +409,7 @@ object ItunesApi {
         val body = HttpJson.get(
             url = url,
             service = "iTunes",
-            guard = rateLimitGuard,
-            userAgent = USER_AGENT
+            guard = rateLimitGuard
         )
         return JSONObject(body).optJSONArray("results") ?: JSONArray()
     }

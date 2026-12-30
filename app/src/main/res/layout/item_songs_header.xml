@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
-        android:textColor="@color/um_on_surface_muted"
+        android:textColor="@color/um_on_background"
         android:textSize="15sp"
         tools:text="119 canciones | 7:38:27" />
 

@@ -1,7 +1,7 @@
 package com.untar.ultimusic.util
 
 import android.content.Context
-import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,23 +26,17 @@ object RepeatModeStore {
     private const val PREFS_NAME = "repeat_mode"
     private const val KEY_MODE = "mode"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     private val _mode = MutableStateFlow(RepeatMode.OFF)
     val mode: StateFlow<RepeatMode> = _mode.asStateFlow()
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs = p
-            _mode.value = p.getString(KEY_MODE, null)
-                ?.let { runCatching { RepeatMode.valueOf(it) }.getOrNull() }
-                ?: RepeatMode.OFF
-        }
+    fun init(context: Context) = file.open(context) { p ->
+        _mode.value = p.getString(KEY_MODE, null)
+            ?.let { runCatching { RepeatMode.valueOf(it) }.getOrNull() }
+            ?: RepeatMode.OFF
     }
 
     fun set(mode: RepeatMode) {

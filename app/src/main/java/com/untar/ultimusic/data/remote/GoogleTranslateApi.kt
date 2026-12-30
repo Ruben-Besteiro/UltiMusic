@@ -3,7 +3,7 @@ package com.untar.ultimusic.data.remote
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.untar.ultimusic.util.HttpStatusException
+import com.untar.ultimusic.helpers.network.HttpStatusException
 import org.json.JSONArray
 import java.io.IOException
 import java.net.HttpURLConnection

@@ -2,27 +2,15 @@ package com.untar.ultimusic.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.untar.ultimusic.data.remote.ApiRateLimitException
 import com.untar.ultimusic.data.remote.LrcLibApi
-import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.network.requestResult
+import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.LyricsSuggestion
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-/** Estado de la búsqueda que pinta [LyricsSuggestionsDialogFragment]. */
-sealed interface LyricsSuggestionsUiState {
-    data object Loading : LyricsSuggestionsUiState
-    data class Success(val suggestions: List<LyricsSuggestion>) : LyricsSuggestionsUiState
-    data object Empty : LyricsSuggestionsUiState
-    data object Error : LyricsSuggestionsUiState
-
-    /** lrclib.net nos ha limitado las peticiones. Se separa de [Error] porque "espera un minuto" y
-     *  "comprueba tu conexión" piden cosas distintas al usuario: con el mensaje genérico se pondría
-     *  a darle a Reintentar, que es justo lo que NO ayuda. [retryInSeconds] es cuánto queda. */
-    data class RateLimited(val retryInSeconds: Long) : LyricsSuggestionsUiState
-}
 
 /**
  * Busca candidatos de letra en lrclib.net para [LyricsSuggestionsDialogFragment]. Mismo patrón que
@@ -31,8 +19,8 @@ sealed interface LyricsSuggestionsUiState {
  */
 class LyricsSuggestionsViewModel : ViewModel() {
 
-    private val _state = MutableStateFlow<LyricsSuggestionsUiState>(LyricsSuggestionsUiState.Loading)
-    val state: StateFlow<LyricsSuggestionsUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<LoadingState<List<LyricsSuggestion>>>(LoadingState.Loading)
+    val state: StateFlow<LoadingState<List<LyricsSuggestion>>> = _state.asStateFlow()
 
     /** Qué se buscó la última vez, para poder repetir la búsqueda con [retry] sin que quien llame
      * tenga que volver a pasar los argumentos. Puede ser la búsqueda automática de título+artista
@@ -43,6 +31,7 @@ class LyricsSuggestionsViewModel : ViewModel() {
     }
 
     private var lastQuery: LastQuery? = null
+    private var searchJob: Job? = null
 
     /** Duración del archivo que se está editando, fija durante toda la vida del diálogo (ver
      * [LrcLibApi.search]): no cambia entre la búsqueda automática y las manuales. */
@@ -77,24 +66,15 @@ class LyricsSuggestionsViewModel : ViewModel() {
 
     private fun runSearch() {
         val query = lastQuery ?: return
-        viewModelScope.launch {
-            _state.value = LyricsSuggestionsUiState.Loading
-            val result = runCatching {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            _state.value = LoadingState.Loading
+            _state.value = LoadingState.ofList(requestResult {
                 when (query) {
                     is LastQuery.Auto -> LrcLibApi.search(query.title, query.artist, songDurationMs)
                     is LastQuery.Manual -> LrcLibApi.search(query.text, songDurationMs)
                 }
-            }
-            _state.value = result.fold(
-                onSuccess = { list -> if (list.isEmpty()) LyricsSuggestionsUiState.Empty else LyricsSuggestionsUiState.Success(list) },
-                onFailure = { error ->
-                    if (error is ApiRateLimitException) {
-                        LyricsSuggestionsUiState.RateLimited(error.retryInSeconds())
-                    } else {
-                        LyricsSuggestionsUiState.Error
-                    }
-                }
-            )
+            })
         }
     }
 }

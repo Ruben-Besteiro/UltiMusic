@@ -7,8 +7,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.CountrySummary
-import com.untar.ultimusic.ui.common.DiffedList
 import com.untar.ultimusic.util.CountryFlags
 
 /**

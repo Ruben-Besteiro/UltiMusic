@@ -10,7 +10,7 @@ import com.untar.ultimusic.data.db.library.AlbumEdit
 import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.CoverArt
-import com.untar.ultimusic.util.YouTubeUrl
+import com.untar.ultimusic.helpers.text.YouTubeUrl
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -108,7 +108,7 @@ class MetadataEditorViewModel(app: Application) : AndroidViewModel(app) {
 
     /** True mientras [save]/[saveMulti] están escribiendo (carátula, miniatura del vídeo, fila en
      * Room). El diálogo lo consulta al intentar salir para no dejar el guardado a medias: ver
-     * [MetadataEditorDialogFragment.attemptClose]. */
+     * [EditorDialogFragment.attemptClose]. */
     private val _isSaving = MutableStateFlow(false)
     val isSaving = _isSaving.asStateFlow()
 

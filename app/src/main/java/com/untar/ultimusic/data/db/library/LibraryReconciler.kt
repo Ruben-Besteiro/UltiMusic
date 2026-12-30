@@ -174,9 +174,7 @@ internal class LibraryReconciler(
             // apunta antes el nombre actual del archivo, por si se renombró desde que se añadieron.
             for (path in expired) dao.setEntryFilenameByPath(path, path.substringAfterLast('/'))
             for (chunk in expired.chunked(500)) dao.deleteSongsByPath(chunk)
-            dao.pruneOrphanArtists()
-            dao.pruneOrphanAlbums()
-            dao.pruneOrphanProducers()
+            dao.pruneOrphans()
         }
     }
 

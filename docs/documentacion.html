@@ -229,6 +229,7 @@
     <a href="#search">ui/search/ <code>· buscador</code></a>
     <a href="#settings">ui/settings/ <code>· ajustes</code></a>
     <a href="#common">ui/common/ <code>· vistas compartidas</code></a>
+    <a href="#helpers">helpers/ <code>· piezas compartidas</code></a>
     <a href="#recount">UltiMusic Recount</a>
     <a href="#sort">ui/sort/ <code>· ordenar</code></a>
     <a href="#preview">ui/preview/ <code>· fragmentos</code></a>
@@ -1144,7 +1145,7 @@
         <ul class="tight">
           <li><code>songs</code> — <code>combine(repository.songs, sort)</code> + <code>sortedByOption</code>. El orden se aplica en Kotlin porque Room no admite un <code>ORDER BY</code> dinámico. <code>sort</code> / <code>setSort(option)</code> lo persisten en <a href="#f-sortprefs">SortPreferences</a>.</li>
           <li><code>loading</code> / <code>progress</code> — ya no son estado propio: salen de <code>repository.reconciling</code> / <code>reconcileProgress</code>, así que reflejan también una reconciliación lanzada desde Ajustes.</li>
-          <li><code>selectedIds</code>, <code>startSelection</code>, <code>toggleSelection</code>, <code>clearSelection</code> — sobre un <a href="#f-songselection">SongSelection</a>.</li>
+          <li><code>selection</code> — las canciones marcadas, en un <a href="#f-songselection">SongSelection</a>.</li>
           <li><code>loadIfNeeded()</code> reconcilia una vez por proceso; <code>reload()</code> siempre; <code>delete(songs)</code> borra una o varias.</li>
         </ul>
         <aside class="concept">
@@ -1161,7 +1162,7 @@
           <li>Cada método público (<code>play</code>, <code>next</code>, <code>skipToPrevious</code>, <code>playFromGenre</code>, <code>selectFromQueue</code>, <code>removeFromQueue</code>, <code>setListaShuffle</code>, <code>resetListaHistory</code>, <code>setVolumeBoost</code>…) reenvía al gemelo del Service a través de <code>withService { … }</code>, que <b>guarda la orden</b> si el Service aún no está listo y vuelve a arrancarlo.</li>
           <li>Cada <code>StateFlow</code> público (<code>currentSong</code>, <code>isPlaying</code>, <code>queue</code>, <code>accentColor</code>…) sigue al homónimo del Service con <code>flatMapLatest</code> + <code>stateIn</code>, con un valor por defecto mientras no esté listo.</li>
           <li><code>ensureServiceRunning()</code> — <b>arranca y enlaza</b> (<code>bindService</code>) el Service. Antes solo se arrancaba, y un Service arrancado sin nadie enlazado es prescindible en cuanto deja de estar en primer plano: tras un rato en segundo plano el sistema lo mataba y <b>cada toque en una canción se descartaba en silencio</b>. Con el enlace, que mantiene este ViewModel, el Service existe garantizado mientras viva la Activity.</li>
-          <li><b>Selección en la cola del iPod</b>: <code>queueSelectedIds</code>, <code>startQueueSelection</code>, <code>toggleQueueSelection</code>, <code>clearQueueSelection</code>. Vive aquí y no en el iPod, que se destruye al cerrarse (y que la limpia en su <code>onDestroyView</code>).</li>
+          <li><b>Selección en la cola del iPod</b>: <code>queueSelection</code>. Vive aquí y no en el iPod, que se destruye al cerrarse (y que la limpia en su <code>onDestroyView</code>).</li>
         </ul>
         <aside class="concept">
           <span class="tag">Diseño · por qué sigue existiendo esta clase</span>
@@ -1279,7 +1280,7 @@
         <ul class="tight">
           <li>Tema de diálogo a pantalla completa; <code>onCreateDialog</code> devuelve un <code>ComponentDialog</code> cuyo «atrás» pasa por <code>animateClose()</code>. Con una selección activa en la cola, «atrás» y la «X» la limpian en vez de cerrar.</li>
           <li><b>Apertura por arrastre</b>: <code>forDrag()</code> crea una instancia sin animación de entrada; <code>followOpenDrag(fraction)</code> la traslada con el dedo (lo llama <a href="#f-miniplayercontroller">MiniPlayerController</a>) y <code>finishOpenDrag(committed)</code> la termina de abrir o la cierra.</li>
-          <li>Observa <code>currentSong</code>, <code>isPlaying</code>, <code>progress</code>, <code>queue + currentIndex</code>, <code>accentColor</code> y <code>queueSelectedIds</code>. Tras cada cambio de cola, <b>centra</b> la fila actual con <code>scrollToPositionWithOffset(index, altura/2)</code>.</li>
+          <li>Observa <code>currentSong</code>, <code>isPlaying</code>, <code>progress</code>, <code>queue + currentIndex</code>, <code>accentColor</code> y <code>queueSelection</code>. Tras cada cambio de cola, <b>centra</b> la fila actual con <code>scrollToPositionWithOffset(index, altura/2)</code>.</li>
           <li>El <b>botón de 3 rayas</b> muestra/oculta la cola por encima de la carátula (con un velo semitransparente). Con selección activa se convierte en el menú de la selección.</li>
           <li><b>La cola</b> (<a href="#f-ipodqueueadapter">IPodQueueAdapter</a>): tocar una fila → <code>selectFromQueue(posición)</code> (que respeta el sistema «sin repeticiones» de las Listas); <b>arrastrar el manejador</b> reordena (<code>attachReorderTouchHelper</code> + <code>reorderQueue</code>); <b>pulsación larga</b> empieza una selección múltiple con su propio menú (<code>menu_queue_selection.xml</code>): quitar de la cola, añadir a playlist, editar metadatos, editar etiquetas y eliminar.</li>
           <li><b>Botón de 3 puntos</b> de la canción que suena: el mismo menú que una fila de Canciones (<code>menu_song_item.xml</code>), ocultando «Ir al álbum/artista» si no tiene.</li>
@@ -1433,8 +1434,8 @@
       </article>
 
       <article class="file" id="f-addsongsdialogs">
-        <header><span class="path">ui/playlists/AddSongsToPlaylistDialogFragment.kt · ui/library/AddSongsToTagDialogFragment.kt</span><span class="role">DialogFragments · añadir varias canciones a un destino</span></header>
-        <p>El «+» de la ficha de una lista o de una etiqueta con membresía real: pantalla completa con un buscador y las canciones que <b>todavía no</b> están, cada una con su casilla (<a href="#f-songcheckboxadapter">SongCheckboxAdapter</a>). Marcar <b>no escribe nada</b>: se acumula en local y el tick de la barra aplica todo de golpe y cierra; la X cierra sin aplicar. Comparten layout (<code>dialog_add_songs.xml</code>) para que no puedan desincronizarse; cambia el destino: <code>PlaylistsViewModel.addSongs</code> (por nombre de archivo) o <code>TagsViewModel.applyTagsToSongs</code> (por id).</p>
+        <header><span class="path">ui/common/AddSongsDialogFragment.kt · SongChecklist.kt · ui/playlists/AddSongsToPlaylistDialogFragment.kt · ui/library/AddSongsToTagDialogFragment.kt</span><span class="role">DialogFragments · añadir varias canciones a un destino</span></header>
+        <p>El «+» de la ficha de una lista o de una etiqueta con membresía real: pantalla completa con un buscador y las canciones que <b>todavía no</b> están, cada una con su casilla (<a href="#f-songcheckboxadapter">SongCheckboxAdapter</a>). Marcar <b>no escribe nada</b>: se acumula en local y el tick de la barra aplica todo de golpe y cierra; la X cierra sin aplicar. Todo eso está en la superclase <code>AddSongsDialogFragment</code>, y lo marcado en <code>SongChecklist</code>: se puede marcar una canción, buscar otra cosa y marcar más, y se añaden todas. Cada subclase solo dice el destino: <code>PlaylistsViewModel.addSongs</code> (por nombre de archivo) o <code>TagsViewModel.applyTagsToSongs</code> (por id).</p>
         <div class="uses"><span class="chip">DialogFragment</span><span class="chip">SongCheckboxAdapter</span></div>
       </article>
     </section>
@@ -1465,7 +1466,7 @@
           </tbody>
         </table>
         <p>La <b>selección múltiple</b> (pulsación larga) oculta el «+» y el aleatorio, cambia el título a «N seleccionadas» y convierte el menú de 3 puntos en el de la selección; «atrás» la limpia en vez de cerrar.</p>
-        <div class="uses"><span class="chip">DialogFragment</span><span class="chip">MiniPlayerController</span><span class="chip">ItemTouchHelper</span><span class="chip">SwipeToQueueGesture</span></div>
+        <div class="uses"><span class="chip">SongListDialogFragment</span><span class="chip">PlaylistReorder</span><span class="chip">PlaylistResumeBlock</span></div>
       </article>
 
       <article class="file" id="f-collectionvm">
@@ -1507,12 +1508,11 @@
       </article>
 
       <article class="file" id="f-libraryadapters">
-        <header><span class="path">ui/library/AlbumsAdapter.kt · PeopleAdapter.kt · GenresAdapter.kt · DetailAlbumsAdapter.kt</span><span class="role">RecyclerView.Adapter</span></header>
+        <header><span class="path">ui/library/AlbumsAdapter.kt · PeopleAdapter.kt · GenresAdapter.kt</span><span class="role">RecyclerView.Adapter</span></header>
         <ul class="tight">
           <li><code>AlbumsAdapter</code> — carátula cuadrada (<a href="#f-squareframe">SquareFrameLayout</a>) + título + artista.</li>
           <li><code>PeopleAdapter</code> — imagen circular + nombre + «N álbumes | N canciones». El círculo sale de un <code>ShapeAppearanceOverlay</code> con <code>cornerSize="50%"</code>.</li>
           <li><code>GenresAdapter</code> — nombre + nº de canciones, sin imagen.</li>
-          <li><code>DetailAlbumsAdapter</code> — el <b>carrusel horizontal</b> de álbumes de la ficha de un artista: la misma tarjeta en pequeño, con el año en el subtítulo.</li>
         </ul>
         <aside class="concept">
           <span class="tag">Android · plurales (&lt;plurals&gt;)</span>
@@ -1539,6 +1539,12 @@
         <div class="uses"><span class="chip">flatMapLatest</span><span class="chip">StateFlow</span><span class="chip">SongSelection</span></div>
       </article>
 
+      <article class="file" id="f-songlistdialog">
+        <header><span class="path">ui/common/detail/SongListDialogFragment.kt · SongListAdapter.kt · CardCarouselAdapter.kt</span><span class="role">base de las dos fichas</span></header>
+        <p>Lo que comparten la <a href="#f-detaildialog">ficha de detalle</a> y la <a href="#f-collectiondialog">ficha de colección</a>, y <b>solo ellas</b>: pantalla completa, cabecera con el acento, barra (aleatorio, ojo, 3 puntos), carrusel de tarjetas, lista de canciones con selección y mini-reproductor. Cada ficha dice qué se enseña con miembros abstractos (<code>songs</code>, <code>cards</code>, <code>screenTitle</code>, <code>sortTab</code>, <code>play</code>…) y rellena huecos (<code>onContentCreated</code>, <code>onAccentChanged</code>, <code>onToolbarRefreshed</code>…). <code>refreshToolbar()</code> es el único sitio que decide título y botones.</p>
+        <p class="note">Lo que también usa otra pantalla no va aquí, sino en su propia clase: <code>SongMenu</code> (menú de 3 puntos de una canción y de la selección), <a href="#f-songselection">SongSelection</a>, <code>SongActions</code> y <code>NameDialog</code> (crear y renombrar).</p>
+      </article>
+
       <article class="file" id="f-detaildialog">
         <header><span class="path">ui/library/DetailDialogFragment.kt</span><span class="role">DialogFragment · la ficha a pantalla completa</span></header>
         <p>Ficha de un álbum o un artista: cabecera teñida con el <b>acento de lo que suena</b> (su versión apagada, <code>DynamicColor.asBackground</code>, con texto e iconos según su luminosidad, <code>DynamicColor.onColor</code>) y, debajo, sus canciones. Lleva su <b>propio mini-reproductor</b> (<a href="#f-miniplayercontroller">MiniPlayerController</a>). En la de artista, encima de las canciones va el carrusel de sus álbumes.</p>
@@ -1549,14 +1555,14 @@
           <li><b>Reproducir</b> (desde la primera) y <b>aleatorio</b>.</li>
           <li><b>3 puntos</b> — en un álbum, <code>menu_album_actions.xml</code>: añadir a lista, añadir a cola, ir al artista, editar metadatos (<a href="#f-albumeditorfragment">editor de álbum</a>) y eliminar (borra todas sus canciones y cierra la ficha). En un artista, <code>menu_artist_actions.xml</code>: <b>renombrar</b> (global, fundiendo si el nombre ya existe). Con selección activa, el menú de la selección.</li>
         </ul>
-        <p class="note">Pinchar una canción → <code>playCollection(canciones, posición, collectionKind)</code>; <code>collectionKind()</code> traduce <code>DetailKind</code> a <code>CollectionKind</code> para el aviso de la cola del iPod. Las aperturas llevan guarda anti-duplicado por tag.</p>
-        <div class="uses"><span class="chip">DialogFragment</span><span class="chip">DynamicColor</span><span class="chip">PopupMenu</span><span class="chip">SortDialogFragment</span></div>
+        <p class="note">Pinchar una canción → <code>playCollection(canciones, posición, collectionKind)</code>; <code>collectionKind</code> traduce <code>DetailKind</code> a <code>CollectionKind</code> para el aviso de la cola del iPod. Las aperturas llevan guarda anti-duplicado por tag.</p>
+        <div class="uses"><span class="chip">SongListDialogFragment</span><span class="chip">PopupMenu</span></div>
       </article>
 
       <article class="file" id="f-detailsongsadapter">
         <header><span class="path">ui/library/DetailSongsAdapter.kt</span><span class="role">RecyclerView.Adapter · canciones de la ficha</span></header>
         <p>Nº de pista, carátula, título/duración y menú de 3 puntos. El número de pista solo se ve en la ficha de álbum, y se saca del enlace con <b>ese</b> álbum (<code>albumId</code>), no de <code>Song.trackNumber</code>: con N:M, una canción tiene una posición distinta en cada álbum. El menú oculta el «Ir a…» de la propia ficha. Admite selección múltiple y se desliza para encolar.</p>
-        <div class="uses"><span class="chip">RecyclerView</span><span class="chip">PopupMenu</span></div>
+        <div class="uses"><span class="chip">SongListAdapter</span></div>
       </article>
 
       <article class="file" id="f-discographydialog">
@@ -1604,6 +1610,12 @@
       <h2>Editor de metadatos — <code>ui/editor/</code></h2>
       <p class="section-intro">«Editar metadatos» abre una pantalla completa donde el usuario reescribe la información de una canción, <b>o de varias a la vez</b>. <b>Es la razón de ser del proyecto</b>: lo que se escribe aquí manda sobre las etiquetas del archivo, se guarda en Room y el escaneo nunca lo pisa. Un álbum tiene su <b>propio</b> editor, más pequeño. Los dos comparten el <b>autorrelleno</b> (iTunes + Genius) y el editor de canción tiene además el <b>buscador de letras</b> (lrclib.net).</p>
       <p>Arriba, la portada <b>cuadrada</b> llega por detrás de la barra de estado, con la toolbar (atrás, título, varita de autorrelleno y guardar) encima y un degradado oscuro detrás. Tocar la imagen abre el selector de fotos. Debajo: título, artista(s), productor(es), el/los <b>grupo(s) de álbum</b> (título + disco + pista, con <b>«+ Añadir otro álbum»</b>) y los bloques «Detalles» y «Grabación original».</p>
+
+      <article class="file" id="f-editorbase">
+        <header><span class="path">ui/editor/EditorDialogFragment.kt · EditorFields.kt</span><span class="role">base de los dos editores</span></header>
+        <p>Lo que comparten el editor de canción y el de álbum: la barra con «Guardar», los <b>cambios sin guardar</b> (<code>markDirty</code>, <code>attemptClose</code>), la portada, los campos que tienen los dos (título, artistas, año y géneros), el tintado de los campos y volcar una sugerencia del autorrelleno. <code>EditorFields.kt</code> son las ayudas para leer y rellenar campos.</p>
+        <div class="uses"><span class="chip">DialogFragment</span><span class="chip">PickVisualMedia</span></div>
+      </article>
 
       <article class="file" id="f-editorfragment">
         <header><span class="path">ui/editor/MetadataEditorDialogFragment.kt</span><span class="role">DialogFragment · la pantalla del editor</span></header>
@@ -1673,6 +1685,11 @@
         <p>Pantalla completa que devuelve el resultado por <code>setFragmentResult</code>. Al tocar una fila pide a Genius lo que iTunes no sabe y <b>solo entonces</b> devuelve el resultado completo (con el spinner encima mientras tanto). <code>coverUrlFor</code> decide la carátula con <b>la misma regla</b> que pinta la lista: si discreparan, el usuario elegiría viendo una y se llevaría otra. El resultado viaja en un <code>Bundle</code> de texto y números (no hay <code>kotlin-parcelize</code>); <code>-1</code> significa «sin dato».</p>
         <p><code>MetadataSuggestionsAdapter</code> pinta carátula, título, «Artista | Álbum | Año» y una insignia con el tipo (Álbum / Single / EP).</p>
         <div class="uses"><span class="chip">DialogFragment</span><span class="chip">setFragmentResult</span><span class="chip">Coil</span></div>
+      </article>
+
+      <article class="file" id="f-keysetup">
+        <header><span class="path">ui/common/KeySetupDialogFragment.kt</span><span class="role">base de los diálogos de claves</span></header>
+        <p>Lo común a configurar <a href="#f-geniustokendialog">Genius</a> y <a href="#f-youtubekeydialog">YouTube</a>: abrir la web en una Custom Tab, recoger la clave del portapapeles al volver, validarla y avisar a quien lo abrió. Cada subclase pone los textos y qué clave es.</p>
       </article>
 
       <article class="file" id="f-geniustokendialog">
@@ -1952,21 +1969,6 @@
         <div class="uses"><span class="chip">FrameLayout</span><span class="chip">onMeasure</span></div>
       </article>
 
-      <article class="file" id="f-verticaldrag">
-        <header><span class="path">ui/common/VerticalDrag.kt</span><span class="role">función de extensión · arrastre vertical de un sentido</span></header>
-        <p>Función suelta (no una clase) que engancha a cualquier <code>View</code> un arrastre vertical de <b>un solo sentido</b>: <code>view.attachVerticalDrag(upward, triggerDistancePx) { onTrigger() }</code>. La vista sigue al dedo con <code>translationY</code> y, al soltar, si se ha arrastrado más de <code>triggerDistancePx</code> llama a <code>onTrigger</code>; si no, vuelve a su sitio animada. Hoy solo la usa <a href="#f-ipoddialog">IPodDialogFragment</a>, para el arrastre hacia <b>abajo</b> que cierra la ventana; el arrastre hacia <b>arriba</b> que la abre desde el mini-reproductor no la reutiliza (ver <a href="#f-miniplayercontroller">MiniPlayerController.setupDrag</a>), porque ahí hay que trasladar una ventana distinta de la que se engancha (la del iPod, que ni existe hasta que empieza el gesto).</p>
-        <ul class="tight">
-          <li><code>upward</code> fija el sentido permitido: si es <code>true</code> solo deja mover la vista hacia arriba (<code>translationY</code> negativo); si es <code>false</code>, solo hacia abajo. El sentido contrario no mueve nada, para no robarle el gesto a algo que sepa hacer mejor uso de él (por ejemplo, un scroll hacia abajo dentro de la cola del iPod).</li>
-          <li>Al superar el <b>touch slop</b> (el umbral estándar de Android para distinguir un toque de un arrastre) en el sentido correcto, se marca <code>dragging = true</code> y se llama a <code>requestDisallowInterceptTouchEvent(true)</code> para que un padre (o un <code>ViewPager2</code>, si lo hubiera) no se quede con el gesto a mitad de camino.</li>
-          <li>Al soltar sin llegar al umbral, se anima de vuelta a <code>translationY = 0</code>. Al superarlo, en cambio, se llama a <code>onTrigger</code> <b>sin tocar</b> la <code>translationY</code> actual: se deja la vista donde la soltó el dedo, para que quien reciba el aviso (<code>IPodDialogFragment.animateClose</code>) pueda seguir animándola desde ahí mismo y el gesto se vea continuo en vez de dar un salto.</li>
-        </ul>
-        <aside class="concept">
-          <span class="tag">Android · por qué <code>setOnTouchListener</code> en el padre no rompe los botones</span>
-          <p>Cuando ningún hijo «clicable» de la vista (un botón, la barra de progreso, la lista) se queda con el toque, este acaba subiendo hasta el <code>onTouchEvent</code> del propio contenedor — que es justo donde escucha esta función. Por eso el arrastre funciona sobre zonas «vacías» (la carátula, los márgenes, un texto) sin desmontar los controles que ya estaban ahí.</p>
-        </aside>
-        <div class="uses"><span class="chip">View.setOnTouchListener</span><span class="chip">MotionEvent</span><span class="chip">ViewConfiguration.scaledTouchSlop</span></div>
-      </article>
-
       <article class="file" id="f-miniplayercontroller">
         <header><span class="path">ui/common/MiniPlayerController.kt</span><span class="role">clase · engancha el mini-reproductor a lo que suena</span></header>
         <p>Todo el comportamiento del mini-reproductor —título, play/pausa, barra de progreso, el toque que abre el iPod, el arrastre que lo abre en vivo y el color dinámico— vivía entero dentro de <a href="#f-mainactivity">MainActivity</a>, que era la <b>única</b> pantalla que lo llevaba. Al añadírselo también a la <a href="#f-detaildialog">ficha de detalle</a> y a la <a href="#f-collectiondialog">ficha de colección</a>, ese código se extrajo a esta clase para no duplicarlo: <code>MiniPlayerController(miniPlayer, progress, playerViewModel, fragmentManager, lifecycleOwner).bind()</code> engancha la vista que le pasen, sea la de la Activity o la de un <code>DialogFragment</code>.</p>
@@ -1979,36 +1981,6 @@
         </ul>
         <p class="note">Lo que <b>no</b> se movió a esta clase: avisar de que el archivo que tocaba sonar ha desaparecido (<code>PlayerViewModel.missingFile</code>, ver <a href="#f-playervm">PlayerViewModel</a>) se quedó en <code>MainActivity.setupMiniPlayer()</code>, porque es un efecto de toda la app (un <code>Toast</code> y sacar la canción de las playlists) y no algo propio del mini-reproductor; como la Activity sigue en marcha por debajo de cualquier <code>DialogFragment</code> a pantalla completa, ese aviso se ve salga la canción por donde salga, aunque la pantalla que esté encima en ese momento no lleve mini-reproductor.</p>
         <div class="uses"><span class="chip">SeekBar</span><span class="chip">repeatOnLifecycle</span><span class="chip">FragmentManager</span><span class="chip">VelocityTracker</span><span class="chip">AccentTint</span></div>
-      </article>
-
-      <article class="file" id="f-scrollbardrag">
-        <header><span class="path">ui/common/ScrollbarDrag.kt</span><span class="role">función de extensión · barra de scroll propia (estilo Phonograph)</span></header>
-        <p>Función de extensión para <code>RecyclerView</code>: <code>recycler.attachScrollbarDrag { posición -&gt; letra }</code>, o <code>recycler.attachScrollbarDrag()</code> a secas si no se quiere la burbuja de la letra. La barra de scroll <b>nativa</b> de Android tiene dos problemas para lo que se quería aquí: solo se deja agarrar con el dedo si la lista ya estaba en movimiento, y su grosor es <i>proporcional</i> a cuánto ocupa lo visible sobre el total (en una lista larga se vuelve un hilo). Por eso esta función no usa la barra nativa en absoluto — los XML de las listas afectadas llevan <code>android:scrollbars="none"</code> — y la sustituye por una vista propia, calcada del comportamiento de <b>~/Phonograph</b> (que a su vez usa una librería de terceros para esto; aquí se reimplementó a mano para no añadir esa dependencia).</p>
-        <ul class="tight">
-          <li>El "pulgar" (<code>thumb</code>) y la burbuja de letra (<code>bubble</code>) son dos <code>View</code>/<code>TextView</code> que la función crea por código y añade como hermanas del <code>RecyclerView</code> dentro de su <code>ViewGroup</code> padre (por eso los seis layouts que la usan meten el <code>RecyclerView</code> en un <code>FrameLayout</code> propio: hace falta un padre donde colgar estas dos vistas). Se posicionan con <code>translationY</code>, no con <i>layout</i>, porque se mueven en cada evento de scroll o de arrastre y recolocar con <i>layout</i> a esa frecuencia sería mucho más caro.</li>
-          <li><b>Tamaño fijo:</b> el pulgar mide siempre 8dp de ancho por 48dp de alto (<code>THUMB_WIDTH_DP</code> / <code>THUMB_HEIGHT_DP</code>), sea cual sea la longitud de la lista — al contrario que la barra nativa, aquí no depende de la proporción visible/total. Los 8dp son a propósito los mismos que la pista del <code>SeekBar</code> de las canciones (<code>res/drawable/seekbar_line.xml</code>), para que las dos barras de la app tengan el mismo grosor.</li>
-          <li><b>La burbuja es un cuadrado fijo de 80dp</b> (<code>BUBBLE_SIZE_DP</code>) con radio de esquina de media anchura, que es lo que la convierte en círculo perfecto; la letra va a 32sp. No es <code>WRAP_CONTENT</code> justamente para que su altura no cambie según la letra que toque, porque de esa altura depende la alineación con el pulgar.</li>
-          <li><b>Pulgar y burbuja comparten centro.</b> Miden distinto (48dp y 80dp), así que si cada uno se colocara por su borde superior acabarían descuadrados en los extremos — que era el fallo que se veía: al llegar abajo del todo el círculo quedaba por debajo del pulgar, y arriba por encima. Ahora <code>moveThumbTo(fracción)</code> calcula <b>un solo centro</b> y de él cuelga a los dos (<code>centro − altura/2</code> cada uno). El recorrido de ese centro deja de margen arriba y abajo media altura del más alto de los dos (<code>halfTallestPx</code>), así que ninguno se sale de la lista jamás.</li>
-          <li><b>No siempre visible:</b> el pulgar nace con <code>alpha = 0f</code> y solo se enseña (<code>showThumb()</code>) al hacer scroll o al empezar a arrastrar; al cabo de un segundo sin actividad (<code>AUTO_HIDE_DELAY_MS</code>) se vuelve a ocultar solo, con un <code>Handler</code> que se reprograma (<code>scheduleHide()</code>) cada vez que hay actividad nueva.</li>
-          <li><b>Hitbox siempre activo:</b> en el <code>ACTION_DOWN</code> se comprueba si el toque cae en la franja de la derecha (<code>event.x &gt;= width - hitboxWidthPx</code>) <i>sin mirar si el pulgar está visible en ese instante</i> — por eso se puede empezar a arrastrar aunque la barra esté oculta. Sí se comprueba <code>isScrollable()</code> (que haya algo que desplazar): si la lista es tan corta que no hace falta scroll, el toque no se intercepta y llega normal a los elementos de debajo.</li>
-          <li><b>Se escucha con <code>addOnItemTouchListener</code>, no con <code>setOnTouchListener</code></b> (ver el recuadro de abajo): con lo segundo la barra <i>solo</i> agarraba si la lista ya venía moviéndose, que era exactamente el fallo que se arrastraba. Al quedarse el gesto también se llama a <code>parent.requestDisallowInterceptTouchEvent(true)</code>, para que un temblor horizontal del dedo no le haga cambiar de pestaña al <a href="#f-mainactivity">ViewPager2</a> que hay por encima.</li>
-          <li>Un toque suelto en la franja (sin arrastrar) <b>no</b> mueve la lista: el salto solo se calcula en los <code>ACTION_MOVE</code>. Lo que sí hace el <code>DOWN</code> es quedarse el gesto, así que ese toque tampoco reproduce la canción que hubiera debajo.</li>
-          <li><code>hitboxWidthDp</code> (24dp por defecto) es deliberadamente más ancho que el pulgar visible (6dp): la zona donde "se nota" que hay barra para agarrar es mayor que lo que se ve, para no obligar a apuntar con precisión de píxel.</li>
-          <li>En <code>ACTION_MOVE</code>, la fracción vertical del toque (<code>event.y / height</code>) se traduce a una posición del adaptador (<code>itemCount * fracción</code>) y se mueve la lista con <code>RecyclerView.scrollBy</code> hasta el desplazamiento en píxeles que le corresponde, calculado con la misma estimación (<code>computeVerticalScrollRange/Offset/Extent</code>) que usa el pulgar, así que los dos nunca se desincronizan. Antes se usaba <code>scrollToPositionWithOffset</code>, que en la rejilla de Álbumes hacía que la lista se recolocara sola justo después de soltar: ese mecanismo de «ancla pendiente» no está pensado para encadenarse en cada frame; <code>scrollBy</code> es lo que usa el <code>FastScroller</code> nativo. Mientras se arrastra, <code>ignoreScrollSync</code> evita que el <i>listener</i> de scroll recoloque el pulgar a la vez.</li>
-          <li><b>Letra al arrastrar:</b> en cada <code>ACTION_MOVE</code> se rellena la burbuja con <code>sectionFor(posición)</code> — la lambda que pasa cada pantalla — y se coloca pegada al pulgar (no a la altura exacta del dedo). <code>sectionFor</code> vive en cada <i>fragment</i> porque solo él sabe qué campo mostrar (el título de la canción/álbum, el nombre de la persona o de la playlist); la función <code>sectionLetter(texto)</code> de este mismo archivo hace el trabajo común (primera letra, en mayúscula, o <code>"#"</code> si no hay texto).</li>
-          <li><b>La burbuja es opcional.</b> <code>sectionFor</code> tiene valor por defecto <code>null</code>, y si no se pasa, el <code>TextView</code> del círculo <b>ni se crea ni se añade</b> al layout: queda solo el pulgar arrastrable. Es lo que hace el <a href="#f-searchbarcontroller">buscador</a>, donde los resultados no están en orden alfabético sino agrupados por secciones y una letra no significaría nada. Como efecto secundario, sin burbuja el margen que la barra deja arriba y abajo (<code>halfTallestPx</code>, media altura del más alto de los dos) se reduce de 40dp a 24dp, así que el pulgar recorre algo más de pantalla.</li>
-          <li>Devuelve un <code>ScrollbarController</code> con <code>setAccentColor(color)</code> para que el pulgar y la burbuja (si la hay) sigan el <b>color dinámico</b> (ver <a href="#f-dynamiccolor">DynamicColor</a>). <b>Lo llaman todas las listas con barra propia</b> —las pestañas, las fichas de detalle y de colección y el <a href="#f-searchbarcontroller">buscador</a>— con <code>playerViewModel.accentColor</code>, el color de lo que suena, para que no haya una barra de un color en una pantalla y de otro en la siguiente.</li>
-          <li>Se usa el acento <b>a plena intensidad</b>, como las pestañas o la barra de progreso, y no la versión apagada <code>DynamicColor.asBackground(...)</code>: esa es solo para fondos que llevan texto encima (la cabecera de la ficha), no para un elemento de primer plano.</li>
-          <li>La usan <a href="#f-songsfragment">SongsFragment</a>, <a href="#f-albumsfragment">AlbumsFragment</a>, <a href="#f-libraryadapters">PeopleFragment</a>, <a href="#f-albumsfragment">GenresFragment</a>, <a href="#f-playlistsfragment">PlaylistsFragment</a>, <a href="#f-detaildialog">DetailDialogFragment</a> y el <a href="#f-searchbarcontroller">buscador</a> (esta última sin burbuja): las siete listas de la app.</li>
-        </ul>
-        <aside class="concept">
-          <span class="tag">Android · quién se queda el toque</span>
-          <p>Un <code>ViewGroup</code> (y un <code>RecyclerView</code> lo es) reparte cada toque en este orden: primero se pregunta a sí mismo si quiere quedárselo (<code>onInterceptTouchEvent</code>), y si dice que no, se lo pasa a sus <b>hijos</b>. El <code>OnTouchListener</code> del contenedor solo entra en juego <i>al final</i>, cuando ningún hijo se lo quedó.</p>
-          <p>Ahí estaba el fallo original de esta barra: escuchaba con <code>setOnTouchListener</code>, y como las filas son clicables (tocar una canción la reproduce), la fila se quedaba el <code>ACTION_DOWN</code> y la barra nunca se enteraba de que empezaba un arrastre. Solo funcionaba si la lista <b>ya venía moviéndose</b>, porque en ese caso el <code>RecyclerView</code> intercepta el toque de entrada (para frenar el scroll) y entonces sí llegaba al listener.</p>
-          <p>La solución es <code>addOnItemTouchListener</code>: es el mecanismo que ofrece el propio <code>RecyclerView</code> para mirar el toque <b>antes que los hijos</b> (se consulta dentro de su <code>onInterceptTouchEvent</code>). Si el listener devuelve <code>true</code> en el <code>DOWN</code>, el <code>RecyclerView</code> le adjudica el gesto entero — manda un <code>ACTION_CANCEL</code> a la fila que lo estuviera recibiendo, para que no se quede «pulsada» ni dispare su click — y el resto del gesto llega por su <code>onTouchEvent</code>.</p>
-        </aside>
-        <p class="note">Este comportamiento está cubierto por un <a href="#tests">test instrumentado</a> (<code>ScrollbarDragTest</code>), que arrastra la barra con la lista parada y comprueba que la lista salta a donde toca.</p>
-        <div class="uses"><span class="chip">RecyclerView</span><span class="chip">RecyclerView.OnItemTouchListener</span><span class="chip">LinearLayoutManager</span><span class="chip">MotionEvent</span><span class="chip">GradientDrawable</span><span class="chip">Handler/Looper</span></div>
       </article>
 
       <article class="file" id="f-infiniteruler">
@@ -2052,22 +2024,6 @@
         <div class="uses"><span class="chip">View personalizada</span><span class="chip">Canvas · onDraw</span><span class="chip">GestureDetector</span><span class="chip">OverScroller</span><span class="chip">onMeasure</span><span class="chip">computeScroll</span></div>
       </article>
 
-      <article class="file" id="f-songselection">
-        <header><span class="path">ui/common/SongSelection.kt</span><span class="role">clase · selección múltiple</span></header>
-        <p>La máquina de estados de la selección por pulsación larga: <code>selectedIds: StateFlow&lt;Set&lt;Long&gt;&gt;</code> (no vacío = selección activa), <code>start(id)</code>, <code>toggle(id)</code> (si se queda vacía, la selección termina sola) y <code>clear()</code>. Nació en la pestaña Canciones y la reutilizan las fichas de detalle y de colección y la cola del iPod, para no repetir la misma lógica en cada ViewModel.</p>
-        <div class="uses"><span class="chip">StateFlow</span></div>
-      </article>
-
-      <article class="file" id="f-swipetoqueue">
-        <header><span class="path">ui/common/SwipeToQueue.kt</span><span class="role">gesto · deslizar para encolar</span></header>
-        <p>Arrastrar una fila de canción hacia la <b>derecha</b> la añade a la cola, como en Spotify: detrás de la fila se revela el icono <code>ic_queue_add</code> con el acento dinámico, la acción se dispara una vez al pasar cierta distancia y la fila <b>siempre vuelve sola</b> a su sitio (no es un <i>swipe-to-delete</i>).</p>
-        <ul class="tight">
-          <li><code>SwipeToQueueGesture</code> encapsula solo el <b>dibujado</b> y el disparo, no el <code>ItemTouchHelper.Callback</code> entero, para poder combinarse con un arrastre vertical de reordenar en la misma lista (solo puede haber un <code>ItemTouchHelper</code> por <code>RecyclerView</code>). El callback anfitrión debe devolver su <code>swipeThreshold</code> (mayor que 1, para que nunca se «confirme») <b>y</b> su <code>swipeEscapeVelocity</code>: sin lo segundo, un golpe rápido de dedo se confirmaba por <b>velocidad</b> y la fila salía disparada fuera de la pantalla.</li>
-          <li><code>attachSwipeToQueue(recycler, accentColor, canSwipe, onSwipe)</code> — la versión lista para usar en las listas sin otro gesto (Canciones, buscador, fichas). <code>canSwipe</code> deja fuera las filas que no son canciones.</li>
-        </ul>
-        <div class="uses"><span class="chip">ItemTouchHelper</span><span class="chip">Canvas</span></div>
-      </article>
-
       <article class="file" id="f-flowlayout">
         <header><span class="path">ui/common/FlowLayout.kt</span><span class="role">ViewGroup · hijos que saltan de línea</span></header>
         <p>Coloca a sus hijos uno detrás de otro y salta de fila cuando el siguiente no cabe, como las palabras de un párrafo. Lo usa la tercera línea de cada canción para las salchichas de sus etiquetas: antes iban en un <code>HorizontalScrollView</code> de una sola línea y se recortaban; así se ven todas, a costa de que la fila crezca. Respeta los márgenes de cada hijo como separación horizontal y vertical.</p>
@@ -2081,11 +2037,104 @@
 
       <article class="file" id="f-songcheckboxadapter">
         <header><span class="path">ui/common/SongCheckboxAdapter.kt</span><span class="role">RecyclerView.Adapter · canciones con casilla</span></header>
-        <p>La lista de los dos diálogos de «añadir varias canciones» (<a href="#f-addsongsdialogs">a una lista o a una etiqueta</a>): una fila pequeña con carátula, título y casilla, sin menú. Las marcadas viven en el fragmento; el adaptador solo pinta (<code>submit</code>/<code>setChecked</code>) y avisa de cada toque (<code>onToggle</code>).</p>
+        <p>La lista de los dos diálogos de «añadir varias canciones» (<a href="#f-addsongsdialogs">a una lista o a una etiqueta</a>): una fila pequeña con carátula, título y casilla, sin menú. Las marcadas viven en <code>SongChecklist</code>; el adaptador solo pinta (<code>submit</code>/<code>setChecked</code>) y avisa de cada toque (<code>onToggle</code>).</p>
         <div class="uses"><span class="chip">RecyclerView</span><span class="chip">MaterialCheckBox</span></div>
       </article>
 
       <p class="note">El antiguo <code>TouchBlockerFrameLayout</code> (que se tragaba los toques sobre el vídeo de YouTube) se eliminó: ahora el reproductor de YouTube muestra sus mandos reales y debe recibir los toques (ver <a href="#video">modo vídeo</a>).</p>
+    </section>
+
+    <!-- ================= HELPERS ================= -->
+    <section id="helpers">
+      <h2>Piezas compartidas — <code>helpers/</code></h2>
+      <p class="section-intro">Lo que usan <b>varias pantallas sin relación entre sí</b>, para no repetirlo en cada una. Si algo solo lo comparten dos o tres pantallas que son «la misma cosa», no va aquí sino en una superclase dentro de <code>ui/</code> (<a href="#f-songlistdialog">SongListDialogFragment</a>, <a href="#f-editorbase">EditorDialogFragment</a>, <a href="#f-addsongsdialogs">AddSongsDialogFragment</a>, <a href="#f-keysetup">KeySetupDialogFragment</a>).</p>
+
+      <article class="file" id="f-helpers-dialogs">
+        <header><span class="path">helpers/dialogs/ FullScreenDialog · ConfirmDialog · NameDialog</span><span class="role">diálogos</span></header>
+        <ul class="tight">
+          <li><code>FullScreenDialog</code> — lo que necesita un <code>DialogFragment</code> para ocupar toda la pantalla (<code>setStyle</code> en <code>onCreate</code>, <code>expand</code> en <code>onStart</code>) y apartarse de las barras del sistema y del teclado (<code>avoidSystemBars</code>).</li>
+          <li><code>ConfirmDialog</code> — «¿seguro?»: un texto, un botón que lo hace y otro que no hace nada, teñidos con el acento.</li>
+          <li><code>NameDialog</code> — pedir un nombre (crear y renombrar).</li>
+        </ul>
+      </article>
+
+      <article class="file" id="f-loadingstate">
+        <header><span class="path">helpers/views/LoadingState.kt · LoadingView.kt</span><span class="role">estado de algo que se pide a internet</span></header>
+        <p><code>LoadingState</code> dice en qué punto está una petición (sin pedir, cargando, con contenido, vacía, error o limitada) y <code>LoadingView</code> lo pinta: spinner, mensaje con «Reintentar» o contenido, nunca dos a la vez. Las vistas vienen de <code>view_loading_state.xml</code>. Con un límite de peticiones <b>no</b> sale «Reintentar»: es justo lo que no hay que hacer. <code>LoadedPages</code> guarda lo cargado de una lista con scroll infinito: si falla la página siguiente, lo que ya se veía se queda.</p>
+        <div class="uses"><span class="chip">StateFlow</span><span class="chip">include · merge</span></div>
+      </article>
+
+      <article class="file" id="f-helpers-varios">
+        <header><span class="path">helpers/ Keyboard · AccentTint · PersonRow · AlbumRow · DiffedList · loadMoreOnScroll · PreferencesFile · HttpClient · SongMenu · SongActions</span><span class="role">el resto</span></header>
+        <ul class="tight">
+          <li><code>views/</code> — <code>Keyboard</code> (enseñar y recoger el teclado), <code>SystemBars</code> (contenido hasta detrás de la hora, con iconos oscuros o claros según el fondo) y <a href="#f-accenttint">AccentTint</a>.</li>
+          <li><code>lists/</code> — <code>AlbumRow</code> y <code>PersonRow</code> (la fila de un álbum o un artista, en su pestaña y en el buscador), <code>DiffedList</code> (repinta solo lo que cambia) y <code>loadMoreOnScroll</code> (pide la página siguiente al acercarse al final).</li>
+          <li><code>preferences/PreferencesFile</code> — un archivo de <code>SharedPreferences</code> que se abre una vez al arrancar y luego se lee sin <code>Context</code>. Los nombres de archivo no se pueden cambiar: son los que ya hay en los móviles y en las copias de seguridad.</li>
+          <li><code>network/HttpClient</code> — con qué nombre se identifica la app en internet y la comprobación de una clave. <code>requestResult</code> es el <code>runCatching</code> de las peticiones que se pueden cancelar: una búsqueda sustituida por otra no llega a pintar nada.</li>
+          <li><code>songs/</code> — <code>SongMenu</code> (menú de 3 puntos de una canción y de la selección) y <code>SongActions</code> (borrar, añadir a una lista).</li>
+        </ul>
+      </article>
+
+      <article class="file" id="f-verticaldrag">
+        <header><span class="path">helpers/views/VerticalDrag.kt</span><span class="role">función de extensión · arrastre vertical de un sentido</span></header>
+        <p>Función suelta (no una clase) que engancha a cualquier <code>View</code> un arrastre vertical de <b>un solo sentido</b>: <code>view.attachVerticalDrag(upward, triggerDistancePx) { onTrigger() }</code>. La vista sigue al dedo con <code>translationY</code> y, al soltar, si se ha arrastrado más de <code>triggerDistancePx</code> llama a <code>onTrigger</code>; si no, vuelve a su sitio animada. Hoy solo la usa <a href="#f-ipoddialog">IPodDialogFragment</a>, para el arrastre hacia <b>abajo</b> que cierra la ventana; el arrastre hacia <b>arriba</b> que la abre desde el mini-reproductor no la reutiliza (ver <a href="#f-miniplayercontroller">MiniPlayerController.setupDrag</a>), porque ahí hay que trasladar una ventana distinta de la que se engancha (la del iPod, que ni existe hasta que empieza el gesto).</p>
+        <ul class="tight">
+          <li><code>upward</code> fija el sentido permitido: si es <code>true</code> solo deja mover la vista hacia arriba (<code>translationY</code> negativo); si es <code>false</code>, solo hacia abajo. El sentido contrario no mueve nada, para no robarle el gesto a algo que sepa hacer mejor uso de él (por ejemplo, un scroll hacia abajo dentro de la cola del iPod).</li>
+          <li>Al superar el <b>touch slop</b> (el umbral estándar de Android para distinguir un toque de un arrastre) en el sentido correcto, se marca <code>dragging = true</code> y se llama a <code>requestDisallowInterceptTouchEvent(true)</code> para que un padre (o un <code>ViewPager2</code>, si lo hubiera) no se quede con el gesto a mitad de camino.</li>
+          <li>Al soltar sin llegar al umbral, se anima de vuelta a <code>translationY = 0</code>. Al superarlo, en cambio, se llama a <code>onTrigger</code> <b>sin tocar</b> la <code>translationY</code> actual: se deja la vista donde la soltó el dedo, para que quien reciba el aviso (<code>IPodDialogFragment.animateClose</code>) pueda seguir animándola desde ahí mismo y el gesto se vea continuo en vez de dar un salto.</li>
+        </ul>
+        <aside class="concept">
+          <span class="tag">Android · por qué <code>setOnTouchListener</code> en el padre no rompe los botones</span>
+          <p>Cuando ningún hijo «clicable» de la vista (un botón, la barra de progreso, la lista) se queda con el toque, este acaba subiendo hasta el <code>onTouchEvent</code> del propio contenedor — que es justo donde escucha esta función. Por eso el arrastre funciona sobre zonas «vacías» (la carátula, los márgenes, un texto) sin desmontar los controles que ya estaban ahí.</p>
+        </aside>
+        <div class="uses"><span class="chip">View.setOnTouchListener</span><span class="chip">MotionEvent</span><span class="chip">ViewConfiguration.scaledTouchSlop</span></div>
+      </article>
+
+      <article class="file" id="f-scrollbardrag">
+        <header><span class="path">helpers/lists/ScrollbarDrag.kt</span><span class="role">función de extensión · barra de scroll propia (estilo Phonograph)</span></header>
+        <p>Función de extensión para <code>RecyclerView</code>: <code>recycler.attachScrollbarDrag { posición -&gt; letra }</code>, o <code>recycler.attachScrollbarDrag()</code> a secas si no se quiere la burbuja de la letra. La barra de scroll <b>nativa</b> de Android tiene dos problemas para lo que se quería aquí: solo se deja agarrar con el dedo si la lista ya estaba en movimiento, y su grosor es <i>proporcional</i> a cuánto ocupa lo visible sobre el total (en una lista larga se vuelve un hilo). Por eso esta función no usa la barra nativa en absoluto — los XML de las listas afectadas llevan <code>android:scrollbars="none"</code> — y la sustituye por una vista propia, calcada del comportamiento de <b>~/Phonograph</b> (que a su vez usa una librería de terceros para esto; aquí se reimplementó a mano para no añadir esa dependencia).</p>
+        <ul class="tight">
+          <li>El "pulgar" (<code>thumb</code>) y la burbuja de letra (<code>bubble</code>) son dos <code>View</code>/<code>TextView</code> que la función crea por código y añade como hermanas del <code>RecyclerView</code> dentro de su <code>ViewGroup</code> padre (por eso los seis layouts que la usan meten el <code>RecyclerView</code> en un <code>FrameLayout</code> propio: hace falta un padre donde colgar estas dos vistas). Se posicionan con <code>translationY</code>, no con <i>layout</i>, porque se mueven en cada evento de scroll o de arrastre y recolocar con <i>layout</i> a esa frecuencia sería mucho más caro.</li>
+          <li><b>Tamaño fijo:</b> el pulgar mide siempre 8dp de ancho por 48dp de alto (<code>THUMB_WIDTH_DP</code> / <code>THUMB_HEIGHT_DP</code>), sea cual sea la longitud de la lista — al contrario que la barra nativa, aquí no depende de la proporción visible/total. Los 8dp son a propósito los mismos que la pista del <code>SeekBar</code> de las canciones (<code>res/drawable/seekbar_line.xml</code>), para que las dos barras de la app tengan el mismo grosor.</li>
+          <li><b>La burbuja es un cuadrado fijo de 80dp</b> (<code>BUBBLE_SIZE_DP</code>) con radio de esquina de media anchura, que es lo que la convierte en círculo perfecto; la letra va a 32sp. No es <code>WRAP_CONTENT</code> justamente para que su altura no cambie según la letra que toque, porque de esa altura depende la alineación con el pulgar.</li>
+          <li><b>Pulgar y burbuja comparten centro.</b> Miden distinto (48dp y 80dp), así que si cada uno se colocara por su borde superior acabarían descuadrados en los extremos — que era el fallo que se veía: al llegar abajo del todo el círculo quedaba por debajo del pulgar, y arriba por encima. Ahora <code>moveThumbTo(fracción)</code> calcula <b>un solo centro</b> y de él cuelga a los dos (<code>centro − altura/2</code> cada uno). El recorrido de ese centro deja de margen arriba y abajo media altura del más alto de los dos (<code>halfTallestPx</code>), así que ninguno se sale de la lista jamás.</li>
+          <li><b>No siempre visible:</b> el pulgar nace con <code>alpha = 0f</code> y solo se enseña (<code>showThumb()</code>) al hacer scroll o al empezar a arrastrar; al cabo de un segundo sin actividad (<code>AUTO_HIDE_DELAY_MS</code>) se vuelve a ocultar solo, con un <code>Handler</code> que se reprograma (<code>scheduleHide()</code>) cada vez que hay actividad nueva.</li>
+          <li><b>Hitbox siempre activo:</b> en el <code>ACTION_DOWN</code> se comprueba si el toque cae en la franja de la derecha (<code>event.x &gt;= width - hitboxWidthPx</code>) <i>sin mirar si el pulgar está visible en ese instante</i> — por eso se puede empezar a arrastrar aunque la barra esté oculta. Sí se comprueba <code>isScrollable()</code> (que haya algo que desplazar): si la lista es tan corta que no hace falta scroll, el toque no se intercepta y llega normal a los elementos de debajo.</li>
+          <li><b>Se escucha con <code>addOnItemTouchListener</code>, no con <code>setOnTouchListener</code></b> (ver el recuadro de abajo): con lo segundo la barra <i>solo</i> agarraba si la lista ya venía moviéndose, que era exactamente el fallo que se arrastraba. Al quedarse el gesto también se llama a <code>parent.requestDisallowInterceptTouchEvent(true)</code>, para que un temblor horizontal del dedo no le haga cambiar de pestaña al <a href="#f-mainactivity">ViewPager2</a> que hay por encima.</li>
+          <li>Un toque suelto en la franja (sin arrastrar) <b>no</b> mueve la lista: el salto solo se calcula en los <code>ACTION_MOVE</code>. Lo que sí hace el <code>DOWN</code> es quedarse el gesto, así que ese toque tampoco reproduce la canción que hubiera debajo.</li>
+          <li><code>hitboxWidthDp</code> (24dp por defecto) es deliberadamente más ancho que el pulgar visible (6dp): la zona donde "se nota" que hay barra para agarrar es mayor que lo que se ve, para no obligar a apuntar con precisión de píxel.</li>
+          <li>En <code>ACTION_MOVE</code>, la fracción vertical del toque (<code>event.y / height</code>) se traduce a una posición del adaptador (<code>itemCount * fracción</code>) y se mueve la lista con <code>RecyclerView.scrollBy</code> hasta el desplazamiento en píxeles que le corresponde, calculado con la misma estimación (<code>computeVerticalScrollRange/Offset/Extent</code>) que usa el pulgar, así que los dos nunca se desincronizan. Antes se usaba <code>scrollToPositionWithOffset</code>, que en la rejilla de Álbumes hacía que la lista se recolocara sola justo después de soltar: ese mecanismo de «ancla pendiente» no está pensado para encadenarse en cada frame; <code>scrollBy</code> es lo que usa el <code>FastScroller</code> nativo. Mientras se arrastra, <code>ignoreScrollSync</code> evita que el <i>listener</i> de scroll recoloque el pulgar a la vez.</li>
+          <li><b>Letra al arrastrar:</b> en cada <code>ACTION_MOVE</code> se rellena la burbuja con <code>sectionFor(posición)</code> — la lambda que pasa cada pantalla — y se coloca pegada al pulgar (no a la altura exacta del dedo). <code>sectionFor</code> vive en cada <i>fragment</i> porque solo él sabe qué campo mostrar (el título de la canción/álbum, el nombre de la persona o de la playlist); la función <code>sectionLetter(texto)</code> de este mismo archivo hace el trabajo común (primera letra, en mayúscula, o <code>"#"</code> si no hay texto).</li>
+          <li><b>La burbuja es opcional.</b> <code>sectionFor</code> tiene valor por defecto <code>null</code>, y si no se pasa, el <code>TextView</code> del círculo <b>ni se crea ni se añade</b> al layout: queda solo el pulgar arrastrable. Es lo que hace el <a href="#f-searchbarcontroller">buscador</a>, donde los resultados no están en orden alfabético sino agrupados por secciones y una letra no significaría nada. Como efecto secundario, sin burbuja el margen que la barra deja arriba y abajo (<code>halfTallestPx</code>, media altura del más alto de los dos) se reduce de 40dp a 24dp, así que el pulgar recorre algo más de pantalla.</li>
+          <li>Devuelve un <code>ScrollbarController</code> con <code>setAccentColor(color)</code> para que el pulgar y la burbuja (si la hay) sigan el <b>color dinámico</b> (ver <a href="#f-dynamiccolor">DynamicColor</a>). <b>Lo llaman todas las listas con barra propia</b> —las pestañas, las fichas de detalle y de colección y el <a href="#f-searchbarcontroller">buscador</a>— con <code>playerViewModel.accentColor</code>, el color de lo que suena, para que no haya una barra de un color en una pantalla y de otro en la siguiente.</li>
+          <li>Se usa el acento <b>a plena intensidad</b>, como las pestañas o la barra de progreso, y no la versión apagada <code>DynamicColor.asBackground(...)</code>: esa es solo para fondos que llevan texto encima (la cabecera de la ficha), no para un elemento de primer plano.</li>
+          <li>La usan <a href="#f-songsfragment">SongsFragment</a>, <a href="#f-albumsfragment">AlbumsFragment</a>, <a href="#f-libraryadapters">PeopleFragment</a>, <a href="#f-albumsfragment">GenresFragment</a>, <a href="#f-playlistsfragment">PlaylistsFragment</a>, <a href="#f-detaildialog">DetailDialogFragment</a> y el <a href="#f-searchbarcontroller">buscador</a> (esta última sin burbuja): las siete listas de la app.</li>
+        </ul>
+        <aside class="concept">
+          <span class="tag">Android · quién se queda el toque</span>
+          <p>Un <code>ViewGroup</code> (y un <code>RecyclerView</code> lo es) reparte cada toque en este orden: primero se pregunta a sí mismo si quiere quedárselo (<code>onInterceptTouchEvent</code>), y si dice que no, se lo pasa a sus <b>hijos</b>. El <code>OnTouchListener</code> del contenedor solo entra en juego <i>al final</i>, cuando ningún hijo se lo quedó.</p>
+          <p>Ahí estaba el fallo original de esta barra: escuchaba con <code>setOnTouchListener</code>, y como las filas son clicables (tocar una canción la reproduce), la fila se quedaba el <code>ACTION_DOWN</code> y la barra nunca se enteraba de que empezaba un arrastre. Solo funcionaba si la lista <b>ya venía moviéndose</b>, porque en ese caso el <code>RecyclerView</code> intercepta el toque de entrada (para frenar el scroll) y entonces sí llegaba al listener.</p>
+          <p>La solución es <code>addOnItemTouchListener</code>: es el mecanismo que ofrece el propio <code>RecyclerView</code> para mirar el toque <b>antes que los hijos</b> (se consulta dentro de su <code>onInterceptTouchEvent</code>). Si el listener devuelve <code>true</code> en el <code>DOWN</code>, el <code>RecyclerView</code> le adjudica el gesto entero — manda un <code>ACTION_CANCEL</code> a la fila que lo estuviera recibiendo, para que no se quede «pulsada» ni dispare su click — y el resto del gesto llega por su <code>onTouchEvent</code>.</p>
+        </aside>
+        <p class="note">Este comportamiento está cubierto por un <a href="#tests">test instrumentado</a> (<code>ScrollbarDragTest</code>), que arrastra la barra con la lista parada y comprueba que la lista salta a donde toca.</p>
+        <div class="uses"><span class="chip">RecyclerView</span><span class="chip">RecyclerView.OnItemTouchListener</span><span class="chip">LinearLayoutManager</span><span class="chip">MotionEvent</span><span class="chip">GradientDrawable</span><span class="chip">Handler/Looper</span></div>
+      </article>
+
+      <article class="file" id="f-songselection">
+        <header><span class="path">helpers/songs/SongSelection.kt</span><span class="role">clase · selección múltiple</span></header>
+        <p>La máquina de estados de la selección por pulsación larga: <code>selectedIds: StateFlow&lt;Set&lt;Long&gt;&gt;</code> (no vacío = selección activa), <code>start(id)</code>, <code>toggle(id)</code> (si se queda vacía, la selección termina sola) y <code>clear()</code>. Nació en la pestaña Canciones y la reutilizan las fichas de detalle y de colección y la cola del iPod, para no repetir la misma lógica en cada ViewModel.</p>
+        <div class="uses"><span class="chip">StateFlow</span></div>
+      </article>
+
+      <article class="file" id="f-swipetoqueue">
+        <header><span class="path">helpers/lists/SwipeToQueue.kt</span><span class="role">gesto · deslizar para encolar</span></header>
+        <p>Arrastrar una fila de canción hacia la <b>derecha</b> la añade a la cola, como en Spotify: detrás de la fila se revela el icono <code>ic_queue_add</code> con el acento dinámico, la acción se dispara una vez al pasar cierta distancia y la fila <b>siempre vuelve sola</b> a su sitio (no es un <i>swipe-to-delete</i>).</p>
+        <ul class="tight">
+          <li><code>SwipeToQueueGesture</code> encapsula solo el <b>dibujado</b> y el disparo, no el <code>ItemTouchHelper.Callback</code> entero, para poder combinarse con un arrastre vertical de reordenar en la misma lista (solo puede haber un <code>ItemTouchHelper</code> por <code>RecyclerView</code>). El callback anfitrión debe devolver su <code>swipeThreshold</code> (mayor que 1, para que nunca se «confirme») <b>y</b> su <code>swipeEscapeVelocity</code>: sin lo segundo, un golpe rápido de dedo se confirmaba por <b>velocidad</b> y la fila salía disparada fuera de la pantalla.</li>
+          <li><code>attachSwipeToQueue(recycler, accentColor, canSwipe, onSwipe)</code> — la versión lista para usar en las listas sin otro gesto (Canciones, buscador, fichas). <code>canSwipe</code> deja fuera las filas que no son canciones.</li>
+        </ul>
+        <div class="uses"><span class="chip">ItemTouchHelper</span><span class="chip">Canvas</span></div>
+      </article>
     </section>
 
     <!-- ================= SAF ================= -->
@@ -2203,7 +2252,7 @@
 
       <article class="file" id="f-youtubekeydialog">
         <header><span class="path">ui/sort/YouTubeApiKeyDialogFragment.kt</span><span class="role">configurar la clave de YouTube</span></header>
-        <p>Gemelo exacto de <a href="#f-geniustokendialog">GeniusTokenDialogFragment</a>: pasos para crear una clave de la YouTube Data API v3 en Google Cloud, <b>Custom Tab</b> (el inicio de sesión de Google no funciona en un WebView), botones de copiar, validación automática del portapapeles al volver y «Salir» para rechazarlo. Al guardar una clave nueva lanza <code>refreshYouTubeStatsIfDue(force = true)</code> para que las visitas no esperen al día siguiente.</p>
+        <p>Subclase de <a href="#f-keysetup">KeySetupDialogFragment</a>, como el de Genius: pasos para crear una clave de la YouTube Data API v3 en Google Cloud, <b>Custom Tab</b> (el inicio de sesión de Google no funciona en un WebView), botones de copiar, validación automática del portapapeles al volver y «Salir» para rechazarlo. Al guardar una clave nueva lanza <code>refreshYouTubeStatsIfDue(force = true)</code> para que las visitas no esperen al día siguiente.</p>
         <div class="uses"><span class="chip">CustomTabsIntent</span><span class="chip">YouTubeApiKeyStore</span><span class="chip">YouTubeStatsApi</span></div>
       </article>
     </section>
@@ -2278,7 +2327,7 @@
       </article>
 
       <article class="file" id="f-accenttint">
-        <header><span class="path">util/AccentTint.kt</span><span class="role">object · aplicar el acento a las vistas</span></header>
+        <header><span class="path">helpers/views/AccentTint.kt</span><span class="role">object · aplicar el acento a las vistas</span></header>
         <p><a href="#f-dynamiccolor">DynamicColor</a> <i>calcula</i> el color; este objeto es el que lo <i>pinta</i>. Recoge los tres gestos que se repiten en todas las pantallas al repintar con el acento, y sobre todo deja escrita en un solo sitio la <b>regla de los dos amarillos</b> de UltiMusic:</p>
         <ul class="tight">
           <li>Lo que en el XML sea <code>@color/um_gold</code> se repinta con el <b>acento</b> de la canción que suena.</li>
@@ -2311,7 +2360,7 @@
       </article>
 
       <article class="file" id="f-timeformat">
-        <header><span class="path">util/TimeFormat.kt</span><span class="role">object · formateo de tiempos</span></header>
+        <header><span class="path">helpers/text/TimeFormat.kt</span><span class="role">object · formateo de tiempos</span></header>
         <p><code>mmss(ms)</code> convierte milisegundos a texto <code>m:ss</code> (p. ej. <code>204000 → "3:24"</code>). Lo usa la ventana del iPod para el tiempo transcurrido y la duración total, y las listas de canciones de las fichas.</p>
         <p><code>hhmmss(ms)</code> hace lo mismo pero añadiendo las horas cuando las hay (<code>1:04:22</code>). Se usa para duraciones <b>acumuladas</b> —lo que dura un álbum entero o toda la discografía de un artista—, donde pasar de una hora es lo normal y «78:15» no se entendería de un vistazo.</p>
       </article>
@@ -2327,7 +2376,7 @@
       </article>
 
       <article class="file" id="f-textsearch">
-        <header><span class="path">util/TextSearch.kt</span><span class="role">object · comparación de texto del buscador</span></header>
+        <header><span class="path">helpers/text/TextSearch.kt</span><span class="role">object · comparación de texto del buscador</span></header>
         <p>Comparación de texto «a lo humano» para el <a href="#search">buscador</a>: sin distinguir mayúsculas ni tildes, de modo que escribir <code>cancion</code> encuentre «Canción» y <code>bjork</code> encuentre «Björk».</p>
         <ul class="tight">
           <li><code>normalize(texto)</code> — devuelve el texto en minúsculas y sin tildes. Es lo que se compara.</li>
@@ -2340,7 +2389,7 @@
       </article>
 
       <article class="file" id="f-youtubeurl">
-        <header><span class="path">util/YouTubeUrl.kt</span><span class="role">object · enlaces de YouTube</span></header>
+        <header><span class="path">helpers/text/YouTubeUrl.kt</span><span class="role">object · enlaces de YouTube</span></header>
         <p>Traduce cualquier enlace de YouTube al <b>identificador de 11 caracteres</b> que necesita el reproductor. Existe porque <code>loadVideo()</code> <b>no acepta una URL</b>, quiere solo el ID, y porque el mismo vídeo se escribe de muchas maneras según de dónde se copie el enlace.</p>
         <h4>Formatos que reconoce</h4>
         <ul class="tight">
@@ -2356,7 +2405,7 @@
       </article>
 
       <article class="file" id="f-textmatch">
-        <header><span class="path">util/TextMatch.kt</span><span class="role">object · comparación laxa de títulos y artistas</span></header>
+        <header><span class="path">helpers/text/TextMatch.kt</span><span class="role">object · comparación laxa de títulos y artistas</span></header>
         <p>Reconocer «la misma canción» escrita de formas distintas: quita mayúsculas, espacios y puntuación («PinocchioP», «Pinocchio-P» y «pinocchio p» pasan a ser lo mismo) y luego acepta la coincidencia en los dos sentidos, porque cada fuente añade sus propias coletillas al mismo título — iTunes suele poner «Nombre (Radio Edit)» y Genius «Nombre (feat. Fulanito)», mientras que el archivo del usuario puede tener el nombre pelado.</p>
         <p><code>isLetterOrDigit</code> funciona con cualquier alfabeto, así que la normalización sirve igual para nombres occidentales que para acreditados en kanji o kana.</p>
         <p class="note">Vive aparte, y no dentro de uno de los dos clientes, porque es la <b>misma</b> regla en los dos sitios: <a href="#f-itunesapi">ItunesApi</a> la usa para reordenar sus resultados por coincidencia real, y <a href="#f-geniusapi">GeniusApi</a> para no enriquecer con los datos de otra canción. Si un día se afina, tiene que afinarse a la vez para ambos, o el enriquecimiento empezaría a aceptar candidatos que la búsqueda había descartado.</p>
@@ -2451,7 +2500,7 @@
       </article>
 
       <article class="file" id="f-subtitles">
-        <header><span class="path">util/Subtitles.kt · ViewCountFormat.kt</span><span class="role">funciones · subtítulos de las filas</span></header>
+        <header><span class="path">util/Subtitles.kt · helpers/text/ViewCountFormat.kt</span><span class="role">funciones · subtítulos de las filas</span></header>
         <ul class="tight">
           <li><code>joinNonBlank(...)</code> — une trozos con « | » saltándose los vacíos, para que un dato ausente no deje un separador colgando.</li>
           <li><code>Song.artistDisplay()</code> / <code>Song.albumDisplay()</code> — artistas (o «Artista desconocido») y <b>todos</b> los álbumes de la canción.</li>

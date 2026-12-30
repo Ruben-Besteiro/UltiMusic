@@ -1,12 +1,12 @@
 package com.untar.ultimusic.data.remote
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
+import com.untar.ultimusic.helpers.network.HttpClient
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /**
  * Cliente mínimo de la YouTube Data API v3 (`videos.list`/`channels.list`), para las visitas del
@@ -33,11 +33,6 @@ object YouTubeStatsApi {
      *  que sirve para comprobar la clave sola (ver [validateKey]) con el coste de cuota más bajo
      *  posible (1 unidad, igual que `videos.list`/`channels.list`). */
     private const val REGIONS_ENDPOINT = "https://www.googleapis.com/youtube/v3/i18nRegions"
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
-
-    /** Más corto que el de las búsquedas normales: en [validateKey] hay alguien mirando la pantalla y
-     *  esperando un sí o un no (mismo motivo que [GeniusApi.VALIDATION_TIMEOUT_MS]). */
-    private const val VALIDATION_TIMEOUT_MS = 5_000
 
     /** Como mucho 50 ids por llamada: es el tope que impone la propia API, tanto para vídeos como
      *  para canales. */
@@ -80,7 +75,6 @@ object YouTubeStatsApi {
                     url = videosRequestUrl(videoIds),
                     service = "YouTube",
                     guard = rateLimitGuard,
-                    userAgent = USER_AGENT,
                     // Se refresca como mucho una vez al día (ver YouTubeStatsRefresh), así que no
                     // hace falta más caché que esa: un TTL corto es solo para que dos refrescos
                     // seguidos por un fallo a medias no vuelvan a gastar la misma llamada.
@@ -118,7 +112,6 @@ object YouTubeStatsApi {
                     url = channelsRequestUrl(channelIds),
                     service = "YouTube",
                     guard = rateLimitGuard,
-                    userAgent = USER_AGENT,
                     ttlMs = TimeUnit.HOURS.toMillis(12)
                 )
                 parseChannelSubscriberCounts(body)
@@ -135,23 +128,10 @@ object YouTubeStatsApi {
      * consistencia) y sin tocar [rateLimitGuard], para que una clave recién pegada no pague el
      * castigo de la anterior.
      */
-    suspend fun validateKey(candidate: String): Boolean = withContext(Dispatchers.IO) {
-        if (candidate.isBlank()) return@withContext false
-        runCatching {
-            val url = "$REGIONS_ENDPOINT?part=snippet&key=${URLEncoder.encode(candidate.trim(), "UTF-8")}"
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "application/json")
-                connectTimeout = VALIDATION_TIMEOUT_MS
-                readTimeout = VALIDATION_TIMEOUT_MS
-            }
-            try {
-                connection.responseCode == HttpURLConnection.HTTP_OK
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrDefault(false)
-    }
+    suspend fun validateKey(candidate: String): Boolean =
+        candidate.isNotBlank() && HttpClient.accepts(
+            "$REGIONS_ENDPOINT?part=snippet&key=${URLEncoder.encode(candidate.trim(), "UTF-8")}"
+        )
 
     private fun videosRequestUrl(videoIds: List<String>): String {
         val ids = videoIds.joinToString(",") { URLEncoder.encode(it, "UTF-8") }

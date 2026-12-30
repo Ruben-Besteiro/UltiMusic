@@ -5,20 +5,18 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.helpers.dialogs.NameDialog
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.AccentTint
 
 /**
  * Diálogo de "Añadir a lista" para una o varias canciones a la vez. Muestra todas las listas
@@ -31,7 +29,7 @@ import com.untar.ultimusic.util.AccentTint
  * pista): una casilla marcada significa que la lista contiene TODAS las canciones pasadas.
  *
  * La lista de listas y qué casillas van marcadas se calculan ANTES de abrir el diálogo (quien lo
- * lanza las lee en una corrutina, ver [com.untar.ultimusic.ui.common.SongActions]) y llegan aquí por argumentos. Así este diálogo se
+ * lanza las lee en una corrutina, ver [com.untar.ultimusic.helpers.songs.SongActions]) y llegan aquí por argumentos. Así este diálogo se
  * construye de forma síncrona y sobrevive a un giro de pantalla sin volver a leer nada. Las
  * modificaciones se delegan en [PlaylistsViewModel].
  */
@@ -115,49 +113,17 @@ class AddToPlaylistDialogFragment : DialogFragment() {
         val vm = viewModel
         val accent = playerViewModel.accentTarget.value
         val context = requireActivity()
-        val input = EditText(context).apply {
-            hint = getString(R.string.playlist_name_hint)
-            setSingleLine()
-            // Mismo tinte por estados que en PlaylistsFragment.showNameDialog para la rayita de
-            // debajo del campo: sin esto se queda en el amarillo fijo de colorControlActivated.
-            backgroundTintList = AccentTint.underline(context, accent)
-        }
-        val padding = (resources.displayMetrics.density * 20).toInt()
-        val dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.playlist_create)
-            .setView(input, padding, padding / 2, padding, 0)
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.playlist_add_button) { _, _ ->
-                val name = input.text.toString().trim()
-                when {
-                    name.isEmpty() -> Unit
-                    !PlaylistRepository.get().isValidName(name) ->
-                        Toast.makeText(context, R.string.playlist_name_invalid, Toast.LENGTH_SHORT).show()
-                    else -> {
-                        vm.addSongs(name, songIds)   // la crea si no existe
-                        showAddedToast(name, songIds.size, context)
-                    }
-                }
+        NameDialog.show(
+            context, R.string.playlist_create, R.string.playlist_name_hint, accent,
+            positive = R.string.playlist_add_button
+        ) { name ->
+            if (PlaylistRepository.get().isValidName(name)) {
+                vm.addSongs(name, songIds)   // la crea si no existe
+                showAddedToast(name, songIds.size, context)
+            } else {
+                Toast.makeText(context, R.string.playlist_name_invalid, Toast.LENGTH_SHORT).show()
             }
-            .create()
-        dialog.setOnShowListener {
-            val ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            ok.isEnabled = false
-            input.doAfterTextChanged { ok.isEnabled = !it.isNullOrBlank() }
-
-            // El botón "Añadir" se deshabilita mientras el campo está vacío; con un tinte plano se
-            // vería igual de amarillo estando gris de verdad, así que necesita sus dos estados.
-            val muted = ContextCompat.getColor(context, R.color.um_on_surface_muted)
-            ok.setTextColor(
-                ColorStateList(
-                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                    intArrayOf(muted, accent)
-                )
-            )
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(ColorStateList.valueOf(accent))
-            AccentTint.title(dialog, accent)
         }
-        dialog.show()
     }
 
     companion object {

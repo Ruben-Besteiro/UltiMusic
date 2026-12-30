@@ -31,7 +31,7 @@
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/action_sort_artist_songs"
+        android:id="@+id/action_sort_songs"
         android:icon="@drawable/ic_eye"
         android:title="@string/action_sort"
         app:showAsAction="always" />

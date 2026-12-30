@@ -1,9 +1,10 @@
 package com.untar.ultimusic.data
 
-import com.untar.ultimusic.data.library.LibraryRepository
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
+import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -19,24 +20,18 @@ object SettingsPreferences {
 
     private const val PREFS_NAME = "settings"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs = p
-            SleepTimerPreferences.load(p)
-            ThemePreferences.load(p)
-            DynamicColorPreferences.load(p)
-            AccentThemePreferences.load(p)
-            KeepScreenOnPreferences.load(p)
-            MinDurationPreferences.load(p)
-            ArtistSeparatorPreferences.load(p)
-            BackgroundPreferences.load(context.applicationContext, p)
-        }
+    fun init(context: Context) = file.open(context) { p ->
+        SleepTimerPreferences.load(p)
+        ThemePreferences.load(p)
+        DynamicColorPreferences.load(p)
+        AccentThemePreferences.load(p)
+        KeepScreenOnPreferences.load(p)
+        MinDurationPreferences.load(p)
+        ArtistSeparatorPreferences.load(p)
+        BackgroundPreferences.load(context.applicationContext, p)
     }
 
     internal fun edit(block: SharedPreferences.Editor.() -> Unit) {

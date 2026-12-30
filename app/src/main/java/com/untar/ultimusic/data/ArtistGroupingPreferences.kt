@@ -1,8 +1,8 @@
 package com.untar.ultimusic.data
 
-import com.untar.ultimusic.data.library.LibraryRepository
 import android.content.Context
-import android.content.SharedPreferences
+import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -25,21 +25,15 @@ object ArtistGroupingPreferences {
     private const val PREFS_NAME = "artist_grouping"
     private const val KEY_THRESHOLD = "threshold"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     private val _threshold = MutableStateFlow(0)
     val threshold: StateFlow<Int> = _threshold
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de stores y preferences. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs = p
-            _threshold.value = p.getInt(KEY_THRESHOLD, 0).coerceAtLeast(0)
-        }
+    fun init(context: Context) = file.open(context) { p ->
+        _threshold.value = p.getInt(KEY_THRESHOLD, 0).coerceAtLeast(0)
     }
 
     fun set(value: Int) {

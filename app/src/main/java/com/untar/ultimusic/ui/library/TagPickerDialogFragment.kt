@@ -16,10 +16,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.text.TextSearch
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.AccentTint
-import com.untar.ultimusic.util.TextSearch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

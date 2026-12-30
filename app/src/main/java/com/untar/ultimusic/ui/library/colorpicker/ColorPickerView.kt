@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 import androidx.annotation.ColorInt
 import androidx.core.widget.doAfterTextChanged
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.AccentTint
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.util.DynamicColor
 
 /**

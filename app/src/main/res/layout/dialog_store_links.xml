@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Contenido del diálogo de tiendas (ver StoreLinksDialogFragment). Carga, mensaje (vacío/error) y
+  Contenido del diálogo de tiendas (ver StoreLinksDialogFragment y LoadingView, que busca estos ids). Carga, mensaje (vacío/error) y
   lista nunca se ven a la vez: el fragmento cambia su visibilidad según el estado de la búsqueda.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -13,14 +13,14 @@
     <!-- Su color se tiñe con el acento dinámico (ver el fragmento): por defecto saldría del
          amarillo fijo de colorPrimary. -->
     <ProgressBar
-        android:id="@+id/storeLinksLoading"
+        android:id="@+id/loadingSpinner"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:layout_marginVertical="24dp" />
 
     <LinearLayout
-        android:id="@+id/storeLinksMessageGroup"
+        android:id="@+id/loadingMessageGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
@@ -30,7 +30,7 @@
         android:visibility="gone">
 
         <TextView
-            android:id="@+id/storeLinksMessage"
+            android:id="@+id/loadingMessage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -38,7 +38,7 @@
             android:textSize="15sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/storeLinksRetry"
+            android:id="@+id/loadingRetry"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"

@@ -7,8 +7,8 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.model.LyricsSuggestion
-import com.untar.ultimusic.util.TimeFormat
 
 /**
  * Lista de candidatos del buscador de letras de lrclib.net. Igual que

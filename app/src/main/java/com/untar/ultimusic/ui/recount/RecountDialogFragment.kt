@@ -16,11 +16,7 @@ import android.widget.TableRow
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.activityViewModels
@@ -30,12 +26,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.HistogramData
 import com.untar.ultimusic.model.MusicalAge
 import com.untar.ultimusic.model.RecountData
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.FlowLayout
-import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.launch
 
 /**
@@ -85,7 +82,7 @@ class RecountDialogFragment : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -96,9 +93,7 @@ class RecountDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -121,12 +116,7 @@ class RecountDialogFragment : DialogFragment() {
 
         // La barra de estado es transparente en este tema, así que la toolbar se aparta ella sola de
         // la hora y la batería con un padding del tamaño de ese hueco (igual que en Ajustes).
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar)
         toolbar.setNavigationOnClickListener { dismiss() }
 
         musicalAgeSection = view.findViewById(R.id.musicalAgeSection)

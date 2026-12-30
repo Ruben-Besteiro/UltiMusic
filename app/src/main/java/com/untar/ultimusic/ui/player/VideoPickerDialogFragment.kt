@@ -11,14 +11,12 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import com.google.android.material.appbar.MaterialToolbar
 import com.untar.ultimusic.R
-import com.untar.ultimusic.util.YouTubeUrl
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.text.YouTubeUrl
 
 /**
  * Buscador de videoclips. Abre la web de YouTube DENTRO de la app (en un [WebView]) con la búsqueda
@@ -47,7 +45,7 @@ class VideoPickerDialogFragment : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -65,12 +63,7 @@ class VideoPickerDialogFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val root = view.findViewById<View>(R.id.pickerRoot)
         val toolbar = view.findViewById<MaterialToolbar>(R.id.pickerToolbar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar)
         toolbar.setNavigationOnClickListener { dismiss() }
 
         val web = view.findViewById<WebView>(R.id.pickerWebView)

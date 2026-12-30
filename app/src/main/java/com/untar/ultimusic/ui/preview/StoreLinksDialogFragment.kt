@@ -2,12 +2,10 @@ package com.untar.ultimusic.ui.preview
 
 import android.app.Dialog
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
@@ -18,11 +16,11 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.views.AccentTint
+import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.model.StoreLink
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.launch
 
 /**
@@ -44,13 +42,9 @@ class StoreLinksDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val content = layoutInflater.inflate(R.layout.dialog_store_links, null)
-        val loading = content.findViewById<ProgressBar>(R.id.storeLinksLoading)
-        val messageGroup = content.findViewById<View>(R.id.storeLinksMessageGroup)
-        val message = content.findViewById<TextView>(R.id.storeLinksMessage)
-        val retry = content.findViewById<MaterialButton>(R.id.storeLinksRetry)
         val list = content.findViewById<LinearLayout>(R.id.storeLinksList)
+        val loading = LoadingView(content, content = list, onRetry = viewModel::retry)
 
-        retry.setOnClickListener { viewModel.retry() }
         viewModel.load(
             title = requireArguments().getString(ARG_TITLE).orEmpty(),
             artist = requireArguments().getString(ARG_ARTIST).orEmpty(),
@@ -68,29 +62,13 @@ class StoreLinksDialogFragment : DialogFragment() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.state.collect { state ->
-                        loading.isVisible = state is StoreLinksUiState.Loading
-                        list.isVisible = state is StoreLinksUiState.Success
-                        messageGroup.isVisible = state is StoreLinksUiState.Empty ||
-                            state is StoreLinksUiState.Error ||
-                            state is StoreLinksUiState.RateLimited
-                        // Sin reintentar con un rate limit: es justo lo que no hay que hacer.
-                        retry.isVisible = state is StoreLinksUiState.Error
-
-                        when (state) {
-                            is StoreLinksUiState.Success -> renderLinks(list, state.links)
-                            StoreLinksUiState.Empty -> message.setText(R.string.store_links_empty)
-                            StoreLinksUiState.Error -> message.setText(R.string.suggestions_error)
-                            is StoreLinksUiState.RateLimited ->
-                                message.text = getString(R.string.suggestions_rate_limited, state.retryInSeconds)
-                            StoreLinksUiState.Loading -> Unit
-                        }
+                        loading.show(state, empty = R.string.store_links_empty) { renderLinks(list, it) }
                     }
                 }
                 // Regla del proyecto: todo lo amarillo usa el color dinámico.
                 launch {
                     playerViewModel.accentColor.collect { accent ->
-                        loading.indeterminateTintList = ColorStateList.valueOf(accent)
-                        AccentTint.textButton(retry, accent)
+                        loading.setAccentColor(accent)
                     }
                 }
             }

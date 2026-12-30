@@ -9,9 +9,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.untar.ultimusic.data.remote.ApiRateLimitException
 import com.untar.ultimusic.data.remote.DeezerApi
-import com.untar.ultimusic.data.remote.retryInSeconds
+import com.untar.ultimusic.helpers.network.requestResult
+import com.untar.ultimusic.helpers.views.LoadedPages
+import com.untar.ultimusic.helpers.views.LoadingState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,25 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-/** Estado de la búsqueda que pinta [PreviewSearchDialogFragment]. */
-sealed interface PreviewSearchUiState {
-    /** Todavía no se ha buscado nada: el diálogo enseña la invitación a buscar. */
-    data object Idle : PreviewSearchUiState
-    data object Loading : PreviewSearchUiState
-
-    /** [loadingMore] es la página siguiente pidiéndose de fondo (ver
-     * [com.untar.ultimusic.ui.editor.SuggestionsUiState.Success], mismo esquema). */
-    data class Success(
-        val tracks: List<DeezerApi.PreviewTrack>,
-        val hasMore: Boolean,
-        val loadingMore: Boolean = false
-    ) : PreviewSearchUiState
-
-    data object Empty : PreviewSearchUiState
-    data object Error : PreviewSearchUiState
-    data class RateLimited(val retryInSeconds: Long) : PreviewSearchUiState
-}
 
 /** Qué canción tiene el reproductor de fragmentos y en qué punto está. */
 data class PreviewPlayback(val trackId: Long?, val status: Status) {
@@ -63,8 +45,8 @@ data class PreviewPlayback(val trackId: Long?, val status: Status) {
  */
 class PreviewSearchViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _state = MutableStateFlow<PreviewSearchUiState>(PreviewSearchUiState.Idle)
-    val state: StateFlow<PreviewSearchUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<LoadingState<LoadedPages<DeezerApi.PreviewTrack>>>(LoadingState.Idle)
+    val state: StateFlow<LoadingState<LoadedPages<DeezerApi.PreviewTrack>>> = _state.asStateFlow()
 
     private val _playback = MutableStateFlow(PreviewPlayback.IDLE)
     val playback: StateFlow<PreviewPlayback> = _playback.asStateFlow()
@@ -133,49 +115,36 @@ class PreviewSearchViewModel(app: Application) : AndroidViewModel(app) {
         nextIndex = 0
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            _state.value = PreviewSearchUiState.Loading
-            _state.value = runCatching { DeezerApi.search(query, index = 0) }.fold(
+            _state.value = LoadingState.Loading
+            _state.value = requestResult { DeezerApi.search(query, index = 0) }.fold(
                 onSuccess = { page ->
                     nextIndex = page.nextIndex
                     if (page.tracks.isEmpty()) {
-                        PreviewSearchUiState.Empty
+                        LoadingState.Empty
                     } else {
-                        PreviewSearchUiState.Success(page.tracks, page.hasMore)
+                        LoadingState.Success(LoadedPages(page.tracks, page.hasMore))
                     }
                 },
-                onFailure = { error ->
-                    if (error is ApiRateLimitException) {
-                        PreviewSearchUiState.RateLimited(error.retryInSeconds())
-                    } else {
-                        PreviewSearchUiState.Error
-                    }
-                }
+                onFailure = { LoadingState.failed(it) }
             )
         }
     }
 
     /** Scroll infinito: añade la página siguiente al final. Se ignora si no hay más, si ya hay una
-     * pidiéndose o si el estado no es [PreviewSearchUiState.Success]. */
+     * pidiéndose o si el estado no es [LoadingState.Success]. */
     fun loadMore() {
-        val current = _state.value as? PreviewSearchUiState.Success ?: return
+        val current = (_state.value as? LoadingState.Success<LoadedPages<DeezerApi.PreviewTrack>>)?.content ?: return
         if (!current.hasMore || current.loadingMore) return
         val query = lastQuery ?: return
 
-        _state.value = current.copy(loadingMore = true)
+        _state.value = LoadingState.Success(current.copy(loadingMore = true))
         searchJob = viewModelScope.launch {
-            _state.value = runCatching { DeezerApi.search(query, index = nextIndex) }.fold(
+            _state.value = requestResult { DeezerApi.search(query, index = nextIndex) }.fold(
                 onSuccess = { page ->
                     nextIndex = page.nextIndex
-                    PreviewSearchUiState.Success(current.tracks + page.tracks, page.hasMore)
+                    LoadingState.Success(LoadedPages(current.items + page.tracks, page.hasMore))
                 },
-                // Un fallo al cargar MÁS no tira la lista que ya se veía; con un rate limit se corta
-                // el scroll infinito para no volver a pedir la página que acaban de denegar.
-                onFailure = { error ->
-                    current.copy(
-                        loadingMore = false,
-                        hasMore = if (error is ApiRateLimitException) false else current.hasMore
-                    )
-                }
+                onFailure = { error -> LoadingState.Success(current.afterFailedPage(error)) }
             )
         }
     }

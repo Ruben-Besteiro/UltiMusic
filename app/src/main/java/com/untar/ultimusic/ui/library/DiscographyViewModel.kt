@@ -5,23 +5,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.remote.MusicBrainzApi
+import com.untar.ultimusic.helpers.text.TextMatch
+import com.untar.ultimusic.helpers.views.LoadingState
 import com.untar.ultimusic.model.DiscographyAlbum
 import com.untar.ultimusic.model.DiscographyTrack
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.util.TextMatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-/** Estado de la carga que pinta [DiscographyDialogFragment]. */
-sealed interface DiscographyUiState {
-    data object Loading : DiscographyUiState
-    data class Success(val albums: List<DiscographyAlbumUi>) : DiscographyUiState
-    data object Empty : DiscographyUiState
-    data object Error : DiscographyUiState
-}
 
 /** Un álbum de [DiscographyAlbum] ya cruzado con la fonoteca: [isOnDevice] dice si hay AL MENOS
  *  una canción de él en el dispositivo (ver [DiscographyViewModel.crossReference]). */
@@ -49,8 +42,8 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = LibraryRepository.get(app)
 
-    private val _state = MutableStateFlow<DiscographyUiState>(DiscographyUiState.Loading)
-    val state: StateFlow<DiscographyUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<LoadingState<List<DiscographyAlbumUi>>>(LoadingState.Loading)
+    val state: StateFlow<LoadingState<List<DiscographyAlbumUi>>> = _state.asStateFlow()
 
     /** Artista sobre el que se pidió la discografía, para poder repetir la carga con [retry] sin
      *  que quien llame tenga que volver a pasar los argumentos. [albumTitle] solo tiene valor
@@ -72,7 +65,7 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
     private fun runLoad() {
         val (artistId, artistName, albumTitle) = target ?: return
         viewModelScope.launch {
-            _state.value = DiscographyUiState.Loading
+            _state.value = LoadingState.Loading
             val result = runCatching { MusicBrainzApi.discography(artistName) }
             _state.value = result.fold(
                 onSuccess = { albums ->
@@ -84,13 +77,13 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
                         albums
                     }
                     if (scoped.isEmpty()) {
-                        DiscographyUiState.Empty
+                        LoadingState.Empty
                     } else {
                         val deviceSongs = repository.artistSongs(artistId).first()
-                        DiscographyUiState.Success(scoped.map { it.crossReference(deviceSongs) })
+                        LoadingState.Success(scoped.map { it.crossReference(deviceSongs) })
                     }
                 },
-                onFailure = { DiscographyUiState.Error }
+                onFailure = { LoadingState.Error }
             )
         }
     }

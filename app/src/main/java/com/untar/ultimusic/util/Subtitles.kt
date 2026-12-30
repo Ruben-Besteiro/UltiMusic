@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.scan.MusicScanner
+import com.untar.ultimusic.helpers.text.formatCompactCount
 import com.untar.ultimusic.model.Song
 
 /**

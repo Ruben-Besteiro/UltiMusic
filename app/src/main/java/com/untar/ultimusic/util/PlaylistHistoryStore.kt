@@ -2,6 +2,7 @@ package com.untar.ultimusic.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 
 /**
  * Canciones ya reproducidas dentro de cada Lista, para el ciclo "sin repeticiones" descrito en su
@@ -23,17 +24,11 @@ object PlaylistHistoryStore {
 
     private const val PREFS_NAME = "playlist_history"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /** Ids ya reproducidos por toque en [playlistName] esta vuelta, en orden (el más antiguo primero),
      *  sin duplicados. Vacío si nunca se guardó nada, o si la vuelta ya se completó y se reinició. */

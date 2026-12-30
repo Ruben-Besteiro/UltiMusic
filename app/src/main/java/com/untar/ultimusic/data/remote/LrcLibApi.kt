@@ -26,7 +26,6 @@ import kotlin.math.abs
 object LrcLibApi {
 
     private const val BASE_URL = "https://lrclib.net/api/"
-    private const val USER_AGENT = "UltiMusic/1.0 ( rbesteiro@proton.me )"
 
     /**
      * Margen para dar por buena la duración de un candidato. lrclib.net guarda la duración en
@@ -168,8 +167,7 @@ object LrcLibApi {
             HttpJson.get(
                 url = url,
                 service = "lrclib.net",
-                guard = rateLimitGuard,
-                userAgent = USER_AGENT
+                guard = rateLimitGuard
             )
         )
 }

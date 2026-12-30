@@ -9,8 +9,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.TimeFormat
 
 /**
  * Lista plana de la discografía: cada [DiscographyAlbumUi] se aplana en una fila de cabecera

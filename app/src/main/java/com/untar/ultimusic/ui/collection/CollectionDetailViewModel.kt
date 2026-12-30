@@ -5,18 +5,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.ui.CollectionKind
-import com.untar.ultimusic.ui.common.SongSelection
 import com.untar.ultimusic.util.FichaSort
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
 import com.untar.ultimusic.util.sortedByOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -161,13 +161,9 @@ class CollectionDetailViewModel(app: Application) : AndroidViewModel(app) {
     val reorderable: Boolean get() = currentKind == CollectionKind.LISTA
 
     /** Selección múltiple por pulsación larga (ver [SongSelection]): mismo mecanismo que
-     *  [com.untar.ultimusic.ui.SongsViewModel.selectedIds], aplicado a las canciones de ESTA ficha
+     *  [com.untar.ultimusic.ui.SongsViewModel.selection], aplicado a las canciones de ESTA ficha
      *  (ver [CollectionSongsAdapter]/[CollectionDetailDialogFragment]). */
-    private val selection = SongSelection()
-    val selectedIds: StateFlow<Set<Long>> = selection.selectedIds
-    fun startSelection(songId: Long) = selection.start(songId)
-    fun toggleSelection(songId: Long) = selection.toggle(songId)
-    fun clearSelection() = selection.clear()
+    val selection = SongSelection()
 
     fun setTarget(kind: CollectionKind, key: String) {
         if (target.value != null) return

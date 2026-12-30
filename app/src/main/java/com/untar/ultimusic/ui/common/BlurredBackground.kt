@@ -5,14 +5,19 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Shader
 import android.view.View
 import android.widget.ImageView
+import androidx.annotation.VisibleForTesting
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.BackgroundPreferences
 import com.untar.ultimusic.data.ThemePreferences
+import com.untar.ultimusic.util.DynamicColor
 import java.lang.ref.WeakReference
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Versión borrosa de la imagen de fondo de la actividad principal (`@id/mainBackground`), para
@@ -79,6 +84,30 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
          */
         fun ready(): BlurredBackground? = instance
 
+        private val _textColor = MutableStateFlow<Int?>(null)
+
+        /**
+         * Blanco o negro, lo que se lea sobre la parte de arriba de la imagen, para el texto que va
+         * directamente encima sin tarjeta (el resumen de Canciones). No basta con el tema: la imagen
+         * de serie sigue siendo oscura en el claro, y el usuario puede subir la suya. Null hasta que
+         * [lightBackground] la haya calculado.
+         */
+        val textColor: StateFlow<Int?> = _textColor
+
+        /** Ver [textColor]. [image] ya lleva el velo del tema. */
+        @VisibleForTesting
+        internal fun textColorOver(image: Bitmap): Int {
+            val pixels = IntArray(image.width * (image.height / 4).coerceAtLeast(1))
+            image.getPixels(pixels, 0, image.width, 0, 0, image.width, pixels.size / image.width)
+            return DynamicColor.onColor(
+                Color.rgb(
+                    pixels.sumOf { Color.red(it).toLong() }.div(pixels.size).toInt(),
+                    pixels.sumOf { Color.green(it).toLong() }.div(pixels.size).toInt(),
+                    pixels.sumOf { Color.blue(it).toLong() }.div(pixels.size).toInt()
+                )
+            )
+        }
+
         private fun create(context: Context, name: String?): Bitmap {
             // Desenfoque de verdad (no solo reducir y ampliar): las líneas finas, como las órbitas,
             // se ven pixeladas si se limitan a ampliarse; difuminadas quedan suaves.
@@ -116,6 +145,7 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
             builtLight = isLight
             light = soft
             instance = cards
+            _textColor.value = textColorOver(cardsBitmap)
             return soft
         }
 

@@ -20,19 +20,19 @@ import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.library.LibraryRepository
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.player.IPodDialogFragment
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
 import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.RepeatMode
+import kotlin.math.abs
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * Fracción de la altura de pantalla que hay que arrastrar el mini-reproductor hacia arriba para

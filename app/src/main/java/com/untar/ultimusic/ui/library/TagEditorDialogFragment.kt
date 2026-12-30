@@ -1,22 +1,21 @@
 package com.untar.ultimusic.ui.library
 
 import android.app.Dialog
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.NameDialog
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.library.colorpicker.ColorPickerView
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.DynamicColor
 
 /**
@@ -79,23 +78,7 @@ class TagEditorDialogFragment : DialogFragment() {
             }
             .create()
 
-        dialog.setOnShowListener {
-            val ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            ok.isEnabled = nameInput.text.isNotBlank()
-            nameInput.doAfterTextChanged { ok.isEnabled = !it.isNullOrBlank() }
-
-            // Mismo patrón que PlaylistsFragment.showNameDialog: el botón deshabilitado necesita sus
-            // dos estados, o con un tinte plano se vería igual de coloreado estando gris de verdad.
-            val muted = ContextCompat.getColor(requireContext(), R.color.um_on_surface_muted)
-            ok.setTextColor(
-                ColorStateList(
-                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                    intArrayOf(muted, accent)
-                )
-            )
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(ColorStateList.valueOf(accent))
-            AccentTint.title(dialog, accent)
-        }
+        NameDialog.requireName(dialog, nameInput, accent)
         return dialog
     }
 

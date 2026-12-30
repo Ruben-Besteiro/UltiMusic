@@ -1,8 +1,8 @@
 package com.untar.ultimusic.data.remote
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.untar.ultimusic.BuildConfig
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 
 /**
  * Dónde vive la clave de la YouTube Data API v3, que a partir de ahora **pone cada usuario**, no la
@@ -34,17 +34,11 @@ object YouTubeApiKeyStore {
      */
     private val KEY_SHAPE = Regex("[A-Za-z0-9_-]{30,50}")
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que a [GeniusTokenStore]. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /** La clave a usar: la que puso el usuario o, si no hay, la de la compilación. Cadena vacía si no
      *  hay ninguna de las dos, que es lo que hace que [YouTubeStatsApi.isConfigured] valga false. */

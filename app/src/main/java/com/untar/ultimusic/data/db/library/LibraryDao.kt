@@ -52,9 +52,7 @@ abstract class LibraryDao : PlaylistDao(),
     open suspend fun deleteSong(songId: Long): List<String> {
         val emptiedPlaylists = removeFromAllPlaylists(songId)
         deleteSongById(songId)
-        pruneOrphanArtists()
-        pruneOrphanAlbums()
-        pruneOrphanProducers()
+        pruneOrphans()
         return emptiedPlaylists
     }
 

@@ -1,23 +1,13 @@
 package com.untar.ultimusic.ui.editor
 
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.ProgressBar
-import android.widget.TextView
 import androidx.core.os.bundleOf
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.setFragmentResult
@@ -28,8 +18,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
+import com.untar.ultimusic.helpers.views.Keyboard
+import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.model.LyricsSuggestion
 import com.untar.ultimusic.ui.PlayerViewModel
 import kotlinx.coroutines.launch
@@ -62,17 +54,12 @@ class LyricsSuggestionsDialogFragment : DialogFragment() {
      * cierre el diálogo. */
     private var resultSent = false
 
-    private lateinit var list: RecyclerView
-    private lateinit var loading: ProgressBar
-    private lateinit var messageGroup: View
-    private lateinit var message: TextView
-    private lateinit var retryButton: MaterialButton
     private lateinit var searchInput: EditText
     private lateinit var searchButton: ImageButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
+        FullScreenDialog.setStyle(this)
     }
 
     override fun onCreateView(
@@ -83,34 +70,23 @@ class LyricsSuggestionsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        FullScreenDialog.expand(dialog)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val root = view.findViewById<View>(R.id.lyricsSuggestionsRoot)
         val toolbar = view.findViewById<MaterialToolbar>(R.id.lyricsSuggestionsToolbar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
-        }
+        FullScreenDialog.avoidSystemBars(root, toolbar)
         toolbar.setNavigationOnClickListener { dismiss() }
 
-        list = view.findViewById(R.id.lyricsSuggestionsList)
-        loading = view.findViewById(R.id.lyricsSuggestionsLoading)
-        messageGroup = view.findViewById(R.id.lyricsSuggestionsMessageGroup)
-        message = view.findViewById(R.id.lyricsSuggestionsMessage)
-        retryButton = view.findViewById(R.id.lyricsSuggestionsRetry)
+        val list = view.findViewById<RecyclerView>(R.id.lyricsSuggestionsList)
+        val loading = LoadingView(view, content = list, onRetry = viewModel::retry)
         searchInput = view.findViewById(R.id.lyricsSuggestionsSearchInput)
         searchButton = view.findViewById(R.id.lyricsSuggestionsSearchButton)
 
         val adapter = LyricsSuggestionsAdapter { onSuggestionPicked(it) }
         list.layoutManager = LinearLayoutManager(requireContext())
         list.adapter = adapter
-        retryButton.setOnClickListener { viewModel.retry() }
 
         val title = requireArguments().getString(ARG_TITLE).orEmpty()
         val artist = requireArguments().getString(ARG_ARTIST).orEmpty()
@@ -133,37 +109,20 @@ class LyricsSuggestionsDialogFragment : DialogFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.state.collect { state -> render(state, adapter) }
+                    viewModel.state.collect { state ->
+                        loading.show(
+                            state, empty = R.string.lyrics_suggestions_empty, error = R.string.lyrics_suggestions_error,
+                            onContent = adapter::submit
+                        )
+                    }
                 }
-                // Regla del proyecto: todo lo amarillo usa el color dinámico (ver
-                // MetadataSuggestionsDialogFragment, de donde se copia este bloque).
+                // Regla del proyecto: todo lo amarillo usa el color dinámico.
                 launch {
                     playerViewModel.accentColor.collect { accent ->
-                        loading.indeterminateTintList = ColorStateList.valueOf(accent)
-                        com.untar.ultimusic.util.AccentTint.textButton(retryButton, accent)
+                        loading.setAccentColor(accent)
                     }
                 }
             }
-        }
-    }
-
-    private fun render(state: LyricsSuggestionsUiState, adapter: LyricsSuggestionsAdapter) {
-        loading.isVisible = state is LyricsSuggestionsUiState.Loading
-        list.isVisible = state is LyricsSuggestionsUiState.Success
-        messageGroup.isVisible = state is LyricsSuggestionsUiState.Empty ||
-            state is LyricsSuggestionsUiState.Error ||
-            state is LyricsSuggestionsUiState.RateLimited
-        // Sin botón de reintentar con un rate limit: reintentar es justo lo que no hay que hacer, y
-        // el freno lo denegaría igualmente sin llegar a salir a la red (ver RateLimitGuard).
-        retryButton.isVisible = state is LyricsSuggestionsUiState.Error
-
-        when (state) {
-            is LyricsSuggestionsUiState.Success -> adapter.submit(state.suggestions)
-            is LyricsSuggestionsUiState.Empty -> message.setText(R.string.lyrics_suggestions_empty)
-            is LyricsSuggestionsUiState.Error -> message.setText(R.string.lyrics_suggestions_error)
-            is LyricsSuggestionsUiState.RateLimited ->
-                message.text = getString(R.string.suggestions_rate_limited, state.retryInSeconds)
-            LyricsSuggestionsUiState.Loading -> Unit
         }
     }
 
@@ -171,8 +130,7 @@ class LyricsSuggestionsDialogFragment : DialogFragment() {
     private fun runManualSearch() {
         val query = searchInput.text?.toString().orEmpty()
         if (query.isBlank()) return
-        val imm = requireContext().getSystemService(InputMethodManager::class.java)
-        imm?.hideSoftInputFromWindow(searchInput.windowToken, 0)
+        Keyboard.hide(searchInput)
         viewModel.searchManual(query)
     }
 

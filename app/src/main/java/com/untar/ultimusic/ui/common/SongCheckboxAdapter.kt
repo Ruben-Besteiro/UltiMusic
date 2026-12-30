@@ -11,6 +11,7 @@ import coil.load
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.lists.DiffedList
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
@@ -19,15 +20,12 @@ import com.untar.ultimusic.util.artistDisplay
 import com.untar.ultimusic.util.joinNonBlank
 
 /**
- * Lista de canciones con casilla, compartida por
- * [com.untar.ultimusic.ui.library.AddSongsToTagDialogFragment] y
- * [com.untar.ultimusic.ui.playlists.AddSongsToPlaylistDialogFragment] (ver `dialog_add_songs.xml`,
- * el layout que también comparten esas dos pantallas): una fila más pequeña que
+ * Lista de canciones con casilla de [AddSongsDialogFragment]: una fila más pequeña que
  * [com.untar.ultimusic.ui.songs.SongsAdapter] (ver item_song_checkbox.xml), sin menú de 3 puntos —
  * aquí solo hace falta marcar/desmarcar, no hay nada más que tocar sobre estas canciones desde esta
  * pantalla.
  *
- * [checkedIds] vive en el fragmento, no aquí: este adapter solo pinta el estado que le llega
+ * [checkedIds] vive en [SongChecklist], no aquí: este adapter solo pinta el estado que le llega
  * ([submit]/[setChecked]) y avisa de cada toque ([onToggle]), igual que
  * [com.untar.ultimusic.ui.songs.SongsAdapter.setSelection] con la selección múltiple de la pestaña
  * Canciones.

@@ -1,7 +1,7 @@
 package com.untar.ultimusic.data.remote
 
 import android.content.Context
-import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,17 +26,11 @@ object YouTubeStatsRefresh {
     private const val PREFS_NAME = "youtube_stats"
     private const val KEY_LAST_REFRESH = "last_refresh_at"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que a [ApiCache] y por el mismo motivo. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /** Si ha pasado el intervalo desde el último refresco, o si no se ha inicializado o refrescado
      *  todavía nunca (en cuyo caso también toca: es la primera vez que se abre la aplicación). */

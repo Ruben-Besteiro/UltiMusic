@@ -1,72 +1,48 @@
 package com.untar.ultimusic.ui.editor
 
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.drawable.Drawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
-import androidx.core.widget.NestedScrollView
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.ComponentDialog
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.DrawableCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.children
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import androidx.core.widget.addTextChangedListener
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputLayout
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.LyricsAutoFetcher
 import com.untar.ultimusic.data.remote.GeniusTokenStore
+import com.untar.ultimusic.helpers.text.YouTubeUrl
+import com.untar.ultimusic.helpers.views.AccentTint
+import com.untar.ultimusic.helpers.views.Keyboard
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SongAlbumEntry
 import com.untar.ultimusic.model.SuggestionKind
-import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.ValueRuler
 import com.untar.ultimusic.ui.player.VideoPickerDialogFragment
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.ArtistSplitter
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.DynamicColor
 import com.untar.ultimusic.util.LanguageDetector
-import com.untar.ultimusic.util.NetworkImage
-import com.untar.ultimusic.util.YouTubeUrl
 import kotlinx.coroutines.launch
 
 /**
@@ -74,8 +50,7 @@ import kotlinx.coroutines.launch
  *
  * Es un [DialogFragment] (no una Activity) por el mismo motivo que la ventana del iPod: así se abre
  * y se cierra sin salir de la pantalla principal y comparte el ciclo de vida del fragmento que lo
- * lanza. Con [STYLE_NO_FRAME] y `setLayout(MATCH_PARENT, MATCH_PARENT)` deja de parecer un diálogo
- * flotante y ocupa toda la pantalla.
+ * lanza. Lo que comparte con el editor de álbumes está en [EditorDialogFragment].
  *
  * Todos los campos están siempre visibles, agrupados bajo cabeceras ("Detalles", "Grabación
  * original") salvo el/los grupo(s) de álbum (título + disco + pista), que van sueltos justo debajo
@@ -87,30 +62,17 @@ import kotlinx.coroutines.launch
  * Se abre siempre igual, ocupando toda la pantalla, sea cual sea el sitio desde el que se lanza
  * (Canciones, una ficha de álbum/artista, el buscador o el iPod).
  */
-class MetadataEditorDialogFragment : DialogFragment() {
+class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metadata_editor) {
 
     private val viewModel: MetadataEditorViewModel by viewModels()
-    private val playerViewModel: PlayerViewModel by activityViewModels()
+    override val isSaving get() = viewModel.isSaving
 
-    /** Imagen elegida en esta sesión de edición; no se copia a disco hasta que se guarda. */
-    private var pickedImage: Uri? = null
-
-    /** El formulario solo se rellena con la primera emisión: si no, escribir sería imposible. */
     private var editorScrollAnimator: android.animation.ValueAnimator? = null
-    private var formLoaded = false
-
-    /** Se activa mientras [fillForm]/[fillFormMulti] escriben los campos, para que ese volcado
-     * inicial no se confunda con un cambio del usuario y marque el formulario como sucio. */
-    private var isFillingForm = false
-
-    /** True en cuanto el usuario cambia algo (texto o portada). Controla si al intentar salir
-     * (ver [attemptClose]) hace falta pedir confirmación. */
-    private var isDirty = false
 
     /**
      * Ids de las canciones que se están editando, en el orden en que llegaron (ver [newInstance]).
      * Casi siempre una sola; más de una es una edición múltiple (selección en la pestaña
-     * Canciones, ver [com.untar.ultimusic.ui.MainActivity.showMetadataEditorForSelection]).
+     * Canciones, ver [com.untar.ultimusic.helpers.songs.SongMenu.showForSelection]).
      */
     private val songIds: LongArray by lazy { requireArguments().getLongArray(ARG_SONG_IDS) ?: LongArray(0) }
     private val isMultiEdit: Boolean get() = songIds.size > 1
@@ -135,18 +97,6 @@ class MetadataEditorDialogFragment : DialogFragment() {
     /** Color de texto original de cada campo (el de su XML/tema), para devolvérselo al salir de
      *  "Varios valores" (ver [placeholderFields]/[restoreFieldColor]). */
     private val originalTextColors = mutableMapOf<EditText, ColorStateList?>()
-
-    private var accentColor: Int = 0
-
-    /**
-     * Todos los [TextInputLayout]/[EditText] del formulario que deben seguir el color dinámico (ver
-     * [styleTextField]/[styleEditTextHandles]) o marcarse como "tocados" al escribir (ver
-     * [wireFieldDirtyTracking]/[touchedFields]). Instancias, no locales de [onViewCreated]: un grupo
-     * de álbum añadido en caliente (ver [addAlbumGroup]) se apunta aquí mismo para engancharse a los
-     * dos mecanismos exactamente igual que si hubiera estado en el XML desde el principio.
-     */
-    private val textFields = mutableListOf<TextInputLayout>()
-    private val editTexts = mutableListOf<EditText>()
 
     /** Últimos títulos de álbum conocidos (ver [viewModel.albumTitles]), para poder ofrecerlos en el
      *  desplegable de un grupo de álbum recién creado sin esperar a la siguiente emisión del flujo. */
@@ -174,12 +124,8 @@ class MetadataEditorDialogFragment : DialogFragment() {
      * `IPodDialogFragment.openVideoSettings` usaba antes de mudarse aquí). */
     private var updatingOffsetUi = false
 
-    private lateinit var inputTitle: EditText
     private lateinit var inputAlbum: MaterialAutoCompleteTextView
-    private lateinit var inputArtists: MaterialAutoCompleteTextView
     private lateinit var inputProducers: MaterialAutoCompleteTextView
-    private lateinit var inputYear: EditText
-    private lateinit var inputGenres: EditText
     private lateinit var inputLyrics: EditText
     private lateinit var btnClearLyrics: ImageButton
     private lateinit var lyricsOffsetRuler: ValueRuler
@@ -196,63 +142,29 @@ class MetadataEditorDialogFragment : DialogFragment() {
     private lateinit var inputOgTitle: EditText
     private lateinit var inputOgArtist: EditText
     private lateinit var inputOgYear: EditText
-    private lateinit var cover: ImageView
-    private lateinit var editorAppBar: View
-    private lateinit var btnPickCover: ImageButton
     private lateinit var btnRemoveCover: ImageButton
 
     /** El usuario ha pulsado la papelera: al guardar se quita la carátula (ver CoverArt.NO_COVER).
      *  Elegir una portada después lo cancela, y viceversa. */
     private var removeCover = false
-    private lateinit var fabAutofill: FloatingActionButton
 
-    /**
-     * Selector de fotos del sistema. Es el moderno ([ActivityResultContracts.PickVisualMedia]): no
-     * exige ningún permiso porque el usuario elige la foto en una pantalla del propio sistema y solo
-     * nos devuelve esa.
-     */
-    private val pickImage = registerForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            pickedImage = uri
-            removeCover = false
-            cover.load(uri)
-            markDirty()
-        }
+    override fun onImagePicked(uri: Uri) {
+        super.onImagePicked(uri)
+        removeCover = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(STYLE_NO_FRAME, R.style.Theme_UltiMusic_FullScreenDialog)
         viewModel.setSongIds(songIds.toList())
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View = inflater.inflate(R.layout.dialog_metadata_editor, container, false)
-
-    override fun onStart() {
-        super.onStart()
-        val window = dialog?.window ?: return
-        window.setLayout(MATCH_PARENT, MATCH_PARENT)
-        // Sin esto, el sistema seguiría dejando la vista por debajo de la barra de estado aunque el
-        // tema la pinte transparente: la portada no llegaría hasta arriba del todo.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val root = view.findViewById<View>(R.id.editorRoot)
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.editorToolbar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // El top va SOLO a la toolbar (con "wrap_content" crece sola para no tapar la
-            // hora/batería); la portada sigue llegando hasta y = 0 por detrás.
-            v.setPadding(bars.left, 0, bars.right, bars.bottom)
-            toolbar.updatePadding(top = bars.top)
-            insets
+        super.onViewCreated(view, savedInstanceState)
+        // En edición múltiple, el título dice cuántas canciones hay detrás; en el caso normal (una
+        // sola) se deja el fijo de siempre, tal cual lo trae el XML.
+        if (isMultiEdit) {
+            view.findViewById<MaterialToolbar>(R.id.editorToolbar).title =
+                getString(R.string.metadata_editor_title_multi, songIds.size)
         }
 
         // Al enfocar cualquier campo/elemento del editor, se desplaza para dejarlo centrado en la
@@ -293,18 +205,11 @@ class MetadataEditorDialogFragment : DialogFragment() {
         })
 
         bindViews(view)
-        setupToolbar(view)
-        setupBackHandling()
 
         // Dos reglas idénticas en funcionamiento (ver [setupOffsetControls]): la del vídeo
         // ([offsetRuler]) y la de la letra ([lyricsOffsetRuler], justo debajo del campo de letra).
         setupOffsetControls(offsetRuler, offsetValue)
         setupOffsetControls(lyricsOffsetRuler, lyricsOffsetValue)
-
-        collectTextInputLayouts(view, textFields)
-        ArtistSplitter.fillHelperTexts(requireContext(), textFields)
-        collectEditTexts(view, editTexts)
-        editTexts.forEach { field -> wireFieldDirtyTracking(field) }
 
         // "Varios valores" (edición múltiple, ver [fillMultiField]) se pone como CONTENIDO en gris,
         // no como hint: así la etiqueta de arriba ("Título", "Álbum"...) se queda fija y en pequeño
@@ -348,12 +253,6 @@ class MetadataEditorDialogFragment : DialogFragment() {
             }
         }
 
-        val openPicker = {
-            pickImage.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-        }
-        btnPickCover.setOnClickListener { openPicker() }
         btnRemoveCover.setOnClickListener {
             pickedImage = null
             removeCover = true
@@ -363,7 +262,6 @@ class MetadataEditorDialogFragment : DialogFragment() {
             )
             markDirty()
         }
-        fabAutofill.setOnClickListener { openMetadataSuggestions() }
 
         // El campo no se escribe a mano: se pulsa y abre el mismo buscador de YouTube que usa el
         // iPod (ver [VideoPickerDialogFragment]); al elegir un vídeo se rellena con su enlace.
@@ -381,24 +279,11 @@ class MetadataEditorDialogFragment : DialogFragment() {
                 inputVideoUrl.setText(YouTubeUrl.watchUrl(videoId))
             }
         }
-        childFragmentManager.setFragmentResultListener(
-            MetadataSuggestionsDialogFragment.RESULT_KEY,
-            viewLifecycleOwner
-        ) { _, bundle ->
-            applySuggestion(bundle)
-            // Si por el camino Genius rechazó el token, el candidato elegido YA se ha aplicado (con
-            // lo que dio iTunes) y solo después se avisa: la elección del usuario no se pierde por
-            // un problema que no es suyo. GeniusApi ya ha borrado el token para entonces.
-            if (bundle.getBoolean(MetadataSuggestionsDialogFragment.RESULT_GENIUS_TOKEN_INVALID)) {
-                GeniusApiErrorDialogFragment.newInstance()
-                    .show(childFragmentManager, GeniusApiErrorDialogFragment.TAG)
-            }
-        }
 
         // Fin del diálogo de configuración de Genius, por cualquiera de sus dos salidas: se abre el
         // autorrelleno que el usuario pidió al tocar la varita, para que no tenga que volver a
         // tocarla. Si lo configuró, con Genius; si lo rechazó, solo con iTunes (ver
-        // GeniusTokenDialogFragment.decline).
+        // GeniusTokenDialogFragment).
         childFragmentManager.setFragmentResultListener(
             GeniusTokenDialogFragment.RESULT_KEY,
             viewLifecycleOwner
@@ -511,16 +396,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
                 launch {
                     viewModel.saved.collect { result ->
                         if (result != null) {
-                            Toast.makeText(
-                                requireContext(), R.string.editor_saved, Toast.LENGTH_SHORT
-                            ).show()
-                            // Ya no se cierra el editor: el usuario sigue editando, pero ya no hay
-                            // cambios sin guardar (así salir ahora mismo no pediría confirmación).
-                            isDirty = false
-                            // Ya se importó a disco: si no se vuelve a null, un guardado posterior
-                            // sin tocar la portada la reimportaría de nuevo por nada.
-                            pickedImage = null
-                            removeCover = false
+                            onSaved()
                             // Si esta es la canción que suena, el reproductor la sustituye entera
                             // (letra, título, carátula...) al instante en vez de esperar a la
                             // siguiente reproducción.
@@ -532,12 +408,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
                 launch {
                     viewModel.savedMulti.collect { saved ->
                         if (saved != null) {
-                            Toast.makeText(
-                                requireContext(), R.string.editor_saved, Toast.LENGTH_SHORT
-                            ).show()
-                            isDirty = false
-                            pickedImage = null
-                            removeCover = false
+                            onSaved()
                             // Ya se han aplicado (los que se tocaran): un guardado posterior sin
                             // tocar nada más no debe repetirlos.
                             touchedFields.clear()
@@ -549,104 +420,32 @@ class MetadataEditorDialogFragment : DialogFragment() {
                         }
                     }
                 }
-                // El amarillo dinámico del botón de portada, del contorno de los campos al
-                // enfocarlos y del cursor de texto sigue el color de lo que suena: por defecto
-                // Material usa colorPrimary (amarillo fijo) para las tres cosas.
-                launch {
-                    playerViewModel.accentColor.collect { accent ->
-                        accentColor = accent
-                        offsetRuler.accentColor = accent
-                        lyricsOffsetRuler.accentColor = accent
-                        AccentTint.background(view, R.id.btnPickCover, accent)
-                        AccentTint.contentOnAccent(btnPickCover, accent)
-                        AccentTint.background(view, R.id.btnRemoveCover, accent)
-                        AccentTint.contentOnAccent(btnRemoveCover, accent)
-                        fabAutofill.backgroundTintList = ColorStateList.valueOf(accent)
-                        AccentTint.contentOnAccent(fabAutofill, accent)
-                        // linkVideoUrl (texto e icono) no lleva el acento: ver su comentario en el
-                        // XML, tinte fijo puesto ya en el propio layout.
-                        linkAddAlbum.setTextColor(accent)
-                        textFields.forEach { styleTextField(it, accent) }
-                        editTexts.forEach { styleEditTextHandles(it, accent) }
-                    }
-                }
             }
         }
     }
 
-    /** Recorre el árbol de vistas recogiendo todos los [TextInputLayout] (visibles o no: los de las
-     * secciones plegables siguen inflados aunque estén ocultos). */
-    private fun collectTextInputLayouts(view: View, into: MutableList<TextInputLayout>) {
-        if (view is TextInputLayout) into.add(view)
-        if (view is ViewGroup) view.children.forEach { collectTextInputLayouts(it, into) }
+    override fun onAccentColor(view: View, accent: Int) {
+        super.onAccentColor(view, accent)
+        offsetRuler.accentColor = accent
+        lyricsOffsetRuler.accentColor = accent
+        AccentTint.background(view, R.id.btnRemoveCover, accent)
+        AccentTint.contentOnAccent(btnRemoveCover, accent)
+        // linkVideoUrl (texto e icono) no lleva el acento: ver su comentario en el
+        // XML, tinte fijo puesto ya en el propio layout.
+        linkAddAlbum.setTextColor(accent)
     }
 
-    /** Igual que [collectTextInputLayouts] pero para los campos de texto en sí (incluye los
-     * [MaterialAutoCompleteTextView], que también son EditText). */
-    private fun collectEditTexts(view: View, into: MutableList<EditText>) {
-        if (view is EditText) into.add(view)
-        if (view is ViewGroup) view.children.forEach { collectEditTexts(it, into) }
+    /** Solo importa en edición múltiple (ver [buildEditedFields]), pero no cuesta nada llevar la cuenta
+     *  siempre: es la única forma de distinguir "el usuario ha escrito exactamente lo mismo que ya
+     *  había" de "no ha tocado este campo". */
+    override fun onFieldEdited(field: EditText) {
+        super.onFieldEdited(field)
+        touchedFields.add(field)
     }
 
-    /** "Gota" que se arrastra para mover el cursor o seleccionar texto, del color [color]. Sustituye
-     * al dibujo nativo del sistema (que no se puede recolorear) por nuestra propia forma de gota
-     * (ver drawable/handle_teardrop), retiñéndola con el acento. */
-    private fun handleDrawable(color: Int): Drawable {
-        val drawable = AppCompatResources.getDrawable(requireContext(), R.drawable.handle_teardrop)!!
-            .mutate()
-        DrawableCompat.setTint(drawable, color)
-        return drawable
-    }
-
-    /**
-     * Tiñe [field] con el color dinámico [accent]: el contorno al enfocarlo, la etiqueta flotante y
-     * -desde Android 10- la rayita del cursor. Extraído del `collect` de `playerViewModel.accentColor`
-     * para poder aplicarse también, de inmediato, a un grupo de álbum recién creado (ver
-     * [addAlbumGroup]) sin tener que esperar al siguiente cambio de canción.
-     */
-    private fun styleTextField(field: TextInputLayout, accent: Int) {
-        val defaultStroke = ContextCompat.getColor(requireContext(), R.color.um_divider)
-        val strokeColors = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
-            intArrayOf(accent, defaultStroke)
-        )
-        field.setBoxStrokeColorStateList(strokeColors)
-        field.setHintTextColor(ColorStateList.valueOf(accent))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            field.setCursorColor(ColorStateList.valueOf(accent))
-        }
-    }
-
-    /**
-     * Gemela de [styleTextField] pero para la gota de selección de [field] (API de `View`, no de
-     * `TextInputLayout`): solo tiene API pública para recolorearse desde Android 10, igual que el
-     * cursor de arriba -por debajo de esa versión no se toca, para que no quede una en el acento y la
-     * otra en el blanco fijo del tema-.
-     */
-    private fun styleEditTextHandles(field: EditText, accent: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Instancia nueva por cada llamada: si una selección muestra la gota izquierda y la
-            // derecha a la vez y comparten Drawable, cada una pisaría los bounds de la otra al
-            // posicionarse.
-            field.setTextSelectHandle(handleDrawable(accent))
-            field.setTextSelectHandleLeft(handleDrawable(accent))
-            field.setTextSelectHandleRight(handleDrawable(accent))
-        }
-    }
-
-    /** Engancha [field] al seguimiento de "sucio"/"tocado" (ver [touchedFields]/[markDirty]), igual
-     *  para cualquier campo del formulario, esté ya en el XML o se haya creado en caliente (ver
-     *  [addAlbumGroup]). */
-    private fun wireFieldDirtyTracking(field: EditText) {
-        field.addTextChangedListener {
-            if (!isFillingForm) {
-                markDirty()
-                // Solo importa en edición múltiple (ver [buildEditedFields]), pero no cuesta nada
-                // llevar la cuenta siempre: es la única forma de distinguir "el usuario ha escrito
-                // exactamente lo mismo que ya había" de "no ha tocado este campo".
-                touchedFields.add(field)
-            }
-        }
+    override fun onSaved() {
+        super.onSaved()
+        removeCover = false
     }
 
     /**
@@ -655,7 +454,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
      * canción que ya estuviera en más de uno (ver [fillForm]). Sus campos se enganchan a los mismos
      * mecanismos que si hubieran estado en el XML desde el principio: color dinámico ([styleTextField]/
      * [styleEditTextHandles], aplicados YA con el acento actual, sin esperar al próximo cambio de
-     * canción), seguimiento de "sucio" ([wireFieldDirtyTracking]) y sugerencias de álbum
+     * canción), seguimiento de "sucio" ([addFields]) y sugerencias de álbum
      * ([albumTitleSuggestions]).
      *
      * No hace falta más -no hay "Varios valores" que gestionar aquí (ver [placeholderFields]): estos
@@ -685,13 +484,9 @@ class MetadataEditorDialogFragment : DialogFragment() {
 
         val layouts = listOf(albumLayout, discLayout, trackLayout)
         val fields = listOf(albumInput, discInput, trackInput)
-        textFields.addAll(layouts)
-        editTexts.addAll(fields)
+        addFields(layouts, fields)
         layouts.forEach { styleTextField(it, accentColor) }
-        fields.forEach { field ->
-            styleEditTextHandles(field, accentColor)
-            wireFieldDirtyTracking(field)
-        }
+        fields.forEach { styleEditTextHandles(it, accentColor) }
 
         removeButton.setOnClickListener {
             extraAlbumGroups.remove(group)
@@ -703,17 +498,9 @@ class MetadataEditorDialogFragment : DialogFragment() {
     }
 
     private fun bindViews(view: View) {
-        cover = view.findViewById(R.id.editorCover)
-        editorAppBar = view.findViewById(R.id.editorAppBar)
-        btnPickCover = view.findViewById(R.id.btnPickCover)
         btnRemoveCover = view.findViewById(R.id.btnRemoveCover)
-        fabAutofill = view.findViewById(R.id.fabAutofill)
-        inputTitle = view.findViewById(R.id.inputTitle)
         inputAlbum = view.findViewById(R.id.inputAlbum)
-        inputArtists = view.findViewById(R.id.inputArtists)
         inputProducers = view.findViewById(R.id.inputProducers)
-        inputYear = view.findViewById(R.id.inputYear)
-        inputGenres = view.findViewById(R.id.inputGenres)
         inputLyrics = view.findViewById(R.id.inputLyrics)
         btnClearLyrics = view.findViewById(R.id.btnClearLyrics)
         lyricsOffsetRuler = view.findViewById(R.id.lyricsOffsetRuler)
@@ -768,8 +555,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
         // "-" o se pasó del tope) y se cierra el teclado, igual que SettingsDialogFragment.
         value.setOnEditorActionListener { _, _, _ ->
             showOffset(ruler, value, clampedOffsetOrZero(value))
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(value.windowToken, 0)
+            Keyboard.hide(value)
             value.clearFocus()
             true
         }
@@ -799,120 +585,40 @@ class MetadataEditorDialogFragment : DialogFragment() {
         value.text.toString().toIntOrNull()
             ?.coerceIn(-OFFSET_MAX_MS, OFFSET_MAX_MS) ?: 0
 
-    private fun setupToolbar(view: View) {
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.editorToolbar)
-        toolbar.setNavigationOnClickListener { attemptClose() }
-        // En edición múltiple, el título dice cuántas canciones hay detrás; en el caso normal (una
-        // sola) se deja el fijo de siempre, tal cual lo trae el XML.
-        if (isMultiEdit) toolbar.title = getString(R.string.metadata_editor_title_multi, songIds.size)
-        toolbar.inflateMenu(R.menu.menu_metadata_editor)
-        toolbar.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_save -> { save(); true }
-                else -> false
-            }
-        }
-    }
-
-    /**
-     * El botón "atrás" del sistema/gesto tiene que pasar por la misma confirmación que la flecha
-     * de la toolbar (ver [attemptClose]). El despachador es el del DIÁLOGO, no el de la actividad
-     * (mismo motivo que en [com.untar.ultimusic.ui.player.VideoPickerDialogFragment]): un
-     * DialogFragment se dibuja en su propia ventana y es esa la que recibe el "atrás".
-     */
-    private fun setupBackHandling() {
-        (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() = attemptClose()
-            }
-        )
-    }
-
-    /** Punto único de salida del editor: si hay cambios sin guardar pide confirmación antes de
-     * cerrar (ver [showUnsavedChangesDialog]); si no, intenta cerrar directamente (ver
-     * [attemptCloseNow]). El aviso de guardado en curso NO se salta este diálogo: va en
-     * [attemptCloseNow], que es por donde pasa tanto esta salida directa como el botón "Salir" del
-     * propio diálogo, para que de ninguna de las dos formas se pueda interrumpir un guardado. */
-    private fun attemptClose() {
-        if (isDirty) showUnsavedChangesDialog() else attemptCloseNow()
-    }
-
-    /** Los botones siguen el color dinámico de la canción que suena, como manda el proyecto para
-     * todo lo amarillo (ver [AccentTint.buttons]). */
-    private fun showUnsavedChangesDialog() {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.editor_unsaved_changes_title)
-            .setMessage(R.string.editor_unsaved_changes_message)
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.editor_leave) { _, _ -> attemptCloseNow() }
-            .show()
-        AccentTint.buttons(dialog, accentColor)
-    }
-
-    /** Último paso antes de cerrar de verdad: si el guardado sigue en marcha (ver
-     * [MetadataEditorViewModel.isSaving]) no se cierra -cerrar ahora no cortaría el guardado en sí,
-     * que sigue protegido con NonCancellable, pero sí dejaría a este fragmento sin oír el resultado-
-     * y solo se avisa con un toast en vez de dejar salir. */
-    private fun attemptCloseNow() {
-        if (viewModel.isSaving.value) {
-            Toast.makeText(requireContext(), R.string.editor_saving_wait, Toast.LENGTH_SHORT).show()
-            return
-        }
-        closeNow()
-    }
-
-    /** Cierra de verdad, sin ninguna comprobación más (ya se han hecho todas, ver
-     * [attemptCloseNow]). La animación de salida la pone el tema
-     * ([R.style.Theme_UltiMusic_FullScreenDialog]). */
-    private fun closeNow() {
-        dismiss()
-    }
-
-    /** El usuario ha cambiado algo desde que se abrió el editor: si intenta salir ahora, hará
-     * falta pedir confirmación (ver [attemptClose]). */
-    private fun markDirty() {
-        isDirty = true
-    }
-
-    /** Vuelca la canción en los campos. Solo la primera vez (ver [formLoaded]). */
+    /** Vuelca la canción en los campos. Solo la primera vez (ver [fillOnce]). */
     private fun fillForm(song: Song) {
-        if (formLoaded) return
-        formLoaded = true
-        isFillingForm = true
+        val filled = fillOnce {
+            // Sin error(...): si Coil no encuentra carátula, deja el ImageView sin imagen y se ve el
+            // mismo fondo cover_placeholder que en las listas de canciones/álbumes (item_song.xml,
+            // item_album_card.xml...), en vez de estirar ese drawable como si fuera la foto en sí.
+            if (pickedImage == null) {
+                cover.load(CoverArt.cover(requireContext(), song), CoverLoader.get(requireContext()))
+            }
 
-        // Sin error(...): si Coil no encuentra carátula, deja el ImageView sin imagen y se ve el
-        // mismo fondo cover_placeholder que en las listas de canciones/álbumes (item_song.xml,
-        // item_album_card.xml...), en vez de estirar ese drawable como si fuera la foto en sí.
-        if (pickedImage == null) {
-            cover.load(CoverArt.cover(requireContext(), song), CoverLoader.get(requireContext()))
+            inputTitle.setText(song.title)
+            // El segundo parámetro (`filter = false`) evita que rellenar el campo abra el desplegable.
+            inputAlbum.setText(song.album?.title.orEmpty(), false)
+            inputArtists.setText(song.artists.joinToString(ArtistSplitter.joiner()) { it.name }, false)
+            inputProducers.setText(song.producers.joinToString(ArtistSplitter.joiner()) { it.name }, false)
+            inputYear.setText(song.year?.toString().orEmpty())
+            inputGenres.setText(song.genres.joinToString(ArtistSplitter.joiner()))
+            inputTrackNumber.setText(song.trackNumber?.toString().orEmpty())
+            inputDiscNumber.setText(song.discNumber?.toString().orEmpty())
+            // El primero de song.albums ya está en los campos fijos de arriba (song.album/trackNumber/
+            // discNumber, el principal); el resto ("+ Añadir otro álbum") se reconstruye aquí, uno por
+            // cada álbum adicional que ya tuviera guardado.
+            song.albums.drop(1).forEach { addAlbumGroup(it) }
+            inputLyrics.setText(song.lyrics.orEmpty())
+            inputLanguage.setText(LanguageDetector.localizedName(song.language).orEmpty())
+            inputComment.setText(song.comment.orEmpty())
+            inputVideoUrl.setText(song.videoUrl.orEmpty())
+            showOffset(offsetRuler, offsetValue, song.videoOffsetMs.toInt())
+            showOffset(lyricsOffsetRuler, lyricsOffsetValue, song.lyricsOffsetMs.toInt())
+            inputOgTitle.setText(song.ogTitle.orEmpty())
+            inputOgArtist.setText(song.ogArtist.orEmpty())
+            inputOgYear.setText(song.ogYear?.toString().orEmpty())
         }
-
-        inputTitle.setText(song.title)
-        // El segundo parámetro (`filter = false`) evita que rellenar el campo abra el desplegable.
-        inputAlbum.setText(song.album?.title.orEmpty(), false)
-        inputArtists.setText(song.artists.joinToString(ArtistSplitter.joiner()) { it.name }, false)
-        inputProducers.setText(song.producers.joinToString(ArtistSplitter.joiner()) { it.name }, false)
-        inputYear.setText(song.year?.toString().orEmpty())
-        inputGenres.setText(song.genres.joinToString(ArtistSplitter.joiner()))
-        inputTrackNumber.setText(song.trackNumber?.toString().orEmpty())
-        inputDiscNumber.setText(song.discNumber?.toString().orEmpty())
-        // El primero de song.albums ya está en los campos fijos de arriba (song.album/trackNumber/
-        // discNumber, el principal); el resto ("+ Añadir otro álbum") se reconstruye aquí, uno por
-        // cada álbum adicional que ya tuviera guardado.
-        song.albums.drop(1).forEach { addAlbumGroup(it) }
-        inputLyrics.setText(song.lyrics.orEmpty())
-        inputLanguage.setText(LanguageDetector.localizedName(song.language).orEmpty())
-        inputComment.setText(song.comment.orEmpty())
-        inputVideoUrl.setText(song.videoUrl.orEmpty())
-        showOffset(offsetRuler, offsetValue, song.videoOffsetMs.toInt())
-        showOffset(lyricsOffsetRuler, lyricsOffsetValue, song.lyricsOffsetMs.toInt())
-        inputOgTitle.setText(song.ogTitle.orEmpty())
-        inputOgArtist.setText(song.ogArtist.orEmpty())
-        inputOgYear.setText(song.ogYear?.toString().orEmpty())
-
-        isFillingForm = false
-        autoFillLyrics(song)
+        if (filled) autoFillLyrics(song)
     }
 
     /**
@@ -940,39 +646,35 @@ class MetadataEditorDialogFragment : DialogFragment() {
      * mientras el usuario no escriba nada de verdad ahí (ver [buildEditedFields]).
      */
     private fun fillFormMulti(songs: List<Song>) {
-        if (formLoaded) return
-        formLoaded = true
-        isFillingForm = true
-
-        // La carátula solo se muestra si TODAS coinciden en la misma (ver CoverArt.cover): si no,
-        // se deja el ImageView sin imagen y se ve el fondo cover_placeholder, igual que cuando
-        // fillForm no encuentra ninguna carátula para una sola canción.
-        if (pickedImage == null) {
-            val covers = songs.map { CoverArt.cover(requireContext(), it) }
-            if (covers.all { it == covers.first() }) {
-                cover.load(covers.first(), CoverLoader.get(requireContext()))
+        fillOnce {
+            // La carátula solo se muestra si TODAS coinciden en la misma (ver CoverArt.cover): si no,
+            // se deja el ImageView sin imagen y se ve el fondo cover_placeholder, igual que cuando
+            // fillForm no encuentra ninguna carátula para una sola canción.
+            if (pickedImage == null) {
+                val covers = songs.map { CoverArt.cover(requireContext(), it) }
+                if (covers.all { it == covers.first() }) {
+                    cover.load(covers.first(), CoverLoader.get(requireContext()))
+                }
             }
+
+            fillMultiField(inputTitle, songs.map { it.title })
+            fillMultiField(inputAlbum, songs.map { it.album?.title.orEmpty() })
+            fillMultiField(inputArtists, songs.map { it.artists.joinToString(ArtistSplitter.joiner()) { a -> a.name } })
+            fillMultiField(inputProducers, songs.map { it.producers.joinToString(ArtistSplitter.joiner()) { p -> p.name } })
+            fillMultiField(inputYear, songs.map { it.year?.toString().orEmpty() })
+            fillMultiField(inputGenres, songs.map { it.genres.joinToString(ArtistSplitter.joiner()) })
+            fillMultiField(inputTrackNumber, songs.map { it.trackNumber?.toString().orEmpty() })
+            fillMultiField(inputDiscNumber, songs.map { it.discNumber?.toString().orEmpty() })
+            fillMultiField(inputLyrics, songs.map { it.lyrics.orEmpty() })
+            fillMultiField(inputLanguage, songs.map { LanguageDetector.localizedName(it.language).orEmpty() })
+            fillMultiField(inputComment, songs.map { it.comment.orEmpty() })
+            fillMultiField(inputVideoUrl, songs.map { it.videoUrl.orEmpty() })
+            fillMultiOffset(offsetRuler, offsetValue, songs.map { it.videoOffsetMs })
+            fillMultiOffset(lyricsOffsetRuler, lyricsOffsetValue, songs.map { it.lyricsOffsetMs })
+            fillMultiField(inputOgTitle, songs.map { it.ogTitle.orEmpty() })
+            fillMultiField(inputOgArtist, songs.map { it.ogArtist.orEmpty() })
+            fillMultiField(inputOgYear, songs.map { it.ogYear?.toString().orEmpty() })
         }
-
-        fillMultiField(inputTitle, songs.map { it.title })
-        fillMultiField(inputAlbum, songs.map { it.album?.title.orEmpty() })
-        fillMultiField(inputArtists, songs.map { it.artists.joinToString(ArtistSplitter.joiner()) { a -> a.name } })
-        fillMultiField(inputProducers, songs.map { it.producers.joinToString(ArtistSplitter.joiner()) { p -> p.name } })
-        fillMultiField(inputYear, songs.map { it.year?.toString().orEmpty() })
-        fillMultiField(inputGenres, songs.map { it.genres.joinToString(ArtistSplitter.joiner()) })
-        fillMultiField(inputTrackNumber, songs.map { it.trackNumber?.toString().orEmpty() })
-        fillMultiField(inputDiscNumber, songs.map { it.discNumber?.toString().orEmpty() })
-        fillMultiField(inputLyrics, songs.map { it.lyrics.orEmpty() })
-        fillMultiField(inputLanguage, songs.map { LanguageDetector.localizedName(it.language).orEmpty() })
-        fillMultiField(inputComment, songs.map { it.comment.orEmpty() })
-        fillMultiField(inputVideoUrl, songs.map { it.videoUrl.orEmpty() })
-        fillMultiOffset(offsetRuler, offsetValue, songs.map { it.videoOffsetMs })
-        fillMultiOffset(lyricsOffsetRuler, lyricsOffsetValue, songs.map { it.lyricsOffsetMs })
-        fillMultiField(inputOgTitle, songs.map { it.ogTitle.orEmpty() })
-        fillMultiField(inputOgArtist, songs.map { it.ogArtist.orEmpty() })
-        fillMultiField(inputOgYear, songs.map { it.ogYear?.toString().orEmpty() })
-
-        isFillingForm = false
     }
 
     /**
@@ -1095,23 +797,13 @@ class MetadataEditorDialogFragment : DialogFragment() {
         VideoPickerDialogFragment.newInstance(query).show(childFragmentManager, TAG_VIDEO_PICKER)
     }
 
-    /** Busca sugerencias con lo que haya AHORA en los campos de título y artista (no la canción
-     * cargada): así tiene en cuenta lo que se esté escribiendo aunque no se haya guardado todavía,
-     * igual que [openVideoPicker].
-     *
-     * La primera vez pasa por [GeniusTokenDialogFragment]: el autorrelleno de canción usa Genius
+    /** La primera vez pasa por [GeniusTokenDialogFragment]: el autorrelleno de canción usa Genius
      * para los productores, el remix y el videoclip, y ese token lo pone cada usuario (ver
      * [com.untar.ultimusic.data.remote.GeniusTokenStore] sobre por qué). La comprobación va después
      * de la de los campos vacíos a propósito: no tiene sentido mandar a nadie a registrar un cliente
      * de API para una búsqueda que ni siquiera se podría lanzar. */
-    private fun openMetadataSuggestions() {
-        val title = inputTitle.text.toString().trim()
-        val artist = inputArtists.splitValues().firstOrNull().orEmpty()
-        if (title.isEmpty() && artist.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.autofill_missing_query_song, Toast.LENGTH_SHORT)
-                .show()
-            return
-        }
+    override fun openMetadataSuggestions() {
+        val (title, artist) = searchTerms(missing = R.string.autofill_missing_query_song) ?: return
         // Solo se ofrece si no hay token utilizable Y el usuario no lo ha rechazado ya: quien dijo
         // que no (o no puede completarlo, p. ej. estando baneado de Genius) usa el autorrelleno con
         // iTunes y no se le vuelve a insistir. Ver GeniusTokenStore.shouldOfferSetup.
@@ -1127,95 +819,42 @@ class MetadataEditorDialogFragment : DialogFragment() {
     /** Busca letras en lrclib.net con lo que haya AHORA en título/artista, igual que
      * [openMetadataSuggestions]. */
     private fun openLyricsPicker() {
-        val title = inputTitle.text.toString().trim()
-        val artist = inputArtists.splitValues().firstOrNull().orEmpty()
-        if (title.isEmpty() && artist.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.autofill_missing_query_song, Toast.LENGTH_SHORT)
-                .show()
-            return
-        }
+        val (title, artist) = searchTerms(missing = R.string.autofill_missing_query_song) ?: return
         // La duración se saca de la canción cargada (no del formulario: no es un campo editable) y
         // sirve para marcar los candidatos que sean de la misma grabación.
         LyricsSuggestionsDialogFragment.newInstance(title, artist, viewModel.song.value?.duration ?: 0L)
             .show(childFragmentManager, TAG_LYRICS_SUGGESTIONS)
     }
 
-    /**
-     * Vuelca en el formulario la sugerencia elegida en [MetadataSuggestionsDialogFragment]. El
-     * grueso viene de iTunes; los productores los aporta Genius cuando está configurado (ver
-     * [com.untar.ultimusic.data.remote.GeniusApi]), y llegan vacíos si no. La canción original y el
-     * videoclip no forman parte de la sugerencia: se rellenan siempre a mano.
-     *
-     * Artistas y productores se tratan igual, como manda el proyecto: los dos se SUSTITUYEN por lo
-     * que traiga la sugerencia, no se acumulan. Acumular parece más prudente, pero acaba dejando el
-     * mismo artista escrito de dos formas ("ピノキオピー" junto a "PinocchioP") — y aquí eso no es un
-     * campo de texto feo, es un perfil de más en la pestaña de Artistas, que además hay que ir a
-     * borrar a mano. Sustituir deja el campo tal cual lo dice la fuente, y como el editor no guarda
-     * nada hasta que se pulsa Guardar, cualquier colaborador que falte se puede volver a escribir
-     * antes de eso.
-     */
-    private fun applySuggestion(bundle: Bundle) {
-        isFillingForm = true
+    override fun onSuggestionPicked(bundle: Bundle) {
+        super.onSuggestionPicked(bundle)
+        // Si por el camino Genius rechazó el token, el candidato elegido YA se ha aplicado (con
+        // lo que dio iTunes) y solo después se avisa: la elección del usuario no se pierde por
+        // un problema que no es suyo. GeniusApi ya ha borrado el token para entonces.
+        if (bundle.getBoolean(MetadataSuggestionsDialogFragment.RESULT_GENIUS_TOKEN_INVALID)) {
+            GeniusApiErrorDialogFragment.newInstance()
+                .show(childFragmentManager, GeniusApiErrorDialogFragment.TAG)
+        }
+    }
 
-        val title = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_TITLE).orEmpty()
-        if (title.isNotEmpty()) inputTitle.setText(title)
+    /**
+     * El grueso viene de iTunes; los productores los aporta Genius cuando está configurado (ver
+     * [com.untar.ultimusic.data.remote.GeniusApi]), y llegan vacíos si no. La canción original (og*) y
+     * el videoclip no forman parte de la sugerencia: Genius se equivocaba con demasiada frecuencia
+     * rellenándolos, así que se quedan como campos de edición manual únicamente.
+     */
+    override fun fillFromSuggestion(bundle: Bundle) {
+        super.fillFromSuggestion(bundle)
 
         val album = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_ALBUM).orEmpty()
         if (album.isNotEmpty()) inputAlbum.setText(album, false)
 
-        val artists = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_ARTIST).orEmpty()
-        replaceValues(inputArtists, artists)
-
-        val producers = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_PRODUCERS).orEmpty()
-        replaceValues(inputProducers, producers)
-
-        val genres = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_GENRES).orEmpty()
-        if (genres.isNotEmpty()) inputGenres.setText(genres)
-
-        val year = bundle.getInt(MetadataSuggestionsDialogFragment.RESULT_YEAR, MetadataSuggestionsDialogFragment.NO_VALUE)
-        if (year > 0) inputYear.setText(year.toString())
-
-        val trackNumber = bundle.getInt(MetadataSuggestionsDialogFragment.RESULT_TRACK_NUMBER, MetadataSuggestionsDialogFragment.NO_VALUE)
-        if (trackNumber > 0) inputTrackNumber.setText(trackNumber.toString())
-
-        val discNumber = bundle.getInt(MetadataSuggestionsDialogFragment.RESULT_DISC_NUMBER, MetadataSuggestionsDialogFragment.NO_VALUE)
-        if (discNumber > 0) inputDiscNumber.setText(discNumber.toString())
-
-        // La canción original (og*) y el videoclip ya NO llegan en la sugerencia (ver
-        // GeniusApi): Genius se equivocaba con demasiada frecuencia rellenándolos, así que se
-        // quedan como campos de edición manual únicamente.
-
-        isFillingForm = false
-        markDirty()
-
-        // La portada se descarga aparte y de forma asíncrona: si tarda o falla, el resto de los
-        // campos ya se han rellenado igualmente (ver NetworkImage.download, best-effort). La URL
-        // llega ya en su resolución final y con la fuente decidida, así que aquí no hay nada que
-        // ajustar (ver MetadataSuggestionsDialogFragment.coverUrlFor).
-        val coverUrl = bundle.getString(MetadataSuggestionsDialogFragment.RESULT_COVER_URL).orEmpty()
-        if (coverUrl.isNotEmpty()) {
-            viewLifecycleOwner.lifecycleScope.launch {
-                NetworkImage.download(requireContext(), coverUrl)?.let { uri ->
-                    pickedImage = uri
-                    removeCover = false
-                    cover.load(uri)
-                }
-            }
-        }
+        replaceValues(inputProducers, bundle.getString(MetadataSuggestionsDialogFragment.RESULT_PRODUCERS).orEmpty())
+        fillNumber(inputTrackNumber, bundle, MetadataSuggestionsDialogFragment.RESULT_TRACK_NUMBER)
+        fillNumber(inputDiscNumber, bundle, MetadataSuggestionsDialogFragment.RESULT_DISC_NUMBER)
     }
 
-    /** Sustituye el contenido de un campo multivalor (artistas, productores) por el que traiga la
-     * sugerencia, normalizando de paso el separador al del editor. Un valor vacío no borra nada: la
-     * fuente no sabía de ese campo, que no es lo mismo que decir que está vacío. Es el mismo
-     * criterio para los dos porque, como dice el proyecto, artistas y productores se tratan igual. */
-    private fun replaceValues(field: MaterialAutoCompleteTextView, incoming: String) {
-        // La sugerencia llega unida por comas (formato interno), no con los separadores del usuario.
-        val values = incoming.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        if (values.isEmpty()) return
-        field.setText(ArtistSplitter.join(values), false)
-    }
-
-    private fun save() {
+    override fun save() {
         val title = inputTitle.text.toString().trim()
         if (isMultiEdit) {
             // En edición múltiple, un título vacío solo es un problema si el usuario lo ha tocado
@@ -1223,8 +862,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
             // en "Varios valores" sin tocarlo, no se toca y cada canción conserva el suyo.
             val edited = buildEditedFields()
             if (edited.title && title.isEmpty()) {
-                Toast.makeText(requireContext(), R.string.editor_title_required, Toast.LENGTH_SHORT)
-                    .show()
+                toast(R.string.editor_title_required)
                 return
             }
             viewModel.saveMulti(collectForm(title), edited, pickedImage, removeCover)
@@ -1232,8 +870,7 @@ class MetadataEditorDialogFragment : DialogFragment() {
         }
 
         if (title.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.editor_title_required, Toast.LENGTH_SHORT)
-                .show()
+            toast(R.string.editor_title_required)
             return
         }
         viewModel.save(collectForm(title), pickedImage, removeCover)
@@ -1270,29 +907,9 @@ class MetadataEditorDialogFragment : DialogFragment() {
         }
     )
 
-    /**
-     * Carga las sugerencias del desplegable y hace que elegir una sustituya SOLO el valor que se
-     * está escribiendo (el que va detrás de la última coma), no la línea entera. El widget, por su
-     * cuenta, reemplazaría todo el texto: por eso lo reescribimos nosotros después.
-     */
-    private fun setSuggestions(field: MaterialAutoCompleteTextView, names: List<String>) {
-        field.setSimpleItems(names.toTypedArray())
-        field.setOnItemClickListener { parent, _, position, _ ->
-            val chosen = parent.getItemAtPosition(position).toString()
-            val prefix = ArtistSplitter.prefixBeforeLast((field.tag as? String).orEmpty())
-            val merged = if (prefix.isBlank()) chosen else "${prefix.trim()}${ArtistSplitter.joiner()}$chosen"
-            field.setText(merged, false)
-            field.setSelection(merged.length)
-        }
-        // El widget pisa el texto ANTES de avisar al listener, así que en cada cambio guardamos en
-        // el `tag` de la vista el texto PREVIO: es el que tiene los valores ya escritos.
-        field.addPreviousTextTracker { previous -> field.tag = previous }
-    }
-
     companion object {
         private const val ARG_SONG_IDS = "songIds"
         private const val TAG_VIDEO_PICKER = "video_picker"
-        private const val TAG_SUGGESTIONS = "metadata_suggestions"
         private const val TAG_LYRICS_SUGGESTIONS = "lyrics_suggestions"
 
         /**
@@ -1320,29 +937,4 @@ class MetadataEditorDialogFragment : DialogFragment() {
                 arguments = Bundle().apply { putLongArray(ARG_SONG_IDS, songIds.toLongArray()) }
             }
     }
-}
-
-// --- Ayudas de lectura de los campos ---
-
-/** Texto recortado, o null si el usuario lo dejó vacío (así la columna queda a NULL en la BD). */
-private fun EditText.textOrNull(): String? = text.toString().trim().takeIf { it.isNotEmpty() }
-
-private fun EditText.intOrNull(): Int? = text.toString().trim().toIntOrNull()
-
-/** Parte un campo multivalor por los separadores de Ajustes (ver [ArtistSplitter]). */
-private fun EditText.splitValues(): List<String> = ArtistSplitter.split(text.toString())
-
-/**
- * Avisa con el texto que había JUSTO ANTES de cada cambio (`beforeTextChanged`). Un [TextWatcher]
- * es la forma estándar de escuchar a un EditText; aquí solo interesa ese primer callback.
- */
-private fun EditText.addPreviousTextTracker(onBeforeChange: (String) -> Unit) {
-    addTextChangedListener(object : TextWatcher {
-        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-            onBeforeChange(s?.toString().orEmpty())
-        }
-
-        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-        override fun afterTextChanged(s: Editable?) = Unit
-    })
 }

@@ -2,6 +2,7 @@ package com.untar.ultimusic.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.untar.ultimusic.helpers.preferences.PreferencesFile
 
 /**
  * Última canción reproducida DENTRO de cada Lista, para el bloque "Posición actual"/REANUDAR de su
@@ -19,17 +20,11 @@ object PlaylistResumeStore {
 
     private const val PREFS_NAME = "playlist_resume"
 
-    @Volatile
-    private var prefs: SharedPreferences? = null
+    private val file = PreferencesFile(PREFS_NAME)
+    private val prefs get() = file.prefs
 
     /** La llama [com.untar.ultimusic.UltiMusicApp], igual que al resto de *Store. */
-    fun init(context: Context) {
-        if (prefs != null) return
-        synchronized(this) {
-            if (prefs != null) return
-            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    fun init(context: Context) = file.open(context)
 
     /** Se llama solo mientras la cola suena en el contexto de [playlistName] (ver
      *  `PlaybackService.loadCurrent`): reproducir esa misma canción desde cualquier otro sitio no

@@ -57,6 +57,14 @@ interface LinkQueries {
     @Query("DELETE FROM producers WHERE id NOT IN (SELECT producerId FROM song_producer)")
     suspend fun pruneOrphanProducers()
 
+    /** Quita lo que se ha quedado sin canciones. Los álbumes van antes que los artistas: mientras el
+     *  álbum exista, su enlace con el artista (`album_artist`) lo mantendría vivo. */
+    suspend fun pruneOrphans() {
+        pruneOrphanAlbums()
+        pruneOrphanArtists()
+        pruneOrphanProducers()
+    }
+
     /** Reapunta las filas de `song_album` del duplicado al álbum que sobrevive. `OR IGNORE` +
      * [deleteSongAlbumLinksOf] por el mismo motivo que [moveAlbumArtistLinksTo]: si una canción ya
      * estaba enlazada a los DOS álbumes a la vez (no debería, pero por si acaso), reapuntar su fila

@@ -3,8 +3,8 @@ package com.untar.ultimusic.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -13,11 +13,9 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.widget.ImageViewCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -25,51 +23,51 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.doOnPreDraw
-import androidx.core.view.WindowCompat
+import com.untar.ultimusic.helpers.views.SystemBars
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
-import com.google.android.material.tabs.TabLayoutMediator
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.library.LibraryRepository
 import com.untar.ultimusic.data.scan.MusicScanner
 import com.untar.ultimusic.data.scan.ScannedSong
+import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.songs.SongMenu
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.Album
 import com.untar.ultimusic.model.Artist
 import com.untar.ultimusic.model.Producer
 import com.untar.ultimusic.model.Song
-import com.untar.ultimusic.ui.common.SongActions
 import com.untar.ultimusic.model.SongAlbumEntry
+import com.untar.ultimusic.recount.RecountReminder
 import com.untar.ultimusic.ui.common.BlurredBackground
 import com.untar.ultimusic.ui.common.MiniPlayerController
-import com.untar.ultimusic.ui.editor.MetadataEditorDialogFragment
-import com.untar.ultimusic.ui.library.SongTagsDialogFragment
+import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.library.TagsViewModel
-import com.untar.ultimusic.ui.playlists.AddToPlaylistDialogFragment
+import com.untar.ultimusic.ui.preview.PreviewSearchDialogFragment
+import com.untar.ultimusic.ui.recount.RecountDialogFragment
 import com.untar.ultimusic.ui.search.SearchBarController
 import com.untar.ultimusic.ui.search.SearchViewModel
-import com.untar.ultimusic.recount.RecountReminder
-import com.untar.ultimusic.ui.recount.RecountDialogFragment
 import com.untar.ultimusic.ui.settings.SettingsDialogFragment
-import com.untar.ultimusic.ui.preview.PreviewSearchDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
-import com.untar.ultimusic.util.AccentTint
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SafStorage
+import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 
 /** Clave del Bundle con la pestaña actual, para restaurarla al recrear la Activity (ver setupPager). */
 private const val STATE_SELECTED_TAB = "selected_tab"
@@ -148,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // Extremo a extremo sin enableEdgeToEdge(): usa APIs obsoletas en Android 15 (ver Android
         // vitals). Barras transparentes y recorte de pantalla van en el tema (Base.Theme.UltiMusic).
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        SystemBars.edgeToEdge(window)
         com.untar.ultimusic.ui.common.DialogOpenLock.install(supportFragmentManager)
         setContentView(R.layout.activity_main)
         com.untar.ultimusic.ui.common.DialogOpenLock.wrap(window)
@@ -235,12 +233,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUpdateDialog() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.update_available_title)
-            .setMessage(R.string.update_available_text)
-            .setPositiveButton(R.string.update_available_go) { _, _ -> openPlayStoreListing() }
-            .setNegativeButton(R.string.update_available_later, null)
-            .show()
+        val dialog = ConfirmDialog.show(
+            this, R.string.update_available_title, getString(R.string.update_available_text),
+            playerViewModel.accentColor.value,
+            positive = R.string.update_available_go, negative = R.string.update_available_later
+        ) { openPlayStoreListing() }
         // Mismo motivo que en offerRecountIfDue: el acento se sigue en vivo mientras esté abierto.
         val accentJob = lifecycleScope.launch {
             playerViewModel.accentColor.collect { accent -> AccentTint.buttons(dialog, accent) }
@@ -379,15 +376,11 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             if (!LibraryRepository.get(this@MainActivity).hasUnlinkedLegacySongs()) return@launch
             SafStorage.markOfferedLegacyRootsRelink(this@MainActivity)
-            val dialog = AlertDialog.Builder(this@MainActivity)
-                .setTitle(R.string.relink_legacy_roots_title)
-                .setMessage(R.string.relink_legacy_roots_message)
-                .setPositiveButton(R.string.relink_legacy_roots_action) { _, _ ->
-                    grantExtraLibraryRoot.launch(SafStorage.musicPickerInitialUri())
-                }
-                .setNegativeButton(R.string.relink_legacy_roots_skip, null)
-                .show()
-            AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+            ConfirmDialog.show(
+                this@MainActivity, R.string.relink_legacy_roots_title, getString(R.string.relink_legacy_roots_message),
+                playerViewModel.accentTarget.value,
+                positive = R.string.relink_legacy_roots_action, negative = R.string.relink_legacy_roots_skip
+            ) { grantExtraLibraryRoot.launch(SafStorage.musicPickerInitialUri()) }
         }
     }
 
@@ -458,7 +451,7 @@ class MainActivity : AppCompatActivity() {
 
         val btnSort = findViewById<ImageButton>(R.id.btnSort)
         btnSort.setOnClickListener {
-            if (songsViewModel.selectedIds.value.isEmpty()) showSort() else showSelectionMenu(btnSort)
+            if (!songsViewModel.selection.isActive) showSort() else showSelectionMenu(btnSort)
         }
 
         val searchBar = findViewById<View>(R.id.searchBar)
@@ -471,7 +464,7 @@ class MainActivity : AppCompatActivity() {
         // instante de cada marca/desmarca.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                songsViewModel.selectedIds.collect { ids ->
+                songsViewModel.selection.selectedIds.collect { ids ->
                     val selecting = ids.isNotEmpty()
                     btnSort.setImageResource(if (selecting) R.drawable.ic_more_vert else R.drawable.ic_eye)
                     btnSort.contentDescription =
@@ -491,11 +484,11 @@ class MainActivity : AppCompatActivity() {
     /**
      * Atrás, mientras hay una selección múltiple activa, la limpia en vez de salir de la
      * aplicación (MainActivity es la raíz). Se activa/desactiva en el `collect` de
-     * [setupToolbar] según [SongsViewModel.selectedIds].
+     * [setupToolbar] según [SongsViewModel.selection].
      */
     private val selectionBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            songsViewModel.clearSelection()
+            songsViewModel.selection.clear()
         }
     }
 
@@ -520,72 +513,13 @@ class MainActivity : AppCompatActivity() {
         SortDialogFragment.newInstance(tab).show(supportFragmentManager, SortDialogFragment.TAG)
     }
 
-    /**
-     * Menú de 3 puntos de la selección múltiple de canciones (ver menu_song_selection.xml): sin
-     * "Ir al...", porque no tiene sentido para varias canciones a la vez. Cada acción limpia la
-     * selección al lanzarse -no al terminar-, igual que tocar una canción suelta cierra su propio
-     * menú de 3 puntos: lo marcado ya ha hecho su papel de decirle a la acción sobre qué canciones
-     * actuar.
-     */
+    /** Menú de 3 puntos de las canciones marcadas en la pestaña Canciones. */
     private fun showSelectionMenu(anchor: View) {
-        val ids = songsViewModel.selectedIds.value
-        val selected = songsViewModel.songs.value.filter { it.id in ids }
-        if (selected.isEmpty()) return
-        PopupMenu(this, anchor).apply {
-            menuInflater.inflate(R.menu.menu_song_selection, menu)
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    R.id.action_add_to_queue -> {
-                        songsViewModel.clearSelection()
-                        playerViewModel.addToQueue(selected)
-                        true
-                    }
-                    R.id.action_add_to_playlist -> { showAddToPlaylistForSelection(selected); true }
-                    R.id.action_edit_metadata -> { showMetadataEditorForSelection(selected); true }
-                    R.id.action_edit_tags -> { showEditTagsForSelection(selected); true }
-                    R.id.action_share_song -> { songsViewModel.clearSelection(); com.untar.ultimusic.util.ShareSong.share(this@MainActivity, selected); true }
-                    R.id.action_delete_song -> { showDeleteDialogForSelection(selected); true }
-                    else -> false
-                }
-            }
-            show()
-        }
-    }
-
-    /** Igual que `SongsFragment.showAddToPlaylist`, pero para varias canciones a la vez: el propio
-     *  diálogo ya está pensado para una lista de canciones (ver [AddToPlaylistDialogFragment]). */
-    private fun showAddToPlaylistForSelection(selected: List<Song>) {
-        songsViewModel.clearSelection()
-        SongActions.showAddToPlaylist(this, supportFragmentManager, selected)
-    }
-
-    /** Abre el editor de metadatos en modo múltiple (ver [MetadataEditorDialogFragment]). Misma
-     *  etiqueta que usa `SongsFragment` para una canción suelta: es la misma pantalla, solo cambia
-     *  cuántos ids se le pasan. */
-    private fun showMetadataEditorForSelection(selected: List<Song>) {
-        songsViewModel.clearSelection()
-        if (supportFragmentManager.findFragmentByTag("metadataEditor") == null) {
-            MetadataEditorDialogFragment.newInstance(selected.map { it.id })
-                .show(supportFragmentManager, "metadataEditor")
-        }
-    }
-
-    /** Abre el editor de etiquetas en modo múltiple (ver [SongTagsDialogFragment]): al principio solo
-     *  salen las etiquetas comunes a TODAS las seleccionadas, y lo que se añada/quite ahí se aplica a
-     *  todas de golpe al pulsar "Aceptar", no en directo como en el caso de una sola canción. */
-    private fun showEditTagsForSelection(selected: List<Song>) {
-        songsViewModel.clearSelection()
-        if (supportFragmentManager.findFragmentByTag(SongTagsDialogFragment.TAG) == null) {
-            SongTagsDialogFragment.newInstance(selected.map { it.id })
-                .show(supportFragmentManager, SongTagsDialogFragment.TAG)
-        }
-    }
-
-    /** Confirmación antes de borrar de verdad los archivos del dispositivo, igual que
-     *  `SongsFragment.showDeleteDialog` pero con el mensaje en plural (ver delete_songs_confirm). */
-    private fun showDeleteDialogForSelection(selected: List<Song>) {
-        songsViewModel.clearSelection()
-        SongActions.confirmDelete(this, selected, playerViewModel.accentTarget.value)
+        SongMenu(
+            this, this, supportFragmentManager, playerViewModel,
+            goToAlbum = { DetailDialogFragment.showAlbum(this, it) },
+            goToArtist = { DetailDialogFragment.showArtist(this, it) }
+        ).showForSelection(anchor, songsViewModel.songs.value, songsViewModel.selection)
     }
 
     /**
@@ -701,9 +635,9 @@ class MainActivity : AppCompatActivity() {
                 applyTabAppearance(tab, true, currentAccentColor)
                 redistributeTabPadding(tabLayout, tab.position)
                 // La selección múltiple es solo de la pestaña Canciones (posición 0, ver
-                // SongsViewModel.selectedIds): si se sale de ella, se limpia sola en vez de
+                // SongsViewModel.selection): si se sale de ella, se limpia sola en vez de
                 // quedarse "colgada" con el menú de 3 puntos puesto en otra pestaña.
-                if (tab.position != 0) songsViewModel.clearSelection()
+                if (tab.position != 0) songsViewModel.selection.clear()
             }
             override fun onTabUnselected(tab: TabLayout.Tab) = applyTabAppearance(tab, false, currentAccentColor)
             override fun onTabReselected(tab: TabLayout.Tab) {}

@@ -8,11 +8,11 @@ import android.widget.TextView
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.model.RecountEntry
 import com.untar.ultimusic.util.CountryFlags
 import com.untar.ultimusic.util.CoverArt
 import com.untar.ultimusic.util.CoverLoader
-import com.untar.ultimusic.util.TimeFormat
 
 /**
  * Pinta los tres tops de UltiMusic Recount (canciones, artistas y géneros): las tres listas son lo

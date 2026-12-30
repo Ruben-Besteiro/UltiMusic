@@ -10,7 +10,7 @@ import com.untar.ultimusic.model.PlaylistSummary
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.util.LibraryTab
 import com.untar.ultimusic.util.SortOption
-import com.untar.ultimusic.util.TextSearch
+import com.untar.ultimusic.helpers.text.TextSearch
 import com.untar.ultimusic.util.sortedByOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

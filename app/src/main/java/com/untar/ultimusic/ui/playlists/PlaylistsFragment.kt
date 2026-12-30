@@ -2,14 +2,10 @@ package com.untar.ultimusic.ui.playlists
 
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.View
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
-import androidx.core.widget.doAfterTextChanged
+import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -20,14 +16,16 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.playlist.PlaylistRepository
+import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.dialogs.NameDialog
+import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
+import com.untar.ultimusic.helpers.lists.sectionLetter
+import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.model.PlaylistSummary
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
-import com.untar.ultimusic.ui.common.attachScrollbarDrag
 import com.untar.ultimusic.ui.common.highlightNowPlaying
-import com.untar.ultimusic.ui.common.sectionLetter
-import com.untar.ultimusic.util.AccentTint
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -102,88 +100,37 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
     /** Diálogo con un campo de texto para crear una lista vacía. */
     private fun showCreateDialog() {
         showNameDialog(
-            title = getString(R.string.playlist_create),
+            title = R.string.playlist_create,
             initial = "",
-            positive = getString(R.string.playlist_add_button)
+            positive = R.string.playlist_add_button
         ) { name -> viewModel.create(name) }
     }
 
     /** Diálogo para renombrar, precargado con el nombre actual. */
     private fun showRenameDialog(playlist: PlaylistSummary) {
         showNameDialog(
-            title = getString(R.string.playlist_rename),
+            title = R.string.playlist_rename,
             initial = playlist.name,
-            positive = getString(R.string.dialog_ok)
+            positive = R.string.dialog_ok
         ) { name -> if (name != playlist.name) viewModel.rename(playlist.name, name) }
     }
 
     /** Confirmación antes de borrar; deja claro que no se tocan los archivos de audio. */
     private fun showDeleteDialog(playlist: PlaylistSummary) {
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.playlist_delete)
-            .setMessage(TextUtils.expandTemplate(resources.getText(R.string.playlist_delete_confirm), playlist.name))
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.playlist_delete) { _, _ -> viewModel.delete(playlist.name) }
-            .show()
-        AccentTint.buttons(dialog, playerViewModel.accentTarget.value)
+        ConfirmDialog.show(
+            requireContext(), R.string.playlist_delete,
+            ConfirmDialog.textAbout(requireContext(), R.string.playlist_delete_confirm, playlist.name),
+            playerViewModel.accentTarget.value, positive = R.string.playlist_delete
+        ) { viewModel.delete(playlist.name) }
     }
 
-    /**
-     * Diálogo reutilizable de "escribe un nombre". El botón de aceptar se desactiva mientras el campo
-     * esté vacío, para no crear/renombrar a una cadena en blanco.
-     */
-    private fun showNameDialog(
-        title: String,
-        initial: String,
-        positive: String,
-        onAccept: (String) -> Unit
-    ) {
-        val accent = playerViewModel.accentTarget.value
-        val input = EditText(requireContext()).apply {
-            setText(initial)
-            setSelection(text.length)
-            hint = getString(R.string.playlist_name_hint)
-            setSingleLine()
-            // La rayita de debajo es el `background` de un EditText normal (no lleva
-            // TextInputLayout): por defecto Android la pinta con colorControlActivated al
-            // enfocar, que en este tema vale lo mismo que colorPrimary (amarillo fijo). Con un
-            // tinte por estados se enfoca en el acento y se queda en el gris de fábrica
-            // (colorControlNormal) sin foco, el mismo que ya se ve en el campo de vídeo de los
-            // ajustes de reproducción (ver AccentTint.underline).
-            backgroundTintList = AccentTint.underline(requireContext(), accent)
+    /** [NameDialog], comprobando además que el nombre vale para una lista. */
+    private fun showNameDialog(@StringRes title: Int, initial: String, @StringRes positive: Int, onAccept: (String) -> Unit) {
+        NameDialog.show(
+            requireContext(), title, R.string.playlist_name_hint, playerViewModel.accentTarget.value, initial, positive
+        ) { name ->
+            if (PlaylistRepository.get().isValidName(name)) onAccept(name)
+            else Toast.makeText(requireContext(), R.string.playlist_name_invalid, Toast.LENGTH_SHORT).show()
         }
-        val padding = (resources.displayMetrics.density * 20).toInt()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(title)
-            .setView(input, padding, padding / 2, padding, 0)
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(positive) { _, _ ->
-                val name = input.text.toString().trim()
-                if (PlaylistRepository.get().isValidName(name)) {
-                    onAccept(name)
-                } else {
-                    Toast.makeText(requireContext(), R.string.playlist_name_invalid, Toast.LENGTH_SHORT).show()
-                }
-            }
-            .create()
-        dialog.setOnShowListener {
-            val ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            ok.isEnabled = input.text.isNotBlank()
-            input.doAfterTextChanged { ok.isEnabled = !it.isNullOrBlank() }
-
-            // El botón se deshabilita mientras el campo está vacío; con un tinte plano se vería
-            // igual de amarillo estando gris de verdad, así que necesita sus dos estados (mismo
-            // patrón que AddToPlaylistDialogFragment.showCreateAndAdd).
-            val muted = ContextCompat.getColor(requireContext(), R.color.um_on_surface_muted)
-            ok.setTextColor(
-                ColorStateList(
-                    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                    intArrayOf(muted, accent)
-                )
-            )
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(ColorStateList.valueOf(accent))
-            AccentTint.title(dialog, accent)
-        }
-        dialog.show()
     }
 }
