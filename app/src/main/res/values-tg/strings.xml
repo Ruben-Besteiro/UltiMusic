@@ -9,7 +9,6 @@
     <string name="tab_genres">Жанрҳо</string>
     <string name="tab_tags">Барчаспҳо</string>
     <string name="tab_playlists">Рӯйхатҳо</string>
-    <string name="action_menu">Меню</string>
     <string name="action_search">Ҷустуҷӯ</string>
     <string name="action_more">Имконоти бештар</string>
     <string name="action_sort">Мураттабсозӣ</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Дархост ягон сатр барнагардонд.</string>
     <string name="sql_done">Фармон иҷро шуд.</string>
     <string name="sql_done_changes">Фармон иҷро шуд. Сатрҳои тағйирёфта: %1$d.</string>
-    <string name="shuffle_title">Интихоби тасодуфӣ</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Имконоти бештари суруд</string>
     <string name="add_to_queue">Илова ба навбат</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Ном ва иҷрокунанда</string>
     <string name="lyrics_suggestions_badge_synced">Ҳамоҳангшуда</string>
     <string name="lyrics_suggestions_badge_duration_match">Давомнокӣ мувофиқ аст</string>
-    <string name="album_editor_title">Муҳаррири албом</string>
     <string name="album_editor_title_required">Номи албом наметавонад холӣ бошад</string>
     <string name="field_album_title">Номи албом</string>
     <string name="field_title">Ном</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Забон</string>
     <string name="field_comment">Шарҳ</string>
     <string name="field_video_url">URL-и видео</string>
-    <string name="field_video_url_hint">Пайвандро гузоред ё барои интихоби видеоклип дар YouTube лупаро зер кунед. Агар онро холӣ гузоред, iPod ба шумо имкон медиҳад, ки онро бори аввал ҳангоми фаъол кардани реҷаи видео интихоб кунед</string>
+    <string name="field_video_url_hint">Пайвандро гузоред ё барои интихоби видеоклип дар YouTube лупаро зер кунед. Агар онро холӣ гузоред, UltiMusicPod ба шумо имкон медиҳад, ки онро бори аввал ҳангоми фаъол кардани реҷаи видео интихоб кунед</string>
     <string name="field_video_url_open">Кушодан</string>
     <string name="field_track_number">Рақами трек</string>
     <string name="field_disc_number">Рақами диск</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Иваз кардани аудио ва видео</string>
     <string name="ipod_lyrics_expand">Бештар</string>
     <string name="ipod_lyrics_collapse">Камтар</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Тарҷумаи матн ба забони система</string>
     <string name="ipod_translate_lyrics_failed">Матнро тарҷума кардан нашуд</string>
     <string name="ipod_translate_lyrics_working">Тарҷумаи матн…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">мс</string>
     <string name="lyrics_offset_title">Ҷойивазкунии матн</string>
     <string name="lyrics_offset_subtitle">Барои пеш овардани матн қимати мусбат ва барои ақиб бурдани он қимати манфӣ гузоред</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Ҳоло ягон рӯйхат нест. Рӯйхатҳо барои беохир калон шудан ва пай дар пай бе такрор пахш шудан пешбинӣ шудаанд</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Имконоти бештари рӯйхат</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Рӯйхати <b>^1</b> нест карда шавад? Ба файлҳои аудиоӣ даст расонида намешавад</string>
     <string name="playlist_add_button">Сохтани рӯйхат</string>
     <string name="playlist_reorder_desc">Барои иваз кардани тартиб кашед</string>
-    <string name="playlist_name_taken">Рӯйхат бо чунин ном аллакай вуҷуд дорад</string>
-    <string name="playlist_empty">Ин рӯйхат холӣ аст</string>
     <string name="add_to_playlist_title">Илова ба рӯйхат</string>
     <string name="playlist_current_song">Суруди ҷорӣ: %1$s</string>
     <string name="playlist_resume">ИДОМА</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Ин суруд ҳоло барчасп надорад</string>
     <string name="song_tags_empty_multi">Ин сурудҳо барчаспи умумӣ надоранд</string>
     <string name="add_tag_button">+ Илова</string>
+    <string name="create_tag_button">+ Сохтани нав</string>
     <string name="remove_tag">Тоза кардани барчасп</string>
     <string name="tag_picker_title">Илова кардани барчасп</string>
     <string name="tag_picker_search_hint">Ҷустуҷӯи барчаспҳо</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Пахши суруди тасодуфӣ</string>
     <string name="dialog_cancel">Бекор кардан</string>
     <string name="dialog_ok">ОК</string>
-    <string name="dialog_yes">Ҳа</string>
-    <string name="dialog_no">Не</string>
     <string name="settings_title">Танзимот</string>
     <string name="settings_back">Пӯшидани танзимот</string>
     <string name="settings_audio_section_title">Танзимоти садо</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Фаъол ё ғайрифаъол кардани ин зерҷузвдон</string>
     <string name="settings_greylist_delete_desc">Тоза кардан аз рӯйхати хокистарӣ</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> аз рӯйхати хокистарӣ тоза карда шавад?</string>
-    <string name="settings_greylist_empty">Шумо ҳанӯз ягон зерҷузвдон илова накардаед</string>
     <string name="settings_add_all_lyrics_title">Танзимоти иловагӣ</string>
     <string name="settings_artist_grouping_title">Гурӯҳбандии иҷрокунандагон бо N суруд ё камтар</string>
     <string name="settings_refresh_library">Навсозии фонотека</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Он чи ки имсол бештар гӯш кардед</string>
     <string name="settings_recount_open">Дидани UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Махфият</string>
+    <string name="settings_hermetic_mode_title">Ҳолати ҷудошуда</string>
+    <string name="settings_hermetic_mode_subtitle">Ин ҳамаи иртиботи байни UltiMusic ва ҷаҳони берунро хомӯш мекунад ва маълумоти шуморо то ҳадди имкон ҳифз мекунад, аммо дастрасӣ ба имкониятҳое, ки аз он истифода мебаранд, аз даст меравад</string>
+    <string name="hermetic_mode_blocked">Ин имконият ҳангоми фаъол будани ҳолати ҷудошуда дастрас нест</string>
+    <string name="ipod_lyrics_hermetic_hint">Бо зер кардани тугмаи қалам матни сурудро илова карда метавонед</string>
+    <string name="field_lyrics_hint_hermetic">Онро дар ин ҷо нависед</string>
+    <string name="settings_privacy_policy">Дидани сиёсати махфият</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Чаро UltiMusic Recount-и худро барои соли %d намебинед?</string>
     <string name="recount_reminder_text">Бинед, ки имсол бештар чиро гӯш кардед</string>

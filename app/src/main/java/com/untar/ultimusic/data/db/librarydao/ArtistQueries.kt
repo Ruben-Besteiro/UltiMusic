@@ -47,17 +47,62 @@ interface ArtistQueries {
     )
     fun observeArtistSummaries(id: Long?): Flow<List<PersonSummaryRow>>
 
-    @Query("SELECT * FROM artists WHERE tagName = :tagName LIMIT 1")
-    suspend fun findArtistByTag(tagName: String): ArtistEntity?
+    // Enteros y del más antiguo al más nuevo, para buscar sin distinguir mayúsculas (ver `nameKey`).
+    @Query("SELECT * FROM artists ORDER BY id")
+    suspend fun allArtists(): List<ArtistEntity>
 
-    @Query("SELECT * FROM producers WHERE tagName = :tagName LIMIT 1")
-    suspend fun findProducerByTag(tagName: String): ProducerEntity?
+    @Query("SELECT * FROM producers ORDER BY id")
+    suspend fun allProducers(): List<ProducerEntity>
 
-    /**
-     * Búsquedas por el nombre VISIBLE (el editable), no por el de la etiqueta. Las usa el editor de
-     * metadatos: si el usuario escribe un artista que ya existe pero fue renombrado, hay que
-     * enlazarlo en vez de crear un duplicado (su `tagName` ya no coincide con lo que se ve).
-     */
+    @Query("SELECT ar.* FROM artists ar JOIN song_artist x ON x.artistId = ar.id WHERE x.songId = :songId")
+    suspend fun artistsOfSong(songId: Long): List<ArtistEntity>
+
+    @Query("SELECT p.* FROM producers p JOIN song_producer x ON x.producerId = p.id WHERE x.songId = :songId")
+    suspend fun producersOfSong(songId: Long): List<ProducerEntity>
+
+    @Query("SELECT ar.* FROM artists ar JOIN album_artist x ON x.artistId = ar.id WHERE x.albumId = :albumId")
+    suspend fun artistsOfAlbum(albumId: Long): List<ArtistEntity>
+
+    // --- Fusión de duplicados (ver [mergeDuplicatePeople]) ---
+
+    @Query("SELECT COUNT(*) FROM song_artist WHERE artistId = :id")
+    suspend fun songCountOfArtist(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM song_producer WHERE producerId = :id")
+    suspend fun songCountOfProducer(id: Long): Int
+
+    /** [keepId] hereda de [dupId] solo lo que no tenga. El canal de YouTube y sus suscriptores van juntos. */
+    @Query(
+        """
+        UPDATE artists
+        SET imageName = COALESCE(imageName, (SELECT imageName FROM artists WHERE id = :dupId)),
+            country = COALESCE(country, (SELECT country FROM artists WHERE id = :dupId)),
+            youtubeChannelSubscriberCount = CASE WHEN youtubeChannelId IS NULL
+                THEN (SELECT youtubeChannelSubscriberCount FROM artists WHERE id = :dupId)
+                ELSE youtubeChannelSubscriberCount END,
+            youtubeChannelId = COALESCE(youtubeChannelId, (SELECT youtubeChannelId FROM artists WHERE id = :dupId))
+        WHERE id = :keepId
+        """
+    )
+    suspend fun fillArtistGaps(keepId: Long, dupId: Long)
+
+    @Query(
+        """
+        UPDATE producers
+        SET imageName = COALESCE(imageName, (SELECT imageName FROM producers WHERE id = :dupId))
+        WHERE id = :keepId
+        """
+    )
+    suspend fun fillProducerGaps(keepId: Long, dupId: Long)
+
+    @Query("DELETE FROM artists WHERE id = :id")
+    suspend fun deleteArtistById(id: Long)
+
+    @Query("DELETE FROM producers WHERE id = :id")
+    suspend fun deleteProducerById(id: Long)
+
+    /** Búsqueda por el nombre VISIBLE (el editable) escrito exactamente así, no por el de la etiqueta. Es el
+     *  atajo de [LibraryEditor] para no leer la tabla entera en el caso normal. */
     @Query("SELECT * FROM artists WHERE name = :name LIMIT 1")
     suspend fun findArtistByName(name: String): ArtistEntity?
 

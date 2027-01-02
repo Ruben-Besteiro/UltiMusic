@@ -5,9 +5,9 @@ import androidx.annotation.VisibleForTesting
 import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.UltiMusicDatabase
 import com.untar.ultimusic.data.db.entities.PlaylistEntryEntity
+import com.untar.ultimusic.data.PlaylistHistoryStore
+import com.untar.ultimusic.data.PlaylistResumeStore
 import com.untar.ultimusic.services.storage.AppStorage
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

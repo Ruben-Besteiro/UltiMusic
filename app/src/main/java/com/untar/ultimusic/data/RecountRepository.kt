@@ -46,7 +46,7 @@ import java.util.Calendar
  * de `play_events` no se tocan, así que si una canción oculta vuelve a la fonoteca, vuelve con todas
  * sus escuchas.
  */
-class RecountRepository private constructor(
+class RecountRepository internal constructor(
     private val dao: LibraryDao,
     private val libraryRepository: LibraryRepository
 ) {
@@ -123,7 +123,8 @@ class RecountRepository private constructor(
     ): RecountData {
         // `songs` ya viene sin ocultas ni borradas (observeSongs filtra hiddenByGreylist), así que
         // "no está en este mapa" es una escucha que no cuenta (ver la cabecera de la clase).
-        val byId = songs.associateBy { it.id }
+        // Con los géneros unificados, para que "Rock" y "rock" sumen juntos.
+        val byId = songs.withUnifiedGenres().associateBy { it.id }
 
         val songEntries = mutableListOf<RecountEntry>()
         val artistTotals = LinkedHashMap<String, Accumulator>()

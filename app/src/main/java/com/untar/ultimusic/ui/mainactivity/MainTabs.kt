@@ -74,8 +74,9 @@ class MainTabs(
     private val tabPaddingMinDp = 4f
 
     /** Lo máximo que puede ensancharse la pestaña seleccionada respecto a su ancho en reposo
-     *  (icono + padding) con el nombre en una línea; si haría falta más, se parte en dos. */
-    private val tabMaxGrowthFactor = 1.5f
+     *  (icono + padding) con el nombre en una línea; si haría falta más, se parte en dos. Está
+     *  ajustado para que "Canciones" quepa en una línea con la tipografía de la app. */
+    private val tabMaxGrowthFactor = 1.53f
 
     /** Último acento recibido (ver [setAccent]); hasta entonces, el de cuando no suena nada. */
     private var currentAccentColor: Int = DynamicColor.DEFAULT
@@ -212,7 +213,7 @@ class MainTabs(
 
         val selectedLabel = tabLayout.getTabAt(selectedPosition)?.customView
             ?.findViewById<TextView>(R.id.navLabel) ?: return
-        // Si el nombre en una línea haría la pestaña más de 1.5x su ancho en reposo, se parte en
+        // Si el nombre en una línea ensancharía la pestaña más de [tabMaxGrowthFactor], se parte en
         // dos (ver TwoLineTitle). El ancho de la etiqueta se fija a mano al medido, en vez de
         // dejarlo a wrap_content, para que coincida exactamente con el hueco que se le abre.
         val restTabWidthPx = iconWidthPx + 2 * restPaddingPx

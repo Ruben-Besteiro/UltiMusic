@@ -101,8 +101,8 @@ interface AlbumQueries {
     )
     fun observeAlbumArtistNames(albumId: Long): Flow<List<String>>
 
-    @Query("SELECT * FROM albums WHERE tagTitle = :tagTitle AND tagAlbumArtist = :tagAlbumArtist LIMIT 1")
-    suspend fun findAlbumByTag(tagTitle: String, tagAlbumArtist: String): AlbumEntity?
+    @Query("SELECT a.* FROM albums a JOIN song_album x ON x.albumId = a.id WHERE x.songId = :songId")
+    suspend fun albumsOfSong(songId: Long): List<AlbumEntity>
 
     @Query("SELECT * FROM albums WHERE title = :title LIMIT 1")
     suspend fun findAlbumByTitle(title: String): AlbumEntity?
@@ -120,7 +120,7 @@ interface AlbumQueries {
      * el que [LibraryDao.reconcile] enlaza el primer artista al crear el álbum. */
     @Query(
         """
-        SELECT a.id AS id, a.title AS tagTitle,
+        SELECT a.id AS id, a.title AS title, a.title != a.tagTitle AS renamed,
             (SELECT aa.artistId FROM album_artist aa
                 WHERE aa.albumId = a.id ORDER BY aa.position LIMIT 1) AS firstArtistId
         FROM albums a
@@ -128,12 +128,13 @@ interface AlbumQueries {
     )
     suspend fun albumGroupKeys(): List<AlbumGroupRow>
 
-    /** Antes de fundir, el álbum que sobrevive ([keepId]) hereda el año/portada del duplicado
+    /** Antes de fundir, el álbum que sobrevive ([keepId]) hereda el año/géneros/portada del duplicado
      * ([dupId]) SOLO si no tenía ya uno propio: nunca se pisa un valor que el usuario haya puesto. */
     @Query(
         """
         UPDATE albums
         SET year = COALESCE(year, (SELECT year FROM albums WHERE id = :dupId)),
+            genres = CASE WHEN genres = '' THEN (SELECT genres FROM albums WHERE id = :dupId) ELSE genres END,
             imageName = COALESCE(imageName, (SELECT imageName FROM albums WHERE id = :dupId))
         WHERE id = :keepId
         """
@@ -143,6 +144,6 @@ interface AlbumQueries {
     @Query("DELETE FROM albums WHERE id = :id")
     suspend fun deleteAlbumById(id: Long)
 
-    @Query("SELECT * FROM albums")
+    @Query("SELECT * FROM albums ORDER BY id")
     suspend fun allAlbumEntities(): List<AlbumEntity>
 }

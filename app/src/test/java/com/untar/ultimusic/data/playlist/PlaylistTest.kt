@@ -1,9 +1,9 @@
 package com.untar.ultimusic.data.playlist
 
+import com.untar.ultimusic.data.PlaylistResumeStore
 import com.untar.ultimusic.testing.TestLibrary
 import com.untar.ultimusic.testing.dbTest
 import com.untar.ultimusic.services.storage.AppStorage
-import com.untar.ultimusic.util.PlaylistResumeStore
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

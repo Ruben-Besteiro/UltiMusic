@@ -9,7 +9,6 @@
     <string name="tab_genres">Genres</string>
     <string name="tab_tags">Tags</string>
     <string name="tab_playlists">Afspeellijsten</string>
-    <string name="action_menu">Menu</string>
     <string name="action_search">Zoeken</string>
     <string name="action_more">Meer opties</string>
     <string name="action_sort">Sorteren</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">De query heeft geen rijen opgeleverd.</string>
     <string name="sql_done">Opdracht uitgevoerd.</string>
     <string name="sql_done_changes">Opdracht uitgevoerd. Betrokken rijen: %1$d.</string>
-    <string name="shuffle_title">Willekeurig kiezen</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Meer opties voor het nummer</string>
     <string name="add_to_queue">Aan wachtrij toevoegen</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Titel en artiest</string>
     <string name="lyrics_suggestions_badge_synced">Gesynchroniseerd</string>
     <string name="lyrics_suggestions_badge_duration_match">Duur komt overeen</string>
-    <string name="album_editor_title">Albumeditor</string>
     <string name="album_editor_title_required">De albumtitel mag niet leeg zijn</string>
     <string name="field_album_title">Albumtitel</string>
     <string name="field_title">Titel</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Taal</string>
     <string name="field_comment">Opmerking</string>
     <string name="field_video_url">Video-URL</string>
-    <string name="field_video_url_hint">Plak een link, of tik op het vergrootglas om de videoclip op YouTube te kiezen. Als je dit leeg laat, laat de iPod je kiezen wanneer je de videomodus voor het eerst activeert</string>
+    <string name="field_video_url_hint">Plak een link, of tik op het vergrootglas om de videoclip op YouTube te kiezen. Als je dit leeg laat, laat de UltiMusicPod je kiezen wanneer je de videomodus voor het eerst activeert</string>
     <string name="field_video_url_open">Openen</string>
     <string name="field_track_number">Tracknummer</string>
     <string name="field_disc_number">Schijfnummer</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Wisselen tussen audio en video</string>
     <string name="ipod_lyrics_expand">Meer tonen</string>
     <string name="ipod_lyrics_collapse">Minder tonen</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Songtekst vertalen naar de taal van het systeem</string>
     <string name="ipod_translate_lyrics_failed">De songtekst kon niet worden vertaald</string>
     <string name="ipod_translate_lyrics_working">Songtekst vertalen…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Tekstverschuiving</string>
     <string name="lyrics_offset_subtitle">Gebruik een positieve waarde om de tekst te vervroegen en een negatieve om hem te vertragen</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Nog geen afspeellijsten. Afspeellijsten zijn bedoeld om onbeperkt te groeien en in volgorde zonder herhalingen te worden afgespeeld</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Meer opties voor de afspeellijst</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Afspeellijst <b>^1</b> verwijderen? De audiobestanden blijven ongemoeid</string>
     <string name="playlist_add_button">Afspeellijst maken</string>
     <string name="playlist_reorder_desc">Slepen om te herordenen</string>
-    <string name="playlist_name_taken">Er bestaat al een afspeellijst met die naam</string>
-    <string name="playlist_empty">Deze afspeellijst is leeg</string>
     <string name="add_to_playlist_title">Toevoegen aan afspeellijst</string>
     <string name="playlist_current_song">Huidig nummer: %1$s</string>
     <string name="playlist_resume">HERVATTEN</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Dit nummer heeft nog geen tags</string>
     <string name="song_tags_empty_multi">Deze nummers hebben geen gemeenschappelijke tags</string>
     <string name="add_tag_button">+ Toevoegen</string>
+    <string name="create_tag_button">+ Nieuwe maken</string>
     <string name="remove_tag">Tag verwijderen</string>
     <string name="tag_picker_title">Tag toevoegen</string>
     <string name="tag_picker_search_hint">Tags zoeken</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Een willekeurig nummer afspelen</string>
     <string name="dialog_cancel">Annuleren</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Ja</string>
-    <string name="dialog_no">Nee</string>
     <string name="settings_title">Instellingen</string>
     <string name="settings_back">Instellingen sluiten</string>
     <string name="settings_audio_section_title">Geluidsinstellingen</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Deze submap in- of uitschakelen</string>
     <string name="settings_greylist_delete_desc">Van de grijze lijst verwijderen</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> van de grijze lijst verwijderen?</string>
-    <string name="settings_greylist_empty">Je hebt nog geen submappen toegevoegd</string>
     <string name="settings_add_all_lyrics_title">Extra instellingen</string>
     <string name="settings_artist_grouping_title">Artiesten met N nummers of minder groeperen</string>
     <string name="settings_refresh_library">Muziekbibliotheek bijwerken</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Waar je dit jaar het meest naar hebt geluisterd</string>
     <string name="settings_recount_open">UltiMusic Recount bekijken</string>
+    <string name="settings_privacy_section_title">Privacy</string>
+    <string name="settings_hermetic_mode_title">Afgesloten modus</string>
+    <string name="settings_hermetic_mode_subtitle">Hiermee schakel je alle communicatie tussen UltiMusic en de buitenwereld uit. Je gegevens zijn zo maximaal beschermd, maar je verliest de toegang tot de functies die deze communicatie gebruiken</string>
+    <string name="hermetic_mode_blocked">Deze functie is niet beschikbaar als de afgesloten modus is ingeschakeld</string>
+    <string name="ipod_lyrics_hermetic_hint">Je kunt de songtekst toevoegen door op de potloodknop te tikken</string>
+    <string name="field_lyrics_hint_hermetic">Typ de tekst hier</string>
+    <string name="settings_privacy_policy">Privacybeleid bekijken</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Zin om je UltiMusic Recount van %d te bekijken?</string>
     <string name="recount_reminder_text">Bekijk waar je dit jaar het meest naar hebt geluisterd</string>

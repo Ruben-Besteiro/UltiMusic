@@ -9,7 +9,6 @@
     <string name="tab_genres">Mga Genre</string>
     <string name="tab_tags">Mga Tag</string>
     <string name="tab_playlists">Mga Playlist</string>
-    <string name="action_menu">Menu</string>
     <string name="action_search">Maghanap</string>
     <string name="action_more">Higit pang opsyon</string>
     <string name="action_sort">Ayusin</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Walang ibinalik na row ang query.</string>
     <string name="sql_done">Napatakbo ang command.</string>
     <string name="sql_done_changes">Napatakbo ang command. Mga apektadong row: %1$d.</string>
-    <string name="shuffle_title">Pumili nang random</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Higit pang opsyon ng kanta</string>
     <string name="add_to_queue">Idagdag sa pila</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Pamagat at artist</string>
     <string name="lyrics_suggestions_badge_synced">Naka-sync</string>
     <string name="lyrics_suggestions_badge_duration_match">Tugma ang haba</string>
-    <string name="album_editor_title">Editor ng album</string>
     <string name="album_editor_title_required">Hindi puwedeng walang laman ang pamagat ng album</string>
     <string name="field_album_title">Pamagat ng album</string>
     <string name="field_title">Pamagat</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Wika</string>
     <string name="field_comment">Komento</string>
     <string name="field_video_url">URL ng video</string>
-    <string name="field_video_url_hint">Mag-paste ng link, o i-tap ang magnifying glass para pumili ng music video sa YouTube. Kung iiwan mong walang laman, papayagan ka ng iPod na piliin ito sa unang pagkakataong i-on mo ang video mode</string>
+    <string name="field_video_url_hint">Mag-paste ng link, o i-tap ang magnifying glass para pumili ng music video sa YouTube. Kung iiwan mong walang laman, papayagan ka ng UltiMusicPod na piliin ito sa unang pagkakataong i-on mo ang video mode</string>
     <string name="field_video_url_open">Buksan</string>
     <string name="field_track_number">Blg. ng track</string>
     <string name="field_disc_number">Blg. ng disc</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Magpalit sa audio at video</string>
     <string name="ipod_lyrics_expand">Tingnan pa</string>
     <string name="ipod_lyrics_collapse">Itago</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Isalin ang lyrics sa wika ng system</string>
     <string name="ipod_translate_lyrics_failed">Hindi maisalin ang lyrics</string>
     <string name="ipod_translate_lyrics_working">Isinasalin ang lyrics…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Offset ng lyrics</string>
     <string name="lyrics_offset_subtitle">Gawing positibo para paunahin ang lyrics at negatibo para iantala ito</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Wala pang playlist. Dinisenyo ang mga playlist para lumaki nang walang hanggan at ma-play nang sunod-sunod nang walang pag-uulit</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Higit pang opsyon ng playlist</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Burahin ang playlist na <b>^1</b>? Hindi gagalawin ang mga audio file</string>
     <string name="playlist_add_button">Gumawa ng playlist</string>
     <string name="playlist_reorder_desc">I-drag para baguhin ang ayos</string>
-    <string name="playlist_name_taken">May playlist na sa pangalang iyan</string>
-    <string name="playlist_empty">Walang laman ang playlist na ito</string>
     <string name="add_to_playlist_title">Idagdag sa playlist</string>
     <string name="playlist_current_song">Kasalukuyang kanta: %1$s</string>
     <string name="playlist_resume">ITULOY</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Wala pang tag ang kantang ito</string>
     <string name="song_tags_empty_multi">Walang parehong tag ang mga kantang ito</string>
     <string name="add_tag_button">+ Idagdag</string>
+    <string name="create_tag_button">+ Gumawa ng bago</string>
     <string name="remove_tag">Alisin ang tag</string>
     <string name="tag_picker_title">Magdagdag ng tag</string>
     <string name="tag_picker_search_hint">Maghanap ng tag</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Mag-play ng random na kanta</string>
     <string name="dialog_cancel">Kanselahin</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Oo</string>
-    <string name="dialog_no">Hindi</string>
     <string name="settings_title">Mga Setting</string>
     <string name="settings_back">Isara ang mga setting</string>
     <string name="settings_audio_section_title">Mga setting ng audio</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">I-enable o i-disable ang subfolder na ito</string>
     <string name="settings_greylist_delete_desc">Alisin sa gray list</string>
     <string name="settings_greylist_remove_confirm">Alisin ang <b>^1</b> sa gray list?</string>
-    <string name="settings_greylist_empty">Wala ka pang naidadagdag na subfolder</string>
     <string name="settings_add_all_lyrics_title">Mga karagdagang setting</string>
     <string name="settings_artist_grouping_title">Pagsamahin ang mga artist na may N kanta o mas kaunti</string>
     <string name="settings_refresh_library">I-update ang library</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Ang pinakamadalas mong pinakinggan ngayong taon</string>
     <string name="settings_recount_open">Tingnan ang UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Privacy</string>
+    <string name="settings_hermetic_mode_title">Selyadong mode</string>
+    <string name="settings_hermetic_mode_subtitle">I-o-off nito ang lahat ng komunikasyon sa pagitan ng UltiMusic at ng labas, na magpoprotekta nang husto sa data mo pero mawawalan ka ng access sa mga feature na gumagamit nito</string>
+    <string name="hermetic_mode_blocked">Hindi available ang feature na ito kapag naka-on ang selyadong mode</string>
+    <string name="ipod_lyrics_hermetic_hint">Maidaragdag mo ang lyrics sa pag-tap sa button na lapis</string>
+    <string name="field_lyrics_hint_hermetic">Isulat ito rito</string>
+    <string name="settings_privacy_policy">Tingnan ang patakaran sa privacy</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Bakit hindi mo tingnan ang iyong UltiMusic Recount ng %d?</string>
     <string name="recount_reminder_text">Tingnan ang pinakamadalas mong pinakinggan ngayong taon</string>

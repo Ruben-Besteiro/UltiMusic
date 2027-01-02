@@ -277,6 +277,14 @@ object DynamicColor {
     }
 
     /**
+     * El fondo de la tarjeta de lo que suena en las listas, que lleva encima el texto normal de la fila.
+     * Es [asBackground], y en el tema claro lo mismo con la luminosidad opuesta (ver [themed]). Al ser
+     * fija, el salto de luz con las demás tarjetas ([dark]) es igual con cualquier acento, también con
+     * un gris, que no tiene color que lo distinga.
+     */
+    fun nowPlaying(accent: Int): Int = withLightness(asBackground(accent), themed(BACKGROUND_LIGHTNESS))
+
+    /**
      * Una paleta de [count] colores distinguibles entre sí, construida A PARTIR del acento: se parte
      * de su tono y se va girando la rueda de color en pasos iguales. Es lo que pinta los sectores de
      * la tarta de géneros de UltiMusic Recount (ver

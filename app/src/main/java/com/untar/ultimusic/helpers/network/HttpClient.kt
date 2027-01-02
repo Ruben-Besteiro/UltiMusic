@@ -17,12 +17,21 @@ object HttpClient {
      *  delante de un spinner. */
     private const val VALIDATION_TIMEOUT_MS = 5_000
 
+    /**
+     * El ÚNICO sitio de la app que abre una conexión (lo vigila `HermeticModeTest`): así el modo hermético
+     * vale para todas las APIs, también las futuras. Lanza [HermeticModeException] si está activado.
+     */
+    fun open(url: String): HttpURLConnection {
+        ensureNotHermetic()
+        return URL(url).openConnection() as HttpURLConnection
+    }
+
     /** Si [url] responde un 200: sirve para comprobar una clave. Cualquier fallo, también no tener
      *  conexión, es un `false`. */
     suspend fun accepts(url: String, headers: Map<String, String> = emptyMap()): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                val connection = open(url).apply {
                     headers.forEach { (name, value) -> setRequestProperty(name, value) }
                     setRequestProperty("User-Agent", USER_AGENT)
                     setRequestProperty("Accept", "application/json")

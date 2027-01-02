@@ -62,14 +62,12 @@ import kotlinx.coroutines.launch
  * carrera entre esas dos rutas sería un fallo silencioso e imposible de ver luego en la pantalla.
  * Que no se cuente dos veces lo garantiza [recordedRow]: una sesión anota como mucho una fila.
  */
-class PlayTracker(context: Context) {
+class PlayTracker(context: Context, private val repository: RecountRepository = RecountRepository.get(context)) {
 
     private companion object {
         /** Fracción de la duración que tiene que sonar de verdad para que cuente como escucha. */
         const val THRESHOLD = 0.7
     }
-
-    private val repository = RecountRepository.get(context)
 
     /** Hilo principal, el mismo por el que llegan los avisos del reproductor. */
     private val handler = Handler(Looper.getMainLooper())

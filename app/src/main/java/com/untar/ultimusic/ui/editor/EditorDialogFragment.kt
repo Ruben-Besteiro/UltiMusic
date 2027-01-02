@@ -40,6 +40,7 @@ import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.helpers.network.NetworkImage
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -148,7 +149,9 @@ abstract class EditorDialogFragment(@LayoutRes private val layout: Int) : Dialog
         btnPickCover.setOnClickListener {
             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
-        fabAutofill.setOnClickListener { openMetadataSuggestions() }
+        fabAutofill.setOnClickListener {
+            if (!requireContext().blockedByHermeticMode()) openMetadataSuggestions()
+        }
         childFragmentManager.setFragmentResultListener(
             MetadataSuggestionsDialogFragment.RESULT_KEY,
             viewLifecycleOwner
@@ -182,7 +185,7 @@ abstract class EditorDialogFragment(@LayoutRes private val layout: Int) : Dialog
     /**
      * El botón "atrás" del sistema/gesto tiene que pasar por la misma confirmación que la flecha
      * de la toolbar (ver [attemptClose]). El despachador es el del DIÁLOGO, no el de la actividad
-     * (mismo motivo que en [com.untar.ultimusic.ui.player.VideoPickerDialogFragment]): un
+     * (mismo motivo que en [com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment]): un
      * DialogFragment se dibuja en su propia ventana y es esa la que recibe el "atrás".
      */
     private fun setupBackHandling() {

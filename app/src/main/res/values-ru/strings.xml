@@ -9,7 +9,6 @@
     <string name="tab_genres">Жанры</string>
     <string name="tab_tags">Метки</string>
     <string name="tab_playlists">Плейлисты</string>
-    <string name="action_menu">Меню</string>
     <string name="action_search">Поиск</string>
     <string name="action_more">Ещё</string>
     <string name="action_sort">Сортировка</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Запрос не вернул ни одной строки.</string>
     <string name="sql_done">Команда выполнена.</string>
     <string name="sql_done_changes">Команда выполнена. Затронуто строк: %1$d.</string>
-    <string name="shuffle_title">Выбрать случайно</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Другие действия с треком</string>
     <string name="add_to_queue">Добавить в очередь</string>
@@ -226,7 +224,6 @@
     <string name="lyrics_suggestions_search_hint">Название и исполнитель</string>
     <string name="lyrics_suggestions_badge_synced">Синхронизирован</string>
     <string name="lyrics_suggestions_badge_duration_match">Длительность совпадает</string>
-    <string name="album_editor_title">Редактор альбома</string>
     <string name="album_editor_title_required">Название альбома не может быть пустым</string>
     <string name="field_album_title">Название альбома</string>
     <string name="field_title">Название</string>
@@ -240,7 +237,7 @@
     <string name="field_language">Язык</string>
     <string name="field_comment">Комментарий</string>
     <string name="field_video_url">Ссылка на видео</string>
-    <string name="field_video_url_hint">Вставьте ссылку или нажмите на лупу, чтобы выбрать клип на YouTube. Если оставить поле пустым, iPod предложит выбрать его при первом включении режима видео</string>
+    <string name="field_video_url_hint">Вставьте ссылку или нажмите на лупу, чтобы выбрать клип на YouTube. Если оставить поле пустым, UltiMusicPod предложит выбрать его при первом включении режима видео</string>
     <string name="field_video_url_open">Открыть</string>
     <string name="field_track_number">№ трека</string>
     <string name="field_disc_number">№ диска</string>
@@ -264,7 +261,6 @@
     <string name="ipod_toggle_video">Переключить аудио и видео</string>
     <string name="ipod_lyrics_expand">Показать больше</string>
     <string name="ipod_lyrics_collapse">Показать меньше</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Перевести текст на язык системы</string>
     <string name="ipod_translate_lyrics_failed">Не удалось перевести текст</string>
     <string name="ipod_translate_lyrics_working">Перевод текста…</string>
@@ -305,7 +301,6 @@
     <string name="video_settings_offset_unit">мс</string>
     <string name="lyrics_offset_title">Смещение текста</string>
     <string name="lyrics_offset_subtitle">Положительное значение сдвигает текст вперёд, отрицательное — задерживает</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Плейлистов пока нет. Плейлисты задуманы так, чтобы расти бесконечно и воспроизводиться по порядку без повторов</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Другие действия с плейлистом</string>
@@ -328,8 +323,6 @@
     <string name="playlist_delete_confirm">Удалить плейлист <b>^1</b>? Аудиофайлы не будут затронуты</string>
     <string name="playlist_add_button">Создать плейлист</string>
     <string name="playlist_reorder_desc">Перетащите, чтобы изменить порядок</string>
-    <string name="playlist_name_taken">Плейлист с таким названием уже существует</string>
-    <string name="playlist_empty">Этот плейлист пуст</string>
     <string name="add_to_playlist_title">Добавить в плейлист</string>
     <string name="playlist_current_song">Текущий трек: %1$s</string>
     <string name="playlist_resume">ПРОДОЛЖИТЬ</string>
@@ -349,6 +342,7 @@
     <string name="song_tags_empty">У этого трека пока нет меток</string>
     <string name="song_tags_empty_multi">У этих треков нет общих меток</string>
     <string name="add_tag_button">+ Добавить</string>
+    <string name="create_tag_button">+ Создать новую</string>
     <string name="remove_tag">Убрать метку</string>
     <string name="tag_picker_title">Добавить метку</string>
     <string name="tag_picker_search_hint">Поиск меток</string>
@@ -372,11 +366,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Воспроизвести случайный трек</string>
     <string name="dialog_cancel">Отмена</string>
     <string name="dialog_ok">ОК</string>
-    <string name="dialog_yes">Да</string>
-    <string name="dialog_no">Нет</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_back">Закрыть настройки</string>
     <string name="settings_audio_section_title">Настройки звука</string>
@@ -401,7 +392,6 @@
     <string name="settings_greylist_switch_desc">Включить или выключить эту подпапку</string>
     <string name="settings_greylist_delete_desc">Убрать из серого списка</string>
     <string name="settings_greylist_remove_confirm">Убрать <b>^1</b> из серого списка?</string>
-    <string name="settings_greylist_empty">Вы ещё не добавили ни одной подпапки</string>
     <string name="settings_add_all_lyrics_title">Дополнительные настройки</string>
     <string name="settings_artist_grouping_title">Группировать исполнителей с N треками или меньше</string>
     <string name="settings_refresh_library">Обновить медиатеку</string>
@@ -576,6 +566,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Что вы слушали больше всего в этом году</string>
     <string name="settings_recount_open">Открыть UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Конфиденциальность</string>
+    <string name="settings_hermetic_mode_title">Герметичный режим</string>
+    <string name="settings_hermetic_mode_subtitle">Это отключит любой обмен данными между UltiMusic и внешним миром: ваши данные будут максимально защищены, но функции, которым он нужен, станут недоступны</string>
+    <string name="hermetic_mode_blocked">Эта функция недоступна при включённом герметичном режиме</string>
+    <string name="ipod_lyrics_hermetic_hint">Текст можно добавить, нажав кнопку с карандашом</string>
+    <string name="field_lyrics_hint_hermetic">Введите его здесь</string>
+    <string name="settings_privacy_policy">Открыть политику конфиденциальности</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Почему бы не взглянуть на ваш UltiMusic Recount за %d год?</string>
     <string name="recount_reminder_text">Посмотрите, что вы слушали больше всего в этом году</string>

@@ -1,12 +1,12 @@
 package com.untar.ultimusic.ui.editor.metadataeditor
 
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.addTextChangedListener
@@ -21,11 +21,13 @@ import com.untar.ultimusic.R
 import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.covers.CoverLoader
 import com.untar.ultimusic.covers.CoverRef
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import com.untar.ultimusic.helpers.text.YouTubeUrl
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.helpers.views.centerOnFocus
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.model.SuggestionKind
+import com.untar.ultimusic.services.android.openLink
 import com.untar.ultimusic.services.genius.GeniusTokenStore
 import com.untar.ultimusic.ui.editor.EditorDialogFragment
 import com.untar.ultimusic.ui.editor.GeniusApiErrorDialogFragment
@@ -36,7 +38,7 @@ import com.untar.ultimusic.ui.editor.MetadataSuggestionsDialogFragment
 import com.untar.ultimusic.ui.editor.replaceValues
 import com.untar.ultimusic.ui.editor.setSuggestions
 import com.untar.ultimusic.ui.editor.splitValues
-import com.untar.ultimusic.ui.player.VideoPickerDialogFragment
+import com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment
 import kotlinx.coroutines.launch
 
 /**
@@ -182,8 +184,7 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
         updateVideoUrlLink()
         form.videoUrl.addTextChangedListener { updateVideoUrlLink() }
         linkVideoUrl.setOnClickListener {
-            val url = form.videoUrl.text?.toString().orEmpty()
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            requireContext().openLink(form.videoUrl.text?.toString().orEmpty())
         }
     }
 
@@ -298,7 +299,9 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
             }
             form.fill(song)
         }
-        if (filled) lyrics.autoFill(song)
+        if (!filled) return
+        lyrics.autoFill(song)
+        if (requireArguments().getBoolean(ARG_FOCUS_LYRICS)) lyrics.focus()
     }
 
     /** Igual que [fillForm] pero para varias canciones a la vez (ver [isMultiEdit]). */
@@ -319,11 +322,12 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
 
     /**
      * Abre el buscador de YouTube con "Título Artista" ya escrito, igual que hace el iPod (ver
-     * [com.untar.ultimusic.ui.player.IPodDialogFragment.searchQuery]). Se lee de los campos del
+     * [com.untar.ultimusic.ui.ipod.IPodVideo.searchQuery]). Se lee de los campos del
      * formulario, no de la canción cargada, para que la búsqueda tenga en cuenta lo que se esté
      * escribiendo aunque todavía no se haya guardado.
      */
     private fun openVideoPicker() {
+        if (requireContext().blockedByHermeticMode()) return
         val title = inputTitle.text.toString().trim()
         val artist = inputArtists.splitValues().firstOrNull()
         val query = listOfNotNull(title.takeIf { it.isNotEmpty() }, artist).joinToString(" ")
@@ -352,6 +356,7 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
     /** Busca letras en lrclib.net con lo que haya AHORA en título/artista, igual que
      * [openMetadataSuggestions]. */
     private fun openLyricsPicker() {
+        if (requireContext().blockedByHermeticMode()) return
         val (title, artist) = searchTerms(missing = R.string.autofill_missing_query_song) ?: return
         // La duración se saca de la canción cargada (no del formulario: no es un campo editable) y
         // sirve para marcar los candidatos que sean de la misma grabación.
@@ -402,6 +407,7 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
 
     companion object {
         private const val ARG_SONG_IDS = "songIds"
+        private const val ARG_FOCUS_LYRICS = "focusLyrics"
         private const val TAG_VIDEO_PICKER = "video_picker"
         private const val TAG_LYRICS_SUGGESTIONS = "lyrics_suggestions"
 
@@ -409,9 +415,9 @@ class MetadataEditorDialogFragment : EditorDialogFragment(R.layout.dialog_metada
 
         /** Edición múltiple: una lista con más de un id abre el mismo editor con "Varios valores"
          *  en los campos que no coincidan (ver [isMultiEdit]). */
-        fun newInstance(songIds: List<Long>): MetadataEditorDialogFragment =
+        fun newInstance(songIds: List<Long>, focusLyrics: Boolean = false): MetadataEditorDialogFragment =
             MetadataEditorDialogFragment().apply {
-                arguments = Bundle().apply { putLongArray(ARG_SONG_IDS, songIds.toLongArray()) }
+                arguments = bundleOf(ARG_SONG_IDS to songIds.toLongArray(), ARG_FOCUS_LYRICS to focusLyrics)
             }
     }
 }

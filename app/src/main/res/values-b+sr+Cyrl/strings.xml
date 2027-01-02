@@ -9,7 +9,6 @@
     <string name="tab_genres">Жанрови</string>
     <string name="tab_tags">Ознаке</string>
     <string name="tab_playlists">Листе</string>
-    <string name="action_menu">Мени</string>
     <string name="action_search">Тражи</string>
     <string name="action_more">Више опција</string>
     <string name="action_sort">Сортирај</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Упит није вратио ниједан ред.</string>
     <string name="sql_done">Команда је извршена.</string>
     <string name="sql_done_changes">Команда је извршена. Захваћених редова: %1$d.</string>
-    <string name="shuffle_title">Насумични избор</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Више опција за пјесму</string>
     <string name="add_to_queue">Додај у ред</string>
@@ -220,7 +218,6 @@
     <string name="lyrics_suggestions_search_hint">Наслов и извођач</string>
     <string name="lyrics_suggestions_badge_synced">Синхронизовано</string>
     <string name="lyrics_suggestions_badge_duration_match">Трајање се подудара</string>
-    <string name="album_editor_title">Уређивач албума</string>
     <string name="album_editor_title_required">Наслов албума не смије остати празан</string>
     <string name="field_album_title">Наслов албума</string>
     <string name="field_title">Наслов</string>
@@ -234,7 +231,7 @@
     <string name="field_language">Језик</string>
     <string name="field_comment">Коментар</string>
     <string name="field_video_url">URL видеа</string>
-    <string name="field_video_url_hint">Налијепи линк или додирни лупу да изабереш спот на YouTubeu. Ако остане празно, iPod ће ти омогућити избор први пут кад укључиш видео режим</string>
+    <string name="field_video_url_hint">Налијепи линк или додирни лупу да изабереш спот на YouTubeu. Ако остане празно, UltiMusicPod ће ти омогућити избор први пут кад укључиш видео режим</string>
     <string name="field_video_url_open">Отвори</string>
     <string name="field_track_number">Бр. пјесме</string>
     <string name="field_disc_number">Бр. диска</string>
@@ -258,7 +255,6 @@
     <string name="ipod_toggle_video">Пребаци између звука и видеа</string>
     <string name="ipod_lyrics_expand">Прикажи више</string>
     <string name="ipod_lyrics_collapse">Прикажи мање</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Преведи текст на језик система</string>
     <string name="ipod_translate_lyrics_failed">Текст није могуће превести</string>
     <string name="ipod_translate_lyrics_working">Превођење текста…</string>
@@ -298,7 +294,6 @@
     <string name="video_settings_offset_unit">мс</string>
     <string name="lyrics_offset_title">Помак текста</string>
     <string name="lyrics_offset_subtitle">Постави позитивну вриједност да текст иде раније, а негативну да касни</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Још нема ниједне листе. Листе су замишљене да расту без ограничења и да се репродукују редом без понављања</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Више опција листе</string>
@@ -321,8 +316,6 @@
     <string name="playlist_delete_confirm">Избрисати листу <b>^1</b>? Аудио датотеке неће бити диране</string>
     <string name="playlist_add_button">Направи листу</string>
     <string name="playlist_reorder_desc">Повуци за промјену редослиједа</string>
-    <string name="playlist_name_taken">Листа с тим називом већ постоји</string>
-    <string name="playlist_empty">Ова листа је празна</string>
     <string name="add_to_playlist_title">Додај на листу</string>
     <string name="playlist_current_song">Тренутна пјесма: %1$s</string>
     <string name="playlist_resume">НАСТАВИ</string>
@@ -341,6 +334,7 @@
     <string name="song_tags_empty">Ова пјесма још нема ознака</string>
     <string name="song_tags_empty_multi">Ове пјесме немају заједничких ознака</string>
     <string name="add_tag_button">+ Додај</string>
+    <string name="create_tag_button">+ Направи нову</string>
     <string name="remove_tag">Уклони ознаку</string>
     <string name="tag_picker_title">Додај ознаку</string>
     <string name="tag_picker_search_hint">Тражи ознаке</string>
@@ -364,11 +358,8 @@
     <string name="color_picker_r_label">Р</string>
     <string name="color_picker_g_label">Г</string>
     <string name="color_picker_b_label">Б</string>
-    <string name="ipod_shuffle_random">Пусти насумичну пјесму</string>
     <string name="dialog_cancel">Откажи</string>
     <string name="dialog_ok">У реду</string>
-    <string name="dialog_yes">Да</string>
-    <string name="dialog_no">Не</string>
     <string name="settings_title">Подешавања</string>
     <string name="settings_back">Затвори подешавања</string>
     <string name="settings_audio_section_title">Подешавања звука</string>
@@ -393,7 +384,6 @@
     <string name="settings_greylist_switch_desc">Укључи или искључи овај подфолдер</string>
     <string name="settings_greylist_delete_desc">Уклони са сиве листе</string>
     <string name="settings_greylist_remove_confirm">Уклонити <b>^1</b> са сиве листе?</string>
-    <string name="settings_greylist_empty">Још ниси додао ниједан подфолдер</string>
     <string name="settings_add_all_lyrics_title">Додатна подешавања</string>
     <string name="settings_artist_grouping_title">Групиши извођаче с Н пјесама или мање</string>
     <string name="settings_refresh_library">Ажурирај фонотеку</string>
@@ -564,6 +554,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Шта си највише слушао ове године</string>
     <string name="settings_recount_open">Погледај UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Приватност</string>
+    <string name="settings_hermetic_mode_title">Херметички режим</string>
+    <string name="settings_hermetic_mode_subtitle">Ово ће искључити сву комуникацију између UltiMusica и спољног свијета, штитећи твоје податке што је више могуће, али уз губитак приступа функцијама које је користе</string>
+    <string name="hermetic_mode_blocked">Ова функција није доступна када је укључен херметички режим</string>
+    <string name="ipod_lyrics_hermetic_hint">Текст можеш додати додиром на дугме са оловком</string>
+    <string name="field_lyrics_hint_hermetic">Упиши га овдје</string>
+    <string name="settings_privacy_policy">Погледај политику приватности</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Зашто не би погледао свој UltiMusic Recount за %d.?</string>
     <string name="recount_reminder_text">Погледај шта си највише слушао ове године</string>

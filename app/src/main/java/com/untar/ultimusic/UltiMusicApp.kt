@@ -2,7 +2,11 @@ package com.untar.ultimusic
 
 import android.app.Application
 import com.untar.ultimusic.data.ArtistGroupingPreferences
+import com.untar.ultimusic.data.CollectionShuffleStore
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.data.libraryrepository.LibraryRepository
+import com.untar.ultimusic.data.PlaylistHistoryStore
+import com.untar.ultimusic.data.PlaylistResumeStore
 import com.untar.ultimusic.data.SettingsPreferences
 import com.untar.ultimusic.data.SortPreferences
 import com.untar.ultimusic.data.playlist.PlaylistRepository
@@ -14,13 +18,13 @@ import com.untar.ultimusic.recount.RecountReminder
 import com.untar.ultimusic.recount.RecountReminderWorker
 import com.untar.ultimusic.appearance.AppLocale
 import com.untar.ultimusic.services.android.CrashLogger
+import com.untar.ultimusic.services.mlkit.LanguageDetector
 import com.untar.ultimusic.helpers.network.NetworkImage
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.CollectionShuffleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
@@ -59,10 +63,11 @@ class UltiMusicApp : Application() {
         ArtistGroupingPreferences.init(this)
         // Aplica también el tema claro/oscuro guardado (ver ThemePreferences) antes de la primera Activity.
         SettingsPreferences.init(this)
+        LanguageDetector.init(this)
         PlaylistResumeStore.init(this)
         PlaylistHistoryStore.init(this)
         CollectionShuffleStore.init(this)
-        com.untar.ultimusic.util.RepeatModeStore.init(this)
+        com.untar.ultimusic.data.RepeatModeStore.init(this)
         PlaylistRepository.init(this)
         RecountReminder.init(this)
         // Deja encolado el trabajo diario que ofrece el Recount durante todo diciembre. Es
@@ -88,5 +93,22 @@ class UltiMusicApp : Application() {
         // País de los artistas para su bandera: se queda observando la tabla de artistas mientras
         // viva el proceso (ver ArtistCountryFetcher).
         com.untar.ultimusic.data.ArtistCountryFetcher.start(this, appScope)
+        followHermeticMode()
+    }
+
+    /** Corta las métricas de ML Kit con el modo hermético y, al desactivarlo, retoma lo que se quedó sin
+     *  hacer. El país de los artistas se retoma solo, y las letras, al reproducir cada canción. */
+    private fun followHermeticMode() {
+        appScope.launch {
+            HermeticModePreferences.enabled.collect { LanguageDetector.allowReports(this@UltiMusicApp, allowed = !it) }
+        }
+        appScope.launch {
+            // Sin el valor de arranque: lo de cada arranque ya se lanza por su cuenta.
+            HermeticModePreferences.enabled.drop(1).filter { !it }.collect {
+                val repository = LibraryRepository.get(this@UltiMusicApp)
+                repository.refreshYouTubeStatsIfDue(force = true)
+                repository.backfillMissingLanguageTags()
+            }
+        }
     }
 }

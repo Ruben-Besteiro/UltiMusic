@@ -9,7 +9,6 @@
     <string name="tab_genres">ז\'אנרים</string>
     <string name="tab_tags">תגיות</string>
     <string name="tab_playlists">רשימות</string>
-    <string name="action_menu">תפריט</string>
     <string name="action_search">חיפוש</string>
     <string name="action_more">אפשרויות נוספות</string>
     <string name="action_sort">מיון</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">השאילתה לא החזירה שורות.</string>
     <string name="sql_done">הפקודה הופעלה.</string>
     <string name="sql_done_changes">הפקודה הופעלה. שורות שהושפעו: %1$d.</string>
-    <string name="shuffle_title">בחירה אקראית</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">אפשרויות נוספות לשיר</string>
     <string name="add_to_queue">הוספה לתור</string>
@@ -220,7 +218,6 @@
     <string name="lyrics_suggestions_search_hint">כותרת ואמן</string>
     <string name="lyrics_suggestions_badge_synced">מסונכרנת</string>
     <string name="lyrics_suggestions_badge_duration_match">משך זהה</string>
-    <string name="album_editor_title">עורך אלבומים</string>
     <string name="album_editor_title_required">שם האלבום לא יכול להישאר ריק</string>
     <string name="field_album_title">שם האלבום</string>
     <string name="field_title">כותרת</string>
@@ -234,7 +231,7 @@
     <string name="field_language">שפה</string>
     <string name="field_comment">הערה</string>
     <string name="field_video_url">כתובת הסרטון</string>
-    <string name="field_video_url_hint">הדבק קישור, או הקש על הזכוכית המגדלת כדי לבחור קליפ ב-YouTube. אם תשאיר ריק, ה-iPod יאפשר לך לבחור אותו בפעם הראשונה שתפעיל את מצב הווידאו</string>
+    <string name="field_video_url_hint">הדבק קישור, או הקש על הזכוכית המגדלת כדי לבחור קליפ ב-YouTube. אם תשאיר ריק, ה-UltiMusicPod יאפשר לך לבחור אותו בפעם הראשונה שתפעיל את מצב הווידאו</string>
     <string name="field_video_url_open">פתיחה</string>
     <string name="field_track_number">מס\' רצועה</string>
     <string name="field_disc_number">מס\' דיסק</string>
@@ -258,7 +255,6 @@
     <string name="ipod_toggle_video">מעבר בין אודיו לווידאו</string>
     <string name="ipod_lyrics_expand">הצג עוד</string>
     <string name="ipod_lyrics_collapse">הצג פחות</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">תרגום המילים לשפת המערכת</string>
     <string name="ipod_translate_lyrics_failed">לא ניתן היה לתרגם את המילים</string>
     <string name="ipod_translate_lyrics_working">מתרגם מילים…</string>
@@ -298,7 +294,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">הסטת המילים</string>
     <string name="lyrics_offset_subtitle">ערך חיובי מקדים את המילים, וערך שלילי מאחר אותן</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">עדיין אין רשימות. הרשימות נועדו לגדול ללא הגבלה ולהתנגן ברצף ללא חזרות</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">אפשרויות נוספות לרשימה</string>
@@ -321,8 +316,6 @@
     <string name="playlist_delete_confirm">למחוק את הרשימה <b>^1</b>? קובצי האודיו לא יימחקו</string>
     <string name="playlist_add_button">צור רשימה</string>
     <string name="playlist_reorder_desc">גרור כדי לסדר מחדש</string>
-    <string name="playlist_name_taken">כבר קיימת רשימה בשם הזה</string>
-    <string name="playlist_empty">הרשימה הזו ריקה</string>
     <string name="add_to_playlist_title">הוסף לרשימה</string>
     <string name="playlist_current_song">השיר הנוכחי: %1$s</string>
     <string name="playlist_resume">המשך</string>
@@ -341,6 +334,7 @@
     <string name="song_tags_empty">לשיר הזה עדיין אין תגיות</string>
     <string name="song_tags_empty_multi">לשירים האלה אין תגיות משותפות</string>
     <string name="add_tag_button">+ הוסף</string>
+    <string name="create_tag_button">+ יצירת חדשה</string>
     <string name="remove_tag">הסר תגית</string>
     <string name="tag_picker_title">הוסף תגית</string>
     <string name="tag_picker_search_hint">חפש תגיות</string>
@@ -364,11 +358,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">נגן שיר אקראי</string>
     <string name="dialog_cancel">ביטול</string>
     <string name="dialog_ok">אישור</string>
-    <string name="dialog_yes">כן</string>
-    <string name="dialog_no">לא</string>
     <string name="settings_title">הגדרות</string>
     <string name="settings_back">סגור את ההגדרות</string>
     <string name="settings_audio_section_title">הגדרות שמע</string>
@@ -393,7 +384,6 @@
     <string name="settings_greylist_switch_desc">הפעל או כבה את תת-התיקייה הזו</string>
     <string name="settings_greylist_delete_desc">הסר מהרשימה האפורה</string>
     <string name="settings_greylist_remove_confirm">להסיר את <b>^1</b> מהרשימה האפורה?</string>
-    <string name="settings_greylist_empty">עדיין לא הוספת אף תת-תיקייה</string>
     <string name="settings_add_all_lyrics_title">הגדרות נוספות</string>
     <string name="settings_artist_grouping_title">קבץ אמנים עם N שירים או פחות</string>
     <string name="settings_refresh_library">עדכון הספרייה</string>
@@ -564,6 +554,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">מה שהאזנת לו הכי הרבה השנה</string>
     <string name="settings_recount_open">צפייה ב-UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">פרטיות</string>
+    <string name="settings_hermetic_mode_title">מצב הרמטי</string>
+    <string name="settings_hermetic_mode_subtitle">הפעולה תשבית את כל התקשורת בין UltiMusic לעולם החיצון, ותגן על הנתונים שלך ככל האפשר, אך הגישה לתכונות שמשתמשות בה תאבד</string>
+    <string name="hermetic_mode_blocked">התכונה הזו אינה זמינה כשהמצב ההרמטי מופעל</string>
+    <string name="ipod_lyrics_hermetic_hint">אפשר להוסיף את המילים בהקשה על כפתור העיפרון</string>
+    <string name="field_lyrics_hint_hermetic">כתוב אותן כאן</string>
+    <string name="settings_privacy_policy">צפייה במדיניות הפרטיות</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">למה שלא תציץ ב-UltiMusic Recount שלך ל-%d?</string>
     <string name="recount_reminder_text">הצץ במה שהאזנת לו הכי הרבה השנה</string>

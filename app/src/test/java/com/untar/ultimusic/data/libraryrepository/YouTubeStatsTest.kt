@@ -1,5 +1,6 @@
 package com.untar.ultimusic.data.libraryrepository
 
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
 import com.untar.ultimusic.services.youtube.YouTubeStatsRefresh
 import com.untar.ultimusic.testing.FakeInternet
@@ -113,6 +114,25 @@ class YouTubeStatsTest {
         assertViews(null, null, 7)
         assertSubscribers(1)
         assertEquals(2, internet.requests.size)
+    }
+
+    @Test
+    fun `con el modo hermetico se queda lo que habia, sin contar como el refresco del dia`() = dbTest {
+        repository.refreshYouTubeStatsIfDue(force = true)
+        assertSubscribers(5000)
+        delay(300)
+        val asked = internet.requests.size
+        videos[VIDEO_1] = 200L to "oficial"
+
+        HermeticModePreferences.set(true)
+        repository.refreshYouTubeStatsIfDue(force = true)
+        delay(300)
+        assertEquals(asked, internet.requests.size)
+        assertViews(100, 100, 7)
+
+        HermeticModePreferences.set(false)
+        repository.refreshYouTubeStatsIfDue(force = true)
+        assertViews(200, 200, 7)
     }
 
     private companion object {

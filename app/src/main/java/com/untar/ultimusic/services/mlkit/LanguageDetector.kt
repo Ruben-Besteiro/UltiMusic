@@ -1,26 +1,69 @@
 package com.untar.ultimusic.services.mlkit
 
+import android.app.job.JobScheduler
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import com.google.mlkit.common.MlKit
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentifier
+import com.untar.ultimusic.data.HermeticModePreferences
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
  * Deduce el idioma de un texto (la letra de una canción) con el identificador de ML Kit: un
- * modelo pequeño que corre en el propio dispositivo, así que la letra nunca sale de él. La
- * primera vez que se usa, ML Kit lo descarga solo a través de Google Play Services (unos
- * cientos de KB); a partir de ahí funciona sin red.
+ * modelo pequeño que corre en el propio dispositivo, así que la letra nunca sale de él.
+ *
+ * Lo que sí hace ML Kit es mandar a Google métricas de uso por su cuenta. Por eso, con el modo hermético
+ * activado no se detecta nada ([isAvailable]) ni salen las que tuviera pendientes ([allowReports]), y ML
+ * Kit no arranca solo con la app (el manifiesto quita su `MlKitInitProvider`), sino al usarlo.
  *
  * [detect] lo usa [com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment] para el campo
  * "Idioma" del editor de metadatos (no se escribe a mano, se rellena solo a partir de la letra);
- * [detectTag] lo usa [com.untar.ultimusic.ui.player.IPodDialogFragment] (ver su doc).
+ * [detectTag] lo usa [com.untar.ultimusic.ui.ipod.IPodLyrics] (ver su doc).
  */
 object LanguageDetector {
 
     /** Instancia única y perezosa: crearla no es gratis (carga el modelo) y aquí basta con una
      * para toda la vida de la app. */
-    private val identifier: LanguageIdentifier by lazy { LanguageIdentification.getClient() }
+    private val identifier: LanguageIdentifier by lazy {
+        appContext?.let(MlKit::initialize)
+        LanguageIdentification.getClient()
+    }
+
+    private var appContext: Context? = null
+
+    /** La llama [com.untar.ultimusic.UltiMusicApp]. No arranca ML Kit: eso espera a la primera detección. */
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** `false` con el modo hermético: no se sabe el idioma de ningún texto, y quien ya tenga uno guardado
+     *  debe conservarlo en vez de darlo por desconocido. */
+    val isAvailable: Boolean get() = !HermeticModePreferences.isOn
+
+    /**
+     * Deja o impide que ML Kit mande sus métricas. No las manda en el momento: las guarda y las sube más
+     * tarde un trabajo del sistema ([REPORTS_SERVICE]), también las de antes de activar el modo hermético.
+     * Con ese servicio deshabilitado y su trabajo cancelado no salen; al permitirlo otra vez, se reanudan.
+     */
+    fun allowReports(context: Context, allowed: Boolean) {
+        val service = ComponentName(context, REPORTS_SERVICE)
+        val state = if (allowed) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val packages = context.packageManager
+        if (packages.getComponentEnabledSetting(service) != state) {
+            packages.setComponentEnabledSetting(service, state, PackageManager.DONT_KILL_APP)
+        }
+        if (allowed) return
+        val jobs = context.getSystemService(JobScheduler::class.java)
+        jobs.allPendingJobs.filter { it.service == service }.forEach { jobs.cancel(it.id) }
+    }
+
+    private const val REPORTS_SERVICE =
+        "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
 
     /**
      * Identifica el idioma de [text] y llama a [onResult] en el hilo principal con su nombre en
@@ -50,11 +93,12 @@ object LanguageDetector {
      * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.setLyrics] o su backfill de arranque
      * [com.untar.ultimusic.data.libraryrepository.LibraryRepository.backfillMissingLanguageTags] terminen de deducirlo):
      * lo usa
-     * [com.untar.ultimusic.ui.player.IPodDialogFragment] para decidir si el idioma de la letra en
+     * [com.untar.ultimusic.ui.ipod.IPodLyrics] para decidir si el idioma de la letra en
      * pantalla difiere del idioma del sistema (botón "あ") y, con el mismo resultado, como idioma de
      * origen al pedirle la traducción a [com.untar.ultimusic.lyrics.LyricsTranslator].
      */
     fun detectTag(text: String, onResult: (String?) -> Unit) {
+        if (!isAvailable) return onResult(null)
         identifier.identifyLanguage(text)
             .addOnSuccessListener { code ->
                 onResult(code.takeIf { it != LanguageIdentifier.UNDETERMINED_LANGUAGE_TAG })

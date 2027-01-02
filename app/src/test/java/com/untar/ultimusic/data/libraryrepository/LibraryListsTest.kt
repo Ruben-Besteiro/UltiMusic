@@ -177,6 +177,24 @@ class LibraryListsTest {
         repository.genreAlbums("Rock").assertBecomes(listOf("Dos")) { list -> list.map { it.title } }
     }
 
+    @Test
+    fun `un genero con distintas mayusculas es uno, con la forma mas usada`() = dbTest {
+        for (name in listOf("a", "b", "c")) app.storage.put("Music/$name.mp3", album = name, durationMs = 1)
+        app.scan()
+        suspend fun genres(name: String, vararg genres: String) =
+            app.dao.updateSong(app.dao.findSongByPath("Music/$name.mp3")!!.song.copy(genres = genres.toList()))
+        genres("a", "rock", "ROCK")
+        genres("b", "Rock")
+        genres("c", "Rock")
+        app.dao.updateAlbum(app.dao.findAlbumByTitle("b")!!.copy(genres = listOf("ROCK")))
+
+        repository.genres.assertBecomes(listOf(Triple("Rock", 3, 3L))) { list ->
+            list.map { Triple(it.name, it.songCount, it.totalDuration) }
+        }
+        repository.songsOfGenre("Rock").assertBecomes(listOf("a", "b", "c")) { list -> list.map { it.title } }
+        repository.genreAlbums("Rock").assertBecomes(listOf("b")) { list -> list.map { it.title } }
+    }
+
     // --- Países ---
 
     @Test

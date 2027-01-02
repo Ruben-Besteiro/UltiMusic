@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Anchos de contorno del iPod: los usan tanto los drawables (res/drawable/ipod_*) como
-     IPodDialogFragment.tintIPod, que repinta esos contornos con el color de acento cada vez que
+     IPodTint, que repinta esos contornos con el color de acento cada vez que
      cambia la carátula. Antes ese repintado llevaba los anchos repetidos como números sueltos en
      Kotlin, desincronizados de los que de verdad había en los XML; al compartir el mismo recurso,
      cambiar aquí el ancho de un contorno se ve reflejado en ambos sitios. -->
@@ -18,7 +18,7 @@
     <!-- Alto mínimo de @+id/infoBox: en modo carátula solo hace falta lo que ocupan tvTitle+tvMeta,
          pero fijarlo aquí evita que la caja crezca o encoja al pasar a modo cola/lista, donde tvTitle
          se oculta y tvMeta (centrado con android:gravity="center_vertical") pasa a mostrar el aviso
-         de la cola, más largo y capaz de ocupar hasta 2 líneas (ver IPodDialogFragment.updateInfoBox
+         de la cola, más largo y capaz de ocupar hasta 2 líneas (ver IPodQueue.updateInfo
          y R.string.queue_hint_playlist, el más largo de los avisos). -->
     <dimen name="ipod_info_box_min_height">64dp</dimen>
 

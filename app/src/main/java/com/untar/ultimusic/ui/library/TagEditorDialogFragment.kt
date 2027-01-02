@@ -10,6 +10,7 @@ import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.setFragmentResult
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.NameDialog
 import com.untar.ultimusic.helpers.views.AccentTint
@@ -70,10 +71,11 @@ class TagEditorDialogFragment : DialogFragment() {
             .setPositiveButton(if (editingId != null) R.string.dialog_ok else R.string.add_tag_button) { _, _ ->
                 val name = nameInput.text.toString().trim()
                 val color = colorPicker.getColor()
-                if (editingId != null) {
-                    tagsViewModel.updateTag(editingId, name, color)
-                } else {
-                    tagsViewModel.createTag(name, color)
+                when {
+                    editingId != null -> tagsViewModel.updateTag(editingId, name, color)
+                    requireArguments().getBoolean(ARG_FOR_RESULT) ->
+                        setFragmentResult(RESULT_KEY, bundleOf(RESULT_NAME to name, RESULT_COLOR to color))
+                    else -> tagsViewModel.createTag(name, color)
                 }
             }
             .create()
@@ -87,9 +89,21 @@ class TagEditorDialogFragment : DialogFragment() {
         private const val ARG_TAG_ID = "tagId"
         private const val ARG_TAG_NAME = "tagName"
         private const val ARG_TAG_COLOR = "tagColor"
+        private const val ARG_FOR_RESULT = "forResult"
+
+        /** Lo elegido en [newCreateForResult]. */
+        const val RESULT_KEY = "tagEditorResult"
+        const val RESULT_NAME = "name"
+        const val RESULT_COLOR = "color"
 
         fun newCreate(): TagEditorDialogFragment = TagEditorDialogFragment().apply {
             arguments = bundleOf()
+        }
+
+        /** Como [newCreate], pero no crea nada: avisa por [RESULT_KEY] del nombre y el color, y quien
+         *  lo abre (ver [SongTagsDialogFragment]) la crea y se la pone a sus canciones. */
+        fun newCreateForResult(): TagEditorDialogFragment = TagEditorDialogFragment().apply {
+            arguments = bundleOf(ARG_FOR_RESULT to true)
         }
 
         fun newEdit(tag: TagSummary): TagEditorDialogFragment = TagEditorDialogFragment().apply {

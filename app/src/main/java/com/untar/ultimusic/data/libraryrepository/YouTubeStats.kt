@@ -1,5 +1,6 @@
 package com.untar.ultimusic.data.libraryrepository
 
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.relations.ArtistChannelCandidateRow
 import com.untar.ultimusic.services.youtube.YouTubeStatsApi
@@ -46,6 +47,8 @@ internal class YouTubeStats(
      * visitas hasta el refresco de mañana en vez de pedirse en cuanto la clave por fin sirve.
      */
     fun refreshYouTubeStatsIfDue(force: Boolean = false) {
+        // Con el modo hermético, sin contarlo como hecho: UltiMusicApp lo pide al desactivarlo.
+        if (HermeticModePreferences.isOn) return
         if (!YouTubeStatsApi.isConfigured || (!force && !YouTubeStatsRefresh.isDue)) return
         scope.launch {
             // Agrupadas por id de vídeo (no por canción): dos canciones podrían compartir el mismo

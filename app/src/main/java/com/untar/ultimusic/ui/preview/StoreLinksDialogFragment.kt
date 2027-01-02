@@ -1,8 +1,6 @@
 package com.untar.ultimusic.ui.preview
 
 import android.app.Dialog
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -20,6 +18,7 @@ import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.model.StoreLink
+import com.untar.ultimusic.services.android.openLink
 import com.untar.ultimusic.ui.PlayerViewModel
 import kotlinx.coroutines.launch
 
@@ -89,7 +88,7 @@ class StoreLinksDialogFragment : DialogFragment() {
 
     private fun openStore(link: StoreLink) {
         dismiss()
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
+        requireContext().openLink(link.url)
     }
 
     companion object {

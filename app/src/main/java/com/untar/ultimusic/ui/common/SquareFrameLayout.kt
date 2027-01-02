@@ -21,7 +21,7 @@ import android.widget.FrameLayout
  * La pantalla del iPod usa además [animateAspectRatio] para pasar de cuadrada (carátula/cola) a
  * 16:9 (vídeo) con una animación corta en vez de un salto brusco. (El botón "Ver más/menos" del
  * contenedor de la letra, hoy desactivado y comentado en
- * [com.untar.ultimusic.ui.player.IPodDialogFragment], la usaba también con objetivo 0f: el
+ * [com.untar.ultimusic.ui.ipod.IPodDialogFragment], la usaba también con objetivo 0f: el
  * recuadro se estrechaba solo verticalmente hasta quedar en una línea, momento en el que [onEnd]
  * lo ocultaba del todo (`isVisible = false`) para que ese hueco final no ocupara espacio.)
  */

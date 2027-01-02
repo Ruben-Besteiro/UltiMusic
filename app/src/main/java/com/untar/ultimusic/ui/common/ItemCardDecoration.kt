@@ -193,19 +193,22 @@ internal class ItemCardDecoration(density: Float) : RecyclerView.ItemDecoration(
                 child.right + child.translationX,
                 child.bottom + child.translationY
             )
-            // Lo que suena (o está en pausa) lleva el color difuso (hay texto encima, y es el mismo
-            // de la cabecera de las fichas) en vez de su versión oscura.
+            // Lo que suena (o está en pausa) lleva el color difuso (hay texto encima) en vez de su
+            // versión oscura, ver DynamicColor.nowPlaying.
             val position = parent.getChildAdapterPosition(child)
             val playing = position != RecyclerView.NO_POSITION && highlight?.invoke(position) == true
             val amount = stepHighlight(child, position, playing, now)
             if (amount != (if (playing) 1f else 0f)) animating = true
             // Misma curva que el fundido del acento (un ValueAnimator, que por defecto acelera y
             // frena): con una lineal este parecía terminar antes aunque durase lo mismo.
-            paint.color = ColorUtils.blendARGB(DynamicColor.dark(accent), DynamicColor.asBackground(accent),easing.getInterpolation(amount))
+            val highlighted = easing.getInterpolation(amount)
+            paint.color = ColorUtils.blendARGB(DynamicColor.dark(accent), DynamicColor.nowPlaying(accent), highlighted)
             if (blurShader != null) {
                 blurPaint.alpha = (child.alpha * 255).toInt()
                 c.drawRoundRect(rect, radius, radius, blurPaint)
             }
+            // La misma opacidad para todas, también la de lo que suena: así la foto de detrás las aclara
+            // u oscurece por igual y la diferencia entre ellas no depende de la foto.
             paint.alpha = (child.alpha * 255 * colorAlpha).toInt()
             c.drawRoundRect(rect, radius, radius, paint)
         }

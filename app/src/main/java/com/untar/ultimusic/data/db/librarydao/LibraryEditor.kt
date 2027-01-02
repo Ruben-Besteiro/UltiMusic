@@ -8,6 +8,9 @@ import com.untar.ultimusic.data.db.entities.SongAlbumCrossRef
 import com.untar.ultimusic.data.db.entities.SongArtistCrossRef
 import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.data.db.entities.SongProducerCrossRef
+import com.untar.ultimusic.helpers.text.containsName
+import com.untar.ultimusic.helpers.text.findByName
+import com.untar.ultimusic.helpers.text.nameKey
 
 /**
  * Un álbum a enlazar desde el editor de metadatos de canción (ver [LibraryDao.saveSongEdits]):
@@ -29,8 +32,9 @@ internal class LibraryEditor(private val dao: LibraryDao) {
         albums: List<AlbumEdit>,
         producerNames: List<String>
     ) {
+        val oldArtists = dao.artistsOfSong(song.id)
         dao.clearSongArtists(song.id)
-        val artistIds = artistNames.map { resolveArtist(it) }
+        val artistIds = artistNames.distinctBy(::nameKey).map { resolveArtist(it, oldArtists) }
         for ((position, artistId) in artistIds.withIndex()) {
             dao.insertSongArtist(SongArtistCrossRef(songId = song.id, artistId = artistId, position = position))
         }
@@ -42,9 +46,10 @@ internal class LibraryEditor(private val dao: LibraryDao) {
         // para CADA álbum de la lista, igual que antes se usaba para el único que había.
         val albumArtistName = artistNames.firstOrNull() ?: ""
         val albumArtistId = artistIds.firstOrNull()
+        val oldAlbums = dao.albumsOfSong(song.id)
         dao.clearSongAlbums(song.id)
-        for ((position, albumEdit) in albums.withIndex()) {
-            val albumId = resolveAlbum(albumEdit.title, albumArtistName, albumArtistId)
+        for ((position, albumEdit) in albums.distinctBy { nameKey(it.title) }.withIndex()) {
+            val albumId = resolveAlbum(albumEdit.title, albumArtistName, albumArtistId, oldAlbums)
             dao.insertSongAlbum(
                 SongAlbumCrossRef(
                     songId = song.id, albumId = albumId,
@@ -56,10 +61,11 @@ internal class LibraryEditor(private val dao: LibraryDao) {
 
         // Ni artista, ni álbum ni productor tienen valor por defecto: si el usuario vacía el campo,
         // la canción se queda sin ninguno (y el que se quede huérfano desaparece de su pestaña).
+        val oldProducers = dao.producersOfSong(song.id)
         dao.clearSongProducers(song.id)
-        for ((position, name) in producerNames.withIndex()) {
+        for ((position, name) in producerNames.distinctBy(::nameKey).withIndex()) {
             dao.insertSongProducer(
-                SongProducerCrossRef(songId = song.id, producerId = resolveProducer(name), position = position)
+                SongProducerCrossRef(songId = song.id, producerId = resolveProducer(name, oldProducers), position = position)
             )
         }
 
@@ -71,10 +77,11 @@ internal class LibraryEditor(private val dao: LibraryDao) {
     suspend fun saveAlbum(album: AlbumEntity, artistNames: List<String>) {
         dao.updateAlbum(album)
 
+        val oldArtists = dao.artistsOfAlbum(album.id)
         dao.clearAlbumArtists(album.id)
-        for ((position, name) in artistNames.withIndex()) {
+        for ((position, name) in artistNames.distinctBy(::nameKey).withIndex()) {
             dao.insertAlbumArtist(
-                AlbumArtistCrossRef(albumId = album.id, artistId = resolveArtist(name), position = position)
+                AlbumArtistCrossRef(albumId = album.id, artistId = resolveArtist(name, oldArtists), position = position)
             )
         }
 
@@ -90,12 +97,9 @@ internal class LibraryEditor(private val dao: LibraryDao) {
         if (trimmed.isEmpty()) return id
         val current = dao.findArtistById(id) ?: return id
         if (trimmed == current.name) return id
-        val existing = dao.findArtistByName(trimmed)
-        if (existing != null && existing.id != id) {
-            dao.moveSongArtistLinksTo(existing.id, id)
-            dao.deleteSongArtistLinksOf(id)
-            dao.moveArtistAlbumLinksTo(existing.id, id)
-            dao.deleteArtistAlbumLinksOf(id)
+        val existing = dao.allArtists().filter { it.id != id }.findByName(trimmed) { it.name }
+        if (existing != null) {
+            dao.moveArtistLinks(existing.id, id)
             dao.pruneOrphanArtists()
             return existing.id
         }
@@ -107,31 +111,51 @@ internal class LibraryEditor(private val dao: LibraryDao) {
         val trimmed = newName.trim()
         if (trimmed.isEmpty() || trimmed == oldName) return
         for (song in dao.allSongEntities()) {
-            if (oldName !in song.genres) continue
-            val genres = song.genres.map { if (it == oldName) trimmed else it }.distinct()
-            dao.updateSong(song.copy(genres = genres))
+            if (!song.genres.containsName(oldName)) continue
+            dao.updateSong(song.copy(genres = replaceGenre(song.genres, oldName, trimmed)))
         }
         // Los álbumes también llevan sus propios géneros (editor de álbum), y son los que deciden
         // en qué ficha de género sale su tarjeta: sin esto, renombrar el género dejaría su carrusel
         // de álbumes vacío.
         for (album in dao.allAlbumEntities()) {
-            if (oldName !in album.genres) continue
-            val genres = album.genres.map { if (it == oldName) trimmed else it }.distinct()
-            dao.updateAlbum(album.copy(genres = genres))
+            if (!album.genres.containsName(oldName)) continue
+            dao.updateAlbum(album.copy(genres = replaceGenre(album.genres, oldName, trimmed)))
         }
     }
 
-    /** Busca el artista por su nombre visible, luego por el de etiqueta; si no existe, lo crea. */
-    private suspend fun resolveArtist(name: String): Long {
-        dao.findArtistByName(name)?.let { return it.id }
-        dao.findArtistByTag(name)?.let { return it.id }
+    /** Si ya llevaba [newName] con otras mayúsculas, queda una vez y como lo acaba de escribir el usuario. */
+    private fun replaceGenre(genres: List<String>, oldName: String, newName: String): List<String> {
+        val replaced = setOf(nameKey(oldName), nameKey(newName))
+        return genres.map { if (nameKey(it) in replaced) newName else it }.distinct()
+    }
+
+    /** True si el usuario solo ha corregido las mayúsculas de algo que la canción (o el álbum) ya tenía: se
+     *  cambia para todas. Si no lo tenía, ha enlazado uno que ya existe y se queda como estaba. */
+    private fun <T> onlyCaseFixed(found: T, old: List<T>, current: String, typed: String) =
+        found in old && current != typed && nameKey(current) == nameKey(typed)
+
+    /** Busca el artista por su nombre visible, luego por el de etiqueta; si no existe, lo crea. Primero
+     *  entre [old], los que tenía antes de editar, y nunca distingue mayúsculas. */
+    private suspend fun resolveArtist(name: String, old: List<ArtistEntity>): Long {
+        val found = old.findByName(name) { it.name }
+            ?: dao.findArtistByName(name)
+            ?: dao.allArtists().let { all -> all.findByName(name) { it.name } ?: all.findByName(name) { it.tagName } }
+        if (found != null) {
+            if (onlyCaseFixed(found, old, found.name, name)) dao.updateArtist(found.copy(name = name))
+            return found.id
+        }
         return dao.insertArtist(ArtistEntity(name = name, tagName = name, imageName = null))
     }
 
     /** Ídem para el productor. */
-    private suspend fun resolveProducer(name: String): Long {
-        dao.findProducerByName(name)?.let { return it.id }
-        dao.findProducerByTag(name)?.let { return it.id }
+    private suspend fun resolveProducer(name: String, old: List<ProducerEntity>): Long {
+        val found = old.findByName(name) { it.name }
+            ?: dao.findProducerByName(name)
+            ?: dao.allProducers().let { all -> all.findByName(name) { it.name } ?: all.findByName(name) { it.tagName } }
+        if (found != null) {
+            if (onlyCaseFixed(found, old, found.name, name)) dao.updateProducer(found.copy(name = name))
+            return found.id
+        }
         return dao.insertProducer(ProducerEntity(name = name, tagName = name, imageName = null))
     }
 
@@ -140,9 +164,21 @@ internal class LibraryEditor(private val dao: LibraryDao) {
      * ([artistId] es null cuando la canción se ha quedado sin artista: el álbum se crea sin
      * ninguno, igual que un productor sin nombre no se enlaza a nada).
      */
-    private suspend fun resolveAlbum(title: String, albumArtist: String, artistId: Long?): Long {
-        dao.findAlbumByTitle(title)?.let { return it.id }
-        dao.findAlbumByTag(title, albumArtist)?.let { return it.id }
+    private suspend fun resolveAlbum(
+        title: String, albumArtist: String, artistId: Long?, old: List<AlbumEntity>
+    ): Long {
+        // De los que ya tenía solo cuenta aquí el que cambia de mayúsculas: si no, "hits" -> "Hits" se iría al
+        // "Hits" de otro artista. Con el título igual, se elige como siempre.
+        val found = old.firstOrNull { onlyCaseFixed(it, old, it.title, title) }
+            ?: dao.findAlbumByTitle(title)
+            ?: dao.allAlbumEntities().let { all ->
+                all.findByName(title) { it.title }
+                    ?: all.filter { nameKey(it.tagAlbumArtist) == nameKey(albumArtist) }.findByName(title) { it.tagTitle }
+            }
+        if (found != null) {
+            if (onlyCaseFixed(found, old, found.title, title)) dao.updateAlbum(found.copy(title = title))
+            return found.id
+        }
         val albumId = dao.insertAlbum(
             AlbumEntity(
                 title = title,

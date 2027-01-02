@@ -3,7 +3,9 @@ package com.untar.ultimusic.services.musicbrainz
 import android.net.Uri
 import com.untar.ultimusic.helpers.network.ApiRateLimitException
 import com.untar.ultimusic.helpers.network.HttpJson
+import com.untar.ultimusic.helpers.network.HttpStatusException
 import com.untar.ultimusic.helpers.network.RateLimitGuard
+import com.untar.ultimusic.helpers.network.optText
 import com.untar.ultimusic.helpers.text.TextMatch
 import com.untar.ultimusic.model.DiscographyAlbum
 import com.untar.ultimusic.model.DiscographyTrack
@@ -11,7 +13,9 @@ import com.untar.ultimusic.model.StoreLink
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -91,30 +95,45 @@ object MusicBrainzApi {
      * (ver [tracksFor]), y todas van espaciadas por el freno de [paced]. Quien llame debe enseñar un
      * indicador de carga mientras tanto.
      *
-     * Vacía —sin lanzar— si el artista no se encuentra en MusicBrainz. Cualquier fallo de red o del
+     * Con [albumTitle] solo se piden las pistas de ese álbum (ver [onlyAlbum]).
+     *
+     * Vacía —sin lanzar— si el artista o el álbum no se encuentran en MusicBrainz. Cualquier fallo de red o del
      * propio servicio se deja subir tal cual, para que quien llame distinga "no hay nada que
      * enseñar" de "no se ha podido comprobar" (mismo reparto que [com.untar.ultimusic.services.itunes.ItunesApi]).
      */
-    suspend fun discography(artistName: String): List<DiscographyAlbum> = withContext(Dispatchers.IO) {
+    suspend fun discography(artistName: String, albumTitle: String? = null): List<DiscographyAlbum> = withContext(Dispatchers.IO) {
         val artistId = resolveArtistId(artistName) ?: return@withContext emptyList()
-        releaseGroupsOf(artistId).mapNotNull { rg ->
+        val all = releaseGroupsOf(artistId)
+        val wanted = if (albumTitle == null) all else onlyAlbum(all, albumTitle)
+        var failure: Throwable? = null
+        val albums = wanted.mapNotNull { rg ->
             // A diferencia de resolveArtistId/releaseGroupsOf (donde un fallo de red aborta la
             // discografía entera, ver la documentación de esta función), aquí se salta solo ESTE
             // álbum: con quince peticiones en secuencia, que una tropiece no debería tirar las
-            // catorce que sí han ido bien. Un reintento (espaciado igual que cualquier otra
-            // petición, ver paced()) antes de rendirse: un solo 503 puntual de MusicBrainz a mitad
-            // de la secuencia no debería dejar caer el álbum entero de la lista.
+            // catorce que sí han ido bien. Un reintento antes de rendirse, aparte de los que
+            // ya hace paced() si el servicio está saturado.
             val tracks = runCatching { tracksFor(rg.optString("id")) }
                 .recoverCatching { tracksFor(rg.optString("id")) }
-                .getOrDefault(emptyList())
+                .getOrElse { failure = it; emptyList() }
             if (tracks.isEmpty()) return@mapNotNull null
             DiscographyAlbum(
                 title = rg.optString("title"),
-                year = rg.optString("first-release-date", null)?.take(4)?.toIntOrNull(),
+                year = rg.optText("first-release-date")?.take(4)?.toIntOrNull(),
                 coverUrl = "$COVER_ART_ARCHIVE/release-group/${rg.optString("id")}/front-250",
                 tracks = tracks
             )
         }
+        // Si no ha salido ninguno y alguno ha fallado, no se sabe que no haya nada: es un fallo.
+        if (albums.isEmpty()) failure?.let { throw it }
+        albums
+    }
+
+    /** De [groups], el álbum titulado [title]. Solo si ninguno se llama exactamente así valen los
+     *  parecidos ("Jazz (Deluxe)" en el dispositivo es "Jazz"): si no, "Queen" traería "Queen II". */
+    private fun onlyAlbum(groups: List<JSONObject>, title: String): List<JSONObject> {
+        val normalized = TextMatch.normalize(title)
+        return groups.filter { normalized.isNotEmpty() && TextMatch.normalize(it.optString("title")) == normalized }
+            .ifEmpty { groups.filter { TextMatch.looselyEqual(it.optString("title"), title) } }
     }
 
     // --- Resolver el artista ---
@@ -173,7 +192,7 @@ object MusicBrainzApi {
         val quoted = luceneQuote(artistName)
         val url = "$BASE_URL/artist/?query=${URLEncoder.encode("artist:$quoted OR alias:$quoted", "UTF-8")}" +
             "&fmt=json&limit=10"
-        val results = JSONObject(pacedWithRetries(url)).optJSONArray("artists") ?: return@withContext null
+        val results = JSONObject(paced(url)).optJSONArray("artists") ?: return@withContext null
         val exact = results.asList().filter { candidate ->
             val names = buildList {
                 add(candidate.optString("name"))
@@ -199,7 +218,7 @@ object MusicBrainzApi {
         val hits = exact.take(MAX_HOMONYMS).map { candidate ->
             val query = "arid:${candidate.optString("id")} AND ($titleQuery)"
             val recordingsUrl = "$BASE_URL/recording/?query=${URLEncoder.encode(query, "UTF-8")}&fmt=json&limit=1"
-            candidate to JSONObject(pacedWithRetries(recordingsUrl)).optInt("count", 0)
+            candidate to JSONObject(paced(recordingsUrl)).optInt("count", 0)
         }
         val top = hits.maxOf { it.second }
         if (top == 0) return@withContext null
@@ -250,7 +269,7 @@ object MusicBrainzApi {
         val query = "arid:$artistId AND (primarytype:Album OR primarytype:EP) AND NOT secondarytype:*"
         val url = "$BASE_URL/release-group/?query=${URLEncoder.encode(query, "UTF-8")}&fmt=json&limit=100"
         val results = JSONObject(paced(url)).optJSONArray("release-groups") ?: JSONArray()
-        return results.asList().sortedBy { it.optString("first-release-date", null) ?: "9999" }
+        return results.asList().sortedBy { it.optText("first-release-date") ?: "9999" }
     }
 
     // --- Pistas de un álbum ---
@@ -292,7 +311,7 @@ object MusicBrainzApi {
                 medium.optJSONArray("tracks")?.asList() ?: emptyList()
             }
             if (media.sumOf { it.size } == 0) return@mapNotNull null
-            ReleaseCandidate(release.optString("date", null), media)
+            ReleaseCandidate(release.optText("date"), media)
         }
         if (candidates.isEmpty()) return emptyList()
 
@@ -443,44 +462,37 @@ object MusicBrainzApi {
      * la documentación de la clase): MusicBrainz no reacciona con un 429 reintentable como iTunes o
      * Genius, así que aquí el freno tiene que ir ANTES de mandar la petición, no solo después de un
      * fallo.
+     *
+     * Aun respetando el ritmo contesta 503 a muchas, porque el límite que salta es el de TODOS sus
+     * usuarios juntos (`X-RateLimit-Zone: global`, `Retry-After: 1`): medido el 1 ene 2027, 11 de 15
+     * seguidas, pero insistiendo una vez por segundo todas salieron en 4 intentos o menos. Por eso se
+     * insiste aquí, para todas las peticiones, y cada intento pasa también por el freno.
      */
     private suspend fun paced(url: String): String {
-        // El candado hace falta desde que hay dos clientes a la vez (la discografía y la búsqueda
-        // de países de ArtistCountryFetcher): sin él, los dos leerían la misma marca de tiempo y
-        // saldrían juntos.
-        pacingLock.withLock {
-            val wait = MIN_INTERVAL_MS - (System.currentTimeMillis() - lastRequestAtMs)
-            if (wait > 0) delay(wait)
-            lastRequestAtMs = System.currentTimeMillis()
+        var attempt = 1
+        while (true) {
+            // Si han cerrado la pantalla, no se pide nada más.
+            currentCoroutineContext().ensureActive()
+            // El candado hace falta desde que hay dos clientes a la vez (la discografía y la búsqueda
+            // de países de ArtistCountryFetcher): sin él, los dos leerían la misma marca de tiempo y
+            // saldrían juntos.
+            pacingLock.withLock {
+                val wait = MIN_INTERVAL_MS - (System.currentTimeMillis() - lastRequestAtMs)
+                if (wait > 0) delay(wait)
+                lastRequestAtMs = System.currentTimeMillis()
+            }
+            try {
+                return HttpJson.get(url = url, service = "MusicBrainz", guard = rateLimitGuard, retryBusy = false)
+            } catch (e: HttpStatusException) {
+                if (!e.isBusy || attempt++ >= MAX_BUSY_ATTEMPTS) throw e
+            }
         }
-        return HttpJson.get(url = url, service = "MusicBrainz", guard = rateLimitGuard)
     }
 
     private val pacingLock = Mutex()
 
-    /**
-     * [paced] reintentando cada petición por separado (esperas de [RETRY_WAITS_MS]). Lo usa la
-     * búsqueda del país ([artistCountry]): con homónimos encadena hasta 5 peticiones, y MusicBrainz
-     * contesta 503 a muchas aunque se respete el ritmo, así que reintentar solo la búsqueda entera
-     * hacía que artistas como BTS o Shakira no llegaran nunca a tener país (comprobado en el
-     * emulador el 4 dic 2026).
-     */
-    private suspend fun pacedWithRetries(url: String): String {
-        var last: Exception? = null
-        for (wait in RETRY_WAITS_MS) {
-            if (wait > 0) delay(wait)
-            try {
-                return paced(url)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                last = e
-            }
-        }
-        throw last ?: IllegalStateException()
-    }
-
-    private val RETRY_WAITS_MS = longArrayOf(0L, 2_000L, 5_000L)
+    /** Intentos por petición con el servicio saturado: unos 13 segundos como mucho. */
+    private const val MAX_BUSY_ATTEMPTS = 12
 
     private fun JSONArray.asList(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 

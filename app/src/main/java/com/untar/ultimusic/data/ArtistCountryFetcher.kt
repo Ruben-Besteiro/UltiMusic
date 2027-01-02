@@ -4,11 +4,13 @@ import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
 import com.untar.ultimusic.data.db.UltiMusicDatabase
+import com.untar.ultimusic.helpers.network.HermeticModeException
 import com.untar.ultimusic.services.musicbrainz.MusicBrainzApi
 import com.untar.ultimusic.helpers.songs.unknownArtist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
@@ -82,7 +84,10 @@ object ArtistCountryFetcher {
                 dao.resetArtistCountryLookups()
                 prefs.edit().putInt(KEY_RULE_VERSION, RULE_VERSION).apply()
             }
-            dao.observeArtistCountryStates().conflate().collect { rows ->
+            // Con el modo hermético no hay nada que recorrer; al desactivarlo llega la lista otra vez.
+            combine(dao.observeArtistCountryStates(), HermeticModePreferences.enabled) { rows, hermetic ->
+                if (hermetic) emptyList() else rows
+            }.conflate().collect { rows ->
                 val unknown = unknownArtist(appContext)
                 for (row in rows) {
                     if (row.id in failedThisRun) continue
@@ -95,6 +100,9 @@ object ArtistCountryFetcher {
                     val result = lookupWithRetries(row.name, dao.songTitlesOfArtist(row.id, 5))
                     if (result.isSuccess) {
                         save(row.id, row.name, result.getOrNull())
+                    } else if (result.exceptionOrNull() is HermeticModeException) {
+                        // Se ha activado a mitad: no es un fallo de este artista.
+                        break
                     } else {
                         Log.w(TAG, "No se pudo buscar el país de ${row.name}: ${result.exceptionOrNull()?.message}")
                         failedThisRun += row.id
@@ -120,6 +128,8 @@ object ArtistCountryFetcher {
                 return Result.success(MusicBrainzApi.artistCountry(name, titles))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: HermeticModeException) {
+                return Result.failure(e)
             } catch (e: Exception) {
                 last = e
             }

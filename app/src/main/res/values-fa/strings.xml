@@ -9,7 +9,6 @@
     <string name="tab_genres">سبک‌ها</string>
     <string name="tab_tags">برچسب‌ها</string>
     <string name="tab_playlists">فهرست‌ها</string>
-    <string name="action_menu">منو</string>
     <string name="action_search">جستجو</string>
     <string name="action_more">گزینه‌های بیشتر</string>
     <string name="action_sort">مرتب‌سازی</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">پرس‌وجو هیچ ردیفی برنگرداند.</string>
     <string name="sql_done">دستور اجرا شد.</string>
     <string name="sql_done_changes">دستور اجرا شد. ردیف‌های تحت تأثیر: %1$d.</string>
-    <string name="shuffle_title">انتخاب تصادفی</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">گزینه‌های بیشتر آهنگ</string>
     <string name="add_to_queue">افزودن به صف</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">عنوان و هنرمند</string>
     <string name="lyrics_suggestions_badge_synced">همگام</string>
     <string name="lyrics_suggestions_badge_duration_match">مدت یکسان است</string>
-    <string name="album_editor_title">ویرایشگر آلبوم</string>
     <string name="album_editor_title_required">عنوان آلبوم نمی‌تواند خالی بماند</string>
     <string name="field_album_title">عنوان آلبوم</string>
     <string name="field_title">عنوان</string>
@@ -228,7 +225,7 @@
     <string name="field_language">زبان</string>
     <string name="field_comment">توضیح</string>
     <string name="field_video_url">نشانی ویدیو</string>
-    <string name="field_video_url_hint">یک پیوند بچسبانید، یا برای انتخاب موزیک‌ویدیو در YouTube روی ذره‌بین بزنید. اگر خالی بگذارید، iPod اولین باری که حالت ویدیو را فعال کنید اجازه انتخابش را می‌دهد</string>
+    <string name="field_video_url_hint">یک پیوند بچسبانید، یا برای انتخاب موزیک‌ویدیو در YouTube روی ذره‌بین بزنید. اگر خالی بگذارید، UltiMusicPod اولین باری که حالت ویدیو را فعال کنید اجازه انتخابش را می‌دهد</string>
     <string name="field_video_url_open">باز کردن</string>
     <string name="field_track_number">شماره قطعه</string>
     <string name="field_disc_number">شماره دیسک</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">جابه‌جایی بین صدا و ویدیو</string>
     <string name="ipod_lyrics_expand">بیشتر</string>
     <string name="ipod_lyrics_collapse">کمتر</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">ترجمه متن به زبان سیستم</string>
     <string name="ipod_translate_lyrics_failed">ترجمه متن ممکن نشد</string>
     <string name="ipod_translate_lyrics_working">در حال ترجمه متن…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">جابه‌جایی متن</string>
     <string name="lyrics_offset_subtitle">برای جلو انداختن متن مثبت و برای عقب انداختنش منفی بگذارید</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">هنوز هیچ فهرستی نیست. فهرست‌ها طوری طراحی شده‌اند که بی‌پایان بزرگ شوند و بدون تکرار به ترتیب پخش شوند</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">گزینه‌های بیشتر فهرست</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">فهرست <b>^1</b> حذف شود؟ به فایل‌های صوتی دست زده نمی‌شود</string>
     <string name="playlist_add_button">ساخت فهرست</string>
     <string name="playlist_reorder_desc">برای جابه‌جایی بکشید</string>
-    <string name="playlist_name_taken">فهرستی با این نام از قبل وجود دارد</string>
-    <string name="playlist_empty">این فهرست خالی است</string>
     <string name="add_to_playlist_title">افزودن به فهرست</string>
     <string name="playlist_current_song">آهنگ فعلی: %1$s</string>
     <string name="playlist_resume">ادامه پخش</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">این آهنگ هنوز برچسبی ندارد</string>
     <string name="song_tags_empty_multi">این آهنگ‌ها برچسب مشترکی ندارند</string>
     <string name="add_tag_button">+ افزودن</string>
+    <string name="create_tag_button">+ ساختن برچسب جدید</string>
     <string name="remove_tag">حذف برچسب</string>
     <string name="tag_picker_title">افزودن برچسب</string>
     <string name="tag_picker_search_hint">جستجوی برچسب‌ها</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">پخش یک آهنگ تصادفی</string>
     <string name="dialog_cancel">لغو</string>
     <string name="dialog_ok">تأیید</string>
-    <string name="dialog_yes">بله</string>
-    <string name="dialog_no">خیر</string>
     <string name="settings_title">تنظیمات</string>
     <string name="settings_back">بستن تنظیمات</string>
     <string name="settings_audio_section_title">تنظیمات صدا</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">فعال یا غیرفعال کردن این زیرپوشه</string>
     <string name="settings_greylist_delete_desc">حذف از فهرست خاکستری</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> از فهرست خاکستری حذف شود؟</string>
-    <string name="settings_greylist_empty">هنوز هیچ زیرپوشه‌ای اضافه نکرده‌اید</string>
     <string name="settings_add_all_lyrics_title">تنظیمات بیشتر</string>
     <string name="settings_artist_grouping_title">گروه‌بندی هنرمندان با N آهنگ یا کمتر</string>
     <string name="settings_refresh_library">به‌روزرسانی کتابخانه</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">آنچه امسال بیشتر از همه شنیدید</string>
     <string name="settings_recount_open">دیدن UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">حریم خصوصی</string>
+    <string name="settings_hermetic_mode_title">حالت ایزوله</string>
+    <string name="settings_hermetic_mode_subtitle">این گزینه همهٔ ارتباطات بین UltiMusic و دنیای بیرون را غیرفعال می‌کند و از داده‌های شما تا حد ممکن محافظت می‌کند، اما دسترسی به قابلیت‌هایی که از آن استفاده می‌کنند از دست می‌رود</string>
+    <string name="hermetic_mode_blocked">این قابلیت هنگام روشن بودن حالت ایزوله در دسترس نیست</string>
+    <string name="ipod_lyrics_hermetic_hint">می‌توانید با زدن دکمهٔ مداد متن ترانه را اضافه کنید</string>
+    <string name="field_lyrics_hint_hermetic">آن را اینجا بنویسید</string>
+    <string name="settings_privacy_policy">دیدن سیاست حفظ حریم خصوصی</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">چرا نگاهی به UltiMusic Recount سال %d نمی‌اندازید؟</string>
     <string name="recount_reminder_text">ببینید امسال بیشتر از همه چه شنیدید</string>

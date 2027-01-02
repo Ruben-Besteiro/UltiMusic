@@ -90,7 +90,7 @@ internal class LibraryEdits(
 
     /**
      * Guarda la letra elegida en el buscador de lrclib.net que abre el lápiz del recuadro de letra
-     * del iPod (ver [IPodDialogFragment][com.untar.ultimusic.ui.player.IPodDialogFragment]) y la que
+     * del iPod (ver [IPodDialogFragment][com.untar.ultimusic.ui.ipod.IPodDialogFragment]) y la que
      * encuentra sola [LyricsAutoFetcher] al reproducir una canción sin letra.
      * Al escribir en Room, el flujo [LibraryFlows.songs] reemite solo y la canción que suena vuelve a llegar al
      * reproductor ya con su `lyrics`, igual que [setVideoUrl] con el enlace del videoclip.
@@ -102,12 +102,15 @@ internal class LibraryEdits(
      * automática se quedaría sin su etiqueta de idioma hasta que alguien abriera el editor y
      * volviera a guardar esa canción a mano. [LanguageDetector.detectSuspend] deduce el idioma de la
      * letra nueva (o lo deja en null si se ha vaciado, igual que `updateLanguageFromLyrics`) y
-     * [LibraryTags.syncLanguageTag] se encarga de mover la etiqueta como en [saveSongEdits].
+     * [LibraryTags.syncLanguageTag] se encarga de mover la etiqueta como en [saveSongEdits]. Con el modo
+     * hermético no se puede deducir, así que se conserva el que tuviera.
      */
     suspend fun setLyrics(song: Song, lyrics: String?) = withContext(Dispatchers.IO) {
         if (lyrics == song.lyrics) return@withContext
         dao.setLyrics(songId = song.id, lyrics = lyrics)
-        val newLanguage = lyrics?.trim()?.takeIf { it.isNotEmpty() }?.let { LanguageDetector.detectSuspend(it) }
+        val newLanguage = lyrics?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            if (LanguageDetector.isAvailable) LanguageDetector.detectSuspend(it) else song.language
+        }
         dao.setLanguage(songId = song.id, language = newLanguage)
         tags.syncLanguageTag(song.id, song.language, newLanguage)
     }

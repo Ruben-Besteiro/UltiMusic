@@ -1,5 +1,6 @@
 package com.untar.ultimusic.ui.search
 
+import android.content.res.ColorStateList
 import android.transition.AutoTransition
 import android.transition.Transition
 import android.transition.TransitionListenerAdapter
@@ -31,8 +32,11 @@ import com.untar.ultimusic.helpers.songs.SongMenu
 import com.untar.ultimusic.helpers.views.Keyboard
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.PlayerViewModel
+import com.untar.ultimusic.ui.common.BlurredBackground
+import com.untar.ultimusic.ui.common.followImageColor
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.library.DetailDialogFragment
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 private const val ANIM_DURATION_MS = 180L
@@ -189,6 +193,8 @@ class SearchBarController(
         // El estado vive en el ViewModel: se queda como esté hasta que se desmarque o se cierre la app.
         lyricsCheck.setOnCheckedChangeListener { _, checked -> viewModel.setLyricsMode(checked) }
         lyricsRow.setOnClickListener { lyricsCheck.toggle() }
+        lyricsRow.findViewById<TextView>(R.id.searchLyricsLabel)
+            .followImageColor(lifecycleOwner, BlurredBackground.textColor)
 
         lifecycleOwner.lifecycleScope.launch {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -220,12 +226,17 @@ class SearchBarController(
                 launch {
                     playerViewModel.accentColor.collect { accent ->
                         adapter.setAccent(accent)
-                        lyricsCheck.buttonTintList = android.content.res.ColorStateList(
-                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                            intArrayOf(accent, activity.getColor(R.color.um_on_surface_muted))
-                        )
                         scrollbar.setAccentColor(accent)
                         sql.updateToggleColor()
+                    }
+                }
+                // Sin marcar va sobre la foto de fondo, como su texto.
+                launch {
+                    combine(playerViewModel.accentColor, BlurredBackground.textColor, ::Pair).collect { (accent, onImage) ->
+                        lyricsCheck.buttonTintList = ColorStateList(
+                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                            intArrayOf(accent, onImage ?: activity.getColor(R.color.um_on_surface_muted))
+                        )
                     }
                 }
             }
@@ -309,7 +320,7 @@ class SearchBarController(
         // La casilla solo está disponible con la lista vacía (recién abierto o sin resultados).
         lyricsRow.isVisible = found.rows.isEmpty() && !sql.isOn
         if (found.rows.isNotEmpty()) return
-        emptyView.setTextColor(activity.getColor(R.color.um_on_background))
+        emptyView.setTextColor(BlurredBackground.centerTextColor.value ?: activity.getColor(R.color.um_on_background))
 
         val query = viewModel.query.value.trim()
         emptyView.text =

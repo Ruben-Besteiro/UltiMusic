@@ -2,6 +2,7 @@ package com.untar.ultimusic.services.itunes
 
 import com.untar.ultimusic.helpers.network.HttpJson
 import com.untar.ultimusic.helpers.network.RateLimitGuard
+import com.untar.ultimusic.helpers.network.optText
 import com.untar.ultimusic.helpers.text.TextMatch
 import com.untar.ultimusic.model.MetadataSuggestion
 import com.untar.ultimusic.model.ReleaseType
@@ -200,9 +201,9 @@ object ItunesApi {
                     title = item.optString("trackName"),
                     artist = artistName,
                     albumTitle = collectionNameWithType(collectionName, releaseType),
-                    year = parseYear(item.optString("releaseDate", null)),
-                    coverUrl = item.optString("artworkUrl100", null)?.let { resizeArtwork(it, THUMB_SIZE) },
-                    genre = item.optString("primaryGenreName", null)?.takeIf { it.isNotBlank() },
+                    year = parseYear(item.optText("releaseDate")),
+                    coverUrl = item.optText("artworkUrl100")?.let { resizeArtwork(it, THUMB_SIZE) },
+                    genre = item.optText("primaryGenreName"),
                     trackNumber = item.optInt("trackNumber", 0).takeIf { it > 0 },
                     discNumber = item.optInt("discNumber", 0).takeIf { it > 0 },
                     releaseType = releaseType
@@ -260,9 +261,9 @@ object ItunesApi {
                     artist = artistName,
                     // En una sugerencia de álbum, `title` YA es el título del álbum.
                     albumTitle = null,
-                    year = parseYear(item.optString("releaseDate", null)),
-                    coverUrl = item.optString("artworkUrl100", null)?.let { resizeArtwork(it, THUMB_SIZE) },
-                    genre = item.optString("primaryGenreName", null)?.takeIf { it.isNotBlank() },
+                    year = parseYear(item.optText("releaseDate")),
+                    coverUrl = item.optText("artworkUrl100")?.let { resizeArtwork(it, THUMB_SIZE) },
+                    genre = item.optText("primaryGenreName"),
                     trackNumber = null,
                     discNumber = null,
                     releaseType = releaseType
@@ -445,7 +446,8 @@ object ItunesApi {
      * espera ver en el editor el mismo nombre que eligió en la lista, sufijo incluido.
      */
     private fun collectionNameWithType(collectionName: String, releaseType: ReleaseType): String {
-        val base = collectionName.removeSuffix(SINGLE_SUFFIX).removeSuffix(EP_SUFFIX).trim()
+        val written = listOf(SINGLE_SUFFIX, EP_SUFFIX).firstOrNull { collectionName.endsWith(it, ignoreCase = true) }
+        val base = collectionName.dropLast(written?.length ?: 0).trim()
         val suffix = when (releaseType) {
             ReleaseType.ALBUM -> ""
             ReleaseType.SINGLE -> SINGLE_SUFFIX

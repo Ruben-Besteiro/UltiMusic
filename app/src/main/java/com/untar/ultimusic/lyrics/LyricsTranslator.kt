@@ -9,12 +9,12 @@ import com.untar.ultimusic.helpers.network.NoContentException
  * clave ni cuenta.
  *
  * Único sitio donde se usa: el botón "あ" del contenedor de la letra en
- * [com.untar.ultimusic.ui.player.IPodDialogFragment].
+ * [com.untar.ultimusic.ui.ipod.IPodLyrics].
  */
 object LyricsTranslator {
 
     /**
-     * Traduce [lines] (una entrada por fila de [com.untar.ultimusic.ui.player.IPodLyricsAdapter], en
+     * Traduce [lines] (una entrada por fila de [com.untar.ultimusic.ui.ipod.IPodLyricsAdapter], en
      * el mismo orden, para no romper el sincronismo con la letra LRC si la hay) al idioma actual del
      * sistema en el menor número de llamadas a [GoogleTranslateApi.translateLines] posible —las
      * líneas en blanco (huecos entre estrofas) se dejan fuera de esa llamada y se reinsertan tal cual

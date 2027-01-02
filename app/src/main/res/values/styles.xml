@@ -65,6 +65,18 @@
         <item name="android:layout_marginTop">12dp</item>
     </style>
 
+    <!-- "+ Añadir" y "+ Crear nueva" de dialog_song_tags.xml. -->
+    <style name="Widget.UltiMusic.SongTagsButton" parent="android:Widget.TextView">
+        <item name="android:background">@drawable/bg_add_tag_button</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:textColor">@color/um_on_background</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="Widget.UltiMusic.SectionTitle" parent="">
         <item name="android:layout_marginStart">12dp</item>
         <item name="android:textColor">@color/um_on_surface_muted</item>

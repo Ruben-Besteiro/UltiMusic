@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,7 +47,7 @@ object NetworkImage {
      */
     suspend fun download(context: Context, url: String): Uri? = withContext(Dispatchers.IO) {
         runCatching {
-            val connection = URL(url).openConnection() as HttpURLConnection
+            val connection = HttpClient.open(url)
             connection.setRequestProperty("User-Agent", HttpClient.USER_AGENT)
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS

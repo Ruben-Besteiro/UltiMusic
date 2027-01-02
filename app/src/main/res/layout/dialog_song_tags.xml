@@ -2,7 +2,8 @@
 <!-- Etiquetas de una canción (ver SongTagsDialogFragment): un ScrollView con una fila por etiqueta
      (item_tag_removable.xml, inflada por código igual que AddToPlaylistDialogFragment con sus
      casillas), un aviso si no tiene ninguna, y FUERA del ScrollView (siempre visible aunque haya
-     muchas) el botón "+ Añadir" que abre TagPickerDialogFragment. -->
+     muchas) los botones "+ Añadir" (abre TagPickerDialogFragment) y "+ Crear nueva" (abre
+     TagEditorDialogFragment). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -38,17 +39,18 @@
 
     <TextView
         android:id="@+id/btnAddTag"
+        style="@style/Widget.UltiMusic.SongTagsButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_add_tag_button"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:gravity="center"
-        android:paddingVertical="12dp"
-        android:text="@string/add_tag_button"
-        android:textColor="@color/um_on_background"
-        android:textStyle="bold" />
+        android:text="@string/add_tag_button" />
+
+    <TextView
+        android:id="@+id/btnCreateSongTag"
+        style="@style/Widget.UltiMusic.SongTagsButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/create_tag_button" />
 
 </LinearLayout>

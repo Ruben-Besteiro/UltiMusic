@@ -14,3 +14,16 @@
 .cxx
 local.properties
 tools/last_translate_cost.txt
+
+# Lo que se sube a Play: se genera con Android Studio y cada versión pesa unos 12 MB
+/app/release/
+*.aab
+*.apk
+
+# Volcados de Java al cerrarse por un fallo
+hs_err_pid*.log
+replay_pid*.log
+
+# Respuestas de MusicBrainz guardadas al probar
+/mb*.json
+/rapid_*.json

@@ -9,7 +9,6 @@
     <string name="tab_genres">Gêneros</string>
     <string name="tab_tags">Etiquetas</string>
     <string name="tab_playlists">Listas</string>
-    <string name="action_menu">Menu</string>
     <string name="action_search">Pesquisar</string>
     <string name="action_more">Mais opções</string>
     <string name="action_sort">Ordenar</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">A consulta não retornou nenhuma linha.</string>
     <string name="sql_done">Comando executado.</string>
     <string name="sql_done_changes">Comando executado. Linhas afetadas: %1$d.</string>
-    <string name="shuffle_title">Escolher aleatoriamente</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Mais opções da música</string>
     <string name="add_to_queue">Adicionar à fila</string>
@@ -220,7 +218,6 @@
     <string name="lyrics_suggestions_search_hint">Título e artista</string>
     <string name="lyrics_suggestions_badge_synced">Sincronizada</string>
     <string name="lyrics_suggestions_badge_duration_match">Duração coincide</string>
-    <string name="album_editor_title">Editor de álbum</string>
     <string name="album_editor_title_required">O título do álbum não pode ficar vazio</string>
     <string name="field_album_title">Título do álbum</string>
     <string name="field_title">Título</string>
@@ -234,7 +231,7 @@
     <string name="field_language">Idioma</string>
     <string name="field_comment">Comentário</string>
     <string name="field_video_url">URL do vídeo</string>
-    <string name="field_video_url_hint">Cole um link ou toque na lupa para escolher o videoclipe no YouTube. Se ficar vazio, o iPod vai pedir para escolher um na primeira vez que o modo vídeo for ativado</string>
+    <string name="field_video_url_hint">Cole um link ou toque na lupa para escolher o videoclipe no YouTube. Se ficar vazio, o UltiMusicPod vai pedir para escolher um na primeira vez que o modo vídeo for ativado</string>
     <string name="field_video_url_open">Abrir</string>
     <string name="field_track_number">N.º de faixa</string>
     <string name="field_disc_number">N.º de disco</string>
@@ -258,7 +255,6 @@
     <string name="ipod_toggle_video">Alternar áudio e vídeo</string>
     <string name="ipod_lyrics_expand">Ver mais</string>
     <string name="ipod_lyrics_collapse">Ver menos</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Traduzir a letra para o idioma do sistema</string>
     <string name="ipod_translate_lyrics_failed">Não foi possível traduzir a letra</string>
     <string name="ipod_translate_lyrics_working">Traduzindo a letra…</string>
@@ -298,7 +294,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Sincronia da letra</string>
     <string name="lyrics_offset_subtitle">Um valor positivo adianta a letra, e um valor negativo a atrasa</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Ainda não há nenhuma lista. As listas foram pensadas para crescer indefinidamente e ser reproduzidas em sequência sem repetições</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Mais opções da lista</string>
@@ -321,8 +316,6 @@
     <string name="playlist_delete_confirm">Apagar a lista <b>^1</b>? Os arquivos de áudio não serão alterados</string>
     <string name="playlist_add_button">Criar lista</string>
     <string name="playlist_reorder_desc">Arrastar para reordenar</string>
-    <string name="playlist_name_taken">Já existe uma lista com esse nome</string>
-    <string name="playlist_empty">Esta lista está vazia</string>
     <string name="add_to_playlist_title">Adicionar a lista</string>
     <string name="playlist_current_song">Música atual: %1$s</string>
     <string name="playlist_resume">RETOMAR</string>
@@ -341,6 +334,7 @@
     <string name="song_tags_empty">Esta música ainda não tem etiquetas</string>
     <string name="song_tags_empty_multi">Estas músicas não têm etiquetas em comum</string>
     <string name="add_tag_button">+ Adicionar</string>
+    <string name="create_tag_button">+ Criar nova</string>
     <string name="remove_tag">Remover etiqueta</string>
     <string name="tag_picker_title">Adicionar etiqueta</string>
     <string name="tag_picker_search_hint">Pesquisar etiquetas</string>
@@ -364,11 +358,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Reproduzir uma música aleatória</string>
     <string name="dialog_cancel">Cancelar</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Sim</string>
-    <string name="dialog_no">Não</string>
     <string name="settings_title">Configurações</string>
     <string name="settings_back">Fechar as configurações</string>
     <string name="settings_audio_section_title">Configurações de áudio</string>
@@ -393,7 +384,6 @@
     <string name="settings_greylist_switch_desc">Ativar ou desativar esta subpasta</string>
     <string name="settings_greylist_delete_desc">Remover da lista cinza</string>
     <string name="settings_greylist_remove_confirm">Remover <b>^1</b> da lista cinza?</string>
-    <string name="settings_greylist_empty">Nenhuma subpasta adicionada ainda</string>
     <string name="settings_add_all_lyrics_title">Configurações adicionais</string>
     <string name="settings_artist_grouping_title">Agrupar artistas com N músicas ou menos</string>
     <string name="settings_refresh_library">Atualizar biblioteca</string>
@@ -564,6 +554,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">O que mais foi ouvido este ano</string>
     <string name="settings_recount_open">Ver UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Privacidade</string>
+    <string name="settings_hermetic_mode_title">Modo hermético</string>
+    <string name="settings_hermetic_mode_subtitle">Isto desativará todas as comunicações entre o UltiMusic e o exterior, protegendo os seus dados ao máximo, mas perdendo o acesso às funções que as utilizam</string>
+    <string name="hermetic_mode_blocked">Esta função não está disponível com o modo hermético ativado</string>
+    <string name="ipod_lyrics_hermetic_hint">Pode adicionar a letra tocando no botão do lápis</string>
+    <string name="field_lyrics_hint_hermetic">Escreva a letra aqui</string>
+    <string name="settings_privacy_policy">Ver política de privacidade</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Que tal ver o seu UltiMusic Recount de %d?</string>
     <string name="recount_reminder_text">Veja o que mais foi ouvido este ano</string>

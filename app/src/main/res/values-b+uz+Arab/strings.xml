@@ -9,7 +9,6 @@
     <string name="tab_genres">ژانرلر</string>
     <string name="tab_tags">تگلر</string>
     <string name="tab_playlists">لیستلر</string>
-    <string name="action_menu">منیو</string>
     <string name="action_search">ایزلش</string>
     <string name="action_more">باشقه امکانلر</string>
     <string name="action_sort">ترتیبلش</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">سوراو هیچ قطار قیتر‌مدی.</string>
     <string name="sql_done">بویروق ایجرا بولدی.</string>
     <string name="sql_done_changes">بویروق ایجرا بولدی. تاثیرلنگن قطارلر: %1$d.</string>
-    <string name="shuffle_title">تصادفی تنلش</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">قوشیقنینگ باشقه امکانلری</string>
     <string name="add_to_queue">نوبتگه قوشیش</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">نام و هنرمند</string>
     <string name="lyrics_suggestions_badge_synced">همزمان</string>
     <string name="lyrics_suggestions_badge_duration_match">داوامیلیگی موس</string>
-    <string name="album_editor_title">البوم محرری</string>
     <string name="album_editor_title_required">البوم نامی بوش بولیشی ممکن ایمس</string>
     <string name="field_album_title">البوم نامی</string>
     <string name="field_title">نامی</string>
@@ -228,7 +225,7 @@
     <string name="field_language">تیل</string>
     <string name="field_comment">ایضاح</string>
     <string name="field_video_url">ویدیو URL</string>
-    <string name="field_video_url_hint">لینکنی قویینگ یاکی YouTube دن ویدیوکلیپنی تنلش اوچون ذره‌بین‌نی بسینگ. اگر بوش قالدیرسنگیز، ویدیو رژیمینی بیرینچی مرته یاققنینگیزده iPod اونی تنلشگه امکان بیره‌دی</string>
+    <string name="field_video_url_hint">لینکنی قویینگ یاکی YouTube دن ویدیوکلیپنی تنلش اوچون ذره‌بین‌نی بسینگ. اگر بوش قالدیرسنگیز، ویدیو رژیمینی بیرینچی مرته یاققنینگیزده UltiMusicPod اونی تنلشگه امکان بیره‌دی</string>
     <string name="field_video_url_open">آچیش</string>
     <string name="field_track_number">ترک رقمی</string>
     <string name="field_disc_number">دیسک رقمی</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">آدیو و ویدیو آره‌سیده آلمشتیریش</string>
     <string name="ipod_lyrics_expand">کوپراق</string>
     <string name="ipod_lyrics_collapse">کمراق</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">قوشیق متنینی سیستم تیلیگه ترجمه قیلیش</string>
     <string name="ipod_translate_lyrics_failed">قوشیق متنینی ترجمه قیلیب بولمدی</string>
     <string name="ipod_translate_lyrics_working">متن ترجمه قیلینماقده…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">متننی سیلجیتیش</string>
     <string name="lyrics_offset_subtitle">متننی آلدینراق چیقریش اوچون مثبت، کیچراق چیقریش اوچون منفی قیمت کیریتینگ</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">هلی هیچ لیست یوق. لیستلر چیکسیز کینگییب باریش و تکرارلنمسدن کیتمه-کیت ایجرا ایتیلیش اوچون مولجلنگن</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">لیستنینگ باشقه امکانلری</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm"><b>^1</b> لیستی اوچیریلسینمی؟ آدیو فایللرگه تیگیلمیدی</string>
     <string name="playlist_add_button">لیست یرتیش</string>
     <string name="playlist_reorder_desc">ترتیبنی اوزگرتیریش اوچون تارتینگ</string>
-    <string name="playlist_name_taken">بو نامدگی لیست آلله‌قچان بار</string>
-    <string name="playlist_empty">بو لیست بوش</string>
     <string name="add_to_playlist_title">لیستگه قوشیش</string>
     <string name="playlist_current_song">جاری قوشیق: %1$s</string>
     <string name="playlist_resume">دوام ایتتیریش</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">بو قوشیقده هلی تگ یوق</string>
     <string name="song_tags_empty_multi">بو قوشیقلرده اورتاق تگ یوق</string>
     <string name="add_tag_button">+ قوشیش</string>
+    <string name="create_tag_button">+ ینگی یرتیش</string>
     <string name="remove_tag">تگنی آلیب تشلش</string>
     <string name="tag_picker_title">تگ قوشیش</string>
     <string name="tag_picker_search_hint">تگلرنی ایزلش</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">تصادفی بیر قوشیقنی ایجرا ایتیش</string>
     <string name="dialog_cancel">بیکار قیلیش</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">هه</string>
-    <string name="dialog_no">یوق</string>
     <string name="settings_title">تنظیمات</string>
     <string name="settings_back">تنظیماتنی یاپیش</string>
     <string name="settings_audio_section_title">آواز تنظیماتی</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">بو ایچکی پوشه‌نی یاقیش یاکی اوچیریش</string>
     <string name="settings_greylist_delete_desc">کولرنگ لیستدن آلیب تشلش</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> کولرنگ لیستدن آلیب تشلنسینمی؟</string>
-    <string name="settings_greylist_empty">هلی هیچ ایچکی پوشه قوشمه‌دینگیز</string>
     <string name="settings_add_all_lyrics_title">قوشیمچه تنظیمات</string>
     <string name="settings_artist_grouping_title">N تا یاکی اوندن کم قوشیغی بار هنرمندلرنی گروهلش</string>
     <string name="settings_refresh_library">موسیقه کتابخانه‌سینی ینگیلش</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">بو ییل اینگ کوپ تینگلگنلرینگیز</string>
     <string name="settings_recount_open">UltiMusic Recount نی کوریش</string>
+    <string name="settings_privacy_section_title">مخفی‌لیک</string>
+    <string name="settings_hermetic_mode_title">یاپیق حالت</string>
+    <string name="settings_hermetic_mode_subtitle">بو UltiMusic و تشقی دنیا اورته‌سیده‌گی برچه علاقه‌نی اوچیره‌دی: معلومات‌لرینگیز امکان قدر حمایه قیلینه‌دی، لیکن بو علاقه‌دن فایده‌لنه‌دیگن امکانیت‌لر ایشله‌میدی</string>
+    <string name="hermetic_mode_blocked">یاپیق حالت یاقیلگن‌ده بو امکانیت موجود ایمس</string>
+    <string name="ipod_lyrics_hermetic_hint">قلم توگمه‌سی‌نی بسیب قوشیق متنی‌نی قوشیشینگیز ممکن</string>
+    <string name="field_lyrics_hint_hermetic">اونی شو ییرگه یازینگ</string>
+    <string name="settings_privacy_policy">مخفی‌لیک سیاستی‌نی کوریش</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">%d-ییل اوچون UltiMusic Recount ینگیزنی کوریب چیقمیسیزمی؟</string>
     <string name="recount_reminder_text">بو ییل اینگ کوپ نیمه تینگلگنینگیزنی کورینگ</string>

@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import coil.ImageLoader
 import coil.key.Keyer
+import coil.request.CachePolicy
 import coil.request.Options
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.services.storage.SafStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -32,11 +34,21 @@ object CoverLoader {
         chain.proceed(chain.request)
     }
 
+    /** Con el modo hermético, las imágenes de internet solo salen si ya están guardadas en el móvil. */
+    private val hermeticInterceptor = coil.intercept.Interceptor { chain ->
+        val request = chain.request
+        chain.proceed(
+            if (HermeticModePreferences.isOn) request.newBuilder().networkCachePolicy(CachePolicy.DISABLED).build()
+            else request
+        )
+    }
+
     fun get(context: Context): ImageLoader =
         instance ?: synchronized(this) {
             instance ?: ImageLoader.Builder(context.applicationContext)
                 .components {
                     add(pauseInterceptor)
+                    add(hermeticInterceptor)
                     add(AudioCoverFetcher.Factory())
                     add(GroupCoverFetcher.Factory())
                     add(CoverFileKeyer())

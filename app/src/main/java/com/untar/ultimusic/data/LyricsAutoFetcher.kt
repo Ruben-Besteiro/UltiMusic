@@ -80,13 +80,13 @@ object LyricsAutoFetcher {
 
     /**
      * Si [lyrics] es una letra de verdad. El texto "null" no lo es: es lo que guardaban las
-     * búsquedas antiguas cuando lrclib.net devolvía `null` (ver `optText` en [LrcLibApi]).
+     * búsquedas antiguas cuando lrclib.net devolvía `null` (ver `lyrics` en [LrcLibApi]).
      */
     fun hasLyrics(lyrics: String?): Boolean =
         !lyrics.isNullOrBlank() && !lyrics.trim().equals("null", ignoreCase = true)
 
     fun needsSearch(song: Song, now: Long = System.currentTimeMillis()): Boolean {
-        if (song.title.isBlank()) return false
+        if (song.title.isBlank() || HermeticModePreferences.isOn) return false
         if (hasLyrics(song.lyrics)) return false
         // Un "null" guardado se busca SIEMPRE, sin esperar a que caduque: esa búsqueda dejó fecha
         // en lyricsSearchedAt como si hubiera encontrado letra.

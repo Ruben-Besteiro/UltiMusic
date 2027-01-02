@@ -41,6 +41,7 @@ import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.appearance.DynamicColor
 import com.untar.ultimusic.services.storage.SafStorage
 import com.untar.ultimusic.helpers.songs.joinNonBlank
+import com.untar.ultimusic.ui.common.followImageColor
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -68,6 +69,7 @@ class SongsFragment : Fragment(R.layout.fragment_songs) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerSongs)
         val emptyView = view.findViewById<TextView>(R.id.emptyView)
+        emptyView.followImageColor(viewLifecycleOwner)
         val addFolderButton = view.findViewById<MaterialButton>(R.id.btnAddMusicFolder)
         val loadingSpinner = view.findViewById<ProgressBar>(R.id.loadingSpinner)
 

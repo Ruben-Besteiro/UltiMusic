@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  * abrió el diálogo — [MetadataEditorDialogFragment] o [AlbumEditorDialogFragment] — para que
  * rellene sus campos. Nunca guarda nada por su cuenta: solo entrega datos.
  *
- * Mismo patrón que [com.untar.ultimusic.ui.player.VideoPickerDialogFragment]: un [DialogFragment]
+ * Mismo patrón que [com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment]: un [DialogFragment]
  * a pantalla completa que devuelve su resultado con la API de resultados entre fragmentos
  * (`setFragmentResult`/`setFragmentResultListener`), la forma recomendada de que dos fragmentos se
  * comuniquen sin que uno guarde una referencia directa al otro (esa referencia se quedaría

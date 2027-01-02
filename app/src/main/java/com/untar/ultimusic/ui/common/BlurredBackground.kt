@@ -94,11 +94,18 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
          */
         val textColor: StateFlow<Int?> = _textColor
 
-        /** Ver [textColor]. [image] ya lleva el velo del tema. */
+        private val _centerTextColor = MutableStateFlow<Int?>(null)
+
+        /** Lo mismo para los avisos de lista vacía o sin resultados, que van en el centro. */
+        val centerTextColor: StateFlow<Int?> = _centerTextColor
+
+        /** Ver [textColor] y [centerTextColor]: mira un cuarto de [image], el de arriba o el del
+         *  [center]. [image] ya lleva el velo del tema. */
         @VisibleForTesting
-        internal fun textColorOver(image: Bitmap): Int {
-            val pixels = IntArray(image.width * (image.height / 4).coerceAtLeast(1))
-            image.getPixels(pixels, 0, image.width, 0, 0, image.width, pixels.size / image.width)
+        internal fun textColorOver(image: Bitmap, center: Boolean = false): Int {
+            val rows = (image.height / 4).coerceAtLeast(1)
+            val pixels = IntArray(image.width * rows)
+            image.getPixels(pixels, 0, image.width, 0, if (center) (image.height - rows) / 2 else 0, image.width, rows)
             return DynamicColor.onColor(
                 Color.rgb(
                     pixels.sumOf { Color.red(it).toLong() }.div(pixels.size).toInt(),
@@ -146,6 +153,7 @@ internal class BlurredBackground private constructor(private val bitmap: Bitmap)
             light = soft
             instance = cards
             _textColor.value = textColorOver(cardsBitmap)
+            _centerTextColor.value = textColorOver(cardsBitmap, center = true)
             return soft
         }
 

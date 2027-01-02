@@ -18,15 +18,15 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import coil.load
+import com.untar.ultimusic.data.RepeatMode
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.ui.player.IPodDialogFragment
+import com.untar.ultimusic.ui.ipod.IPodDialogFragment
 import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.covers.CoverLoader
 import com.untar.ultimusic.appearance.DynamicColor
-import com.untar.ultimusic.util.RepeatMode
 import kotlin.math.abs
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

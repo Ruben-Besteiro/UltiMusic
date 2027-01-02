@@ -1,5 +1,6 @@
 package com.untar.ultimusic.data.libraryrepository
 
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.model.SystemTagKey
 import com.untar.ultimusic.testing.TestApp
 import com.untar.ultimusic.testing.assertBecomes
@@ -64,6 +65,23 @@ class LibraryTagsTest {
     }
 
     @Test
+    fun `crear una etiqueta desde una cancion se la pone solo a ella`() = dbTest {
+        val tagId = repository.createTag(" Fiesta ", 7, listOf(id("a")))!!
+
+        assertEquals(tagId, app.dao.findTagByName("Fiesta")!!.id)
+        assertSongs(tagId, "a")
+    }
+
+    @Test
+    fun `una etiqueta sin nombre ni se crea ni se pone`() = dbTest {
+        val before = repository.tagSummaries().first().size
+
+        assertEquals(null, repository.createTag("  ", 7, listOf(id("a"))))
+
+        assertEquals(before, repository.tagSummaries().first().size)
+    }
+
+    @Test
     fun `En ninguna lista cambia al anadir a una lista`() = dbTest {
         val tag = systemTag(SystemTagKey.NOT_IN_PLAYLIST)
         assertSongs(tag, "a", "b")
@@ -125,6 +143,18 @@ class LibraryTagsTest {
 
         repository.setLyrics(app.song("Music/a.mp3").copy(lyrics = "vieja"), null)
         assertSongs(app.dao.findTagByName("Japonés")!!.id)
+        assertEquals(null, app.song("Music/a.mp3").language)
+    }
+
+    @Test
+    fun `con el modo hermetico una letra nueva conserva el idioma, y sin letra se quita`() = dbTest {
+        save("a", language = "Japonés")
+        HermeticModePreferences.set(true)
+
+        repository.setLyrics(app.song("Music/a.mp3"), "otra letra")
+        assertEquals("otra letra" to "Japonés", app.song("Music/a.mp3").let { it.lyrics to it.language })
+
+        repository.setLyrics(app.song("Music/a.mp3"), null)
         assertEquals(null, app.song("Music/a.mp3").language)
     }
 

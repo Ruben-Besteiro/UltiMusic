@@ -21,6 +21,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import com.untar.ultimusic.data.CollectionShuffleStore
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.views.SystemBars
@@ -38,7 +39,6 @@ import com.untar.ultimusic.ui.common.ShuffleToggleIcon
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.ui.library.DetailDialogFragment
 import com.untar.ultimusic.ui.sort.SortDialogFragment
-import com.untar.ultimusic.util.CollectionShuffleStore
 import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.appearance.DynamicColor
 import com.untar.ultimusic.model.LibraryTab

@@ -25,6 +25,7 @@ import com.untar.ultimusic.model.PlaylistSummary
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
+import com.untar.ultimusic.ui.common.followImageColor
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -44,6 +45,7 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerPlaylists)
         val emptyView = view.findViewById<TextView>(R.id.emptyView)
+        emptyView.followImageColor(viewLifecycleOwner)
         val createButton = view.findViewById<FloatingActionButton>(R.id.btnCreatePlaylist)
 
         val adapter = PlaylistsAdapter(

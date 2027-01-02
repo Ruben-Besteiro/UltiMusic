@@ -3,6 +3,8 @@ package com.untar.ultimusic.playback
 import android.content.Context
 import android.os.Looper
 import com.untar.ultimusic.data.LyricsAutoFetcher
+import com.untar.ultimusic.data.RepeatMode
+import com.untar.ultimusic.data.RepeatModeStore
 import com.untar.ultimusic.data.SleepTimerPreferences
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.testing.FakeInternet
@@ -102,6 +104,8 @@ class PlaybackServiceTest {
     fun `el temporizador pausa al cumplirse, contando desde que suena`() {
         val songs = library("a" to TestPlayer.LONG_SONG)
         player.start()
+        // El audio simulado a veces llega de golpe al final: que no pare por acabarse la canción.
+        RepeatModeStore.set(RepeatMode.ONE)
         SleepTimerPreferences.set(1)
         passSeconds(90) // sin sonar no cuenta
         player.does { playCollection(songs, 0) }

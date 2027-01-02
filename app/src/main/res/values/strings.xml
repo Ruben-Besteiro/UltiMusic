@@ -10,7 +10,6 @@
     <string name="tab_playlists">Listas</string>
 
     <!-- Barra superior -->
-    <string name="action_menu">Menú</string>
     <string name="action_search">Buscar</string>
     <string name="action_more">Más opciones</string>
     <!-- Botón de ordenar de la barra superior (antes "Más opciones", que no hacía nada): abre
@@ -50,7 +49,6 @@
     <string name="sql_done_changes">Comando ejecutado. Filas afectadas: %1$d.</string>
 
     <!-- Canciones -->
-    <string name="shuffle_title">Escoger al azar</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Más opciones de la canción</string>
     <string name="add_to_queue">Añadir a cola</string>
@@ -324,7 +322,6 @@
 
     <!-- Editor de metadatos de ÁLBUM: mismo editor que el de canciones, pero con los campos que
          tiene un álbum (no una canción suelta). Ver AlbumEditorDialogFragment. -->
-    <string name="album_editor_title">Editor de álbum</string>
     <string name="album_editor_title_required">El título del álbum no puede quedar vacío</string>
     <string name="field_album_title">Título del álbum</string>
 
@@ -339,7 +336,7 @@
     <string name="field_language">Idioma</string>
     <string name="field_comment">Comentario</string>
     <string name="field_video_url">URL del vídeo</string>
-    <string name="field_video_url_hint">Pega un enlace, o toca la lupa para elegir el videoclip en YouTube. Si lo dejas vacío, el iPod te dejará elegirlo la primera vez que actives el modo vídeo</string>
+    <string name="field_video_url_hint">Pega un enlace, o toca la lupa para elegir el videoclip en YouTube. Si lo dejas vacío, el UltiMusicPod te dejará elegirlo la primera vez que actives el modo vídeo</string>
     <string name="field_video_url_open">Abrir</string>
     <string name="field_track_number">Nº de pista</string>
     <string name="field_disc_number">Nº de disco</string>
@@ -373,9 +370,8 @@
     <string name="ipod_lyrics_expand">Ver más</string>
     <string name="ipod_lyrics_collapse">Ver menos</string>
     <!-- Botón flotante superior derecho del contenedor de la letra: la "a" en hiragana (あ) que
-         traduce la letra al idioma del sistema (ver IPodDialogFragment/LyricsTranslator). Solo
+         traduce la letra al idioma del sistema (ver IPodLyrics/LyricsTranslator). Solo
          aparece si el idioma detectado de la canción no es el del sistema. -->
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Traducir la letra al idioma del sistema</string>
     <string name="ipod_translate_lyrics_failed">No se ha podido traducir la letra</string>
     <!-- Mientras LyricsTranslator/LingvaTranslateApi tienen la petición en marcha: sin este aviso,
@@ -396,21 +392,21 @@
     <!-- Descripción del botón de arriba a la izquierda del recuadro de la letra, que pasa la letra
          a la escritura del idioma de la app (ver LyricsRomanizer). -->
     <string name="ipod_romanize_lyrics_desc">Pasar la letra a la escritura del idioma de la app</string>
-    <!-- Lo que queda de cola, en @+id/tvTitle (ver IPodDialogFragment.updateInfoBox), mientras se ve
+    <!-- Lo que queda de cola, en @+id/tvTitle (ver IPodQueue.updateInfo), mientras se ve
          la cola/lista en vez de la carátula. No cuenta la canción actual: son las que quedan POR
          sonar. Debajo, en tvMeta, va lo que duran todas ellas juntas (TimeFormat.hhmmss). -->
     <plurals name="queue_remaining">
         <item quantity="one">Queda %d canción</item>
         <item quantity="other">Quedan %d canciones</item>
     </plurals>
-    <!-- Aviso de la cola/lista, en @+id/tvMeta (ver IPodDialogFragment.updateInfoBox), cuando ya no
+    <!-- Aviso de la cola/lista, en @+id/tvMeta (ver IPodQueue.updateInfo), cuando ya no
          queda ninguna canción por sonar (la actual es la última): la cola suelta y la lista
          admiten seguir añadiendo canciones a mano, así que invitan a hacerlo;
          álbum/artista/género son colecciones fijas, así que solo avisan de que se han
          acabado. -->
     <string name="queue_hint_loose">Puedes añadir más música a la cola dándole a los tres puntos y a \"Añadir a cola\"</string>
     <!-- Aviso DENTRO del propio contenedor de la cola (@+id/queueExpandHint, debajo de la fila que
-         suena, ver dialog_ipod.xml/IPodDialogFragment.updateInfoBox), solo mientras la canción
+         suena, ver dialog_ipod.xml/IPodQueue.updateInfo), solo mientras la canción
          actual es la ÚNICA que hay en una cola suelta (recién tocada desde Canciones): explica que
          se irá alargando ella sola. Distinto de queue_hint_loose (ese vive siempre en infoBox,
          incluso con la cola ya alargada). -->
@@ -423,8 +419,7 @@
     <!-- Igual que queue_end, pero para cuando no es que se haya acabado la cola/lista: es que
          está vacía de por sí (cola real sin ninguna canción, o lista navegada sin canciones). -->
     <string name="queue_empty">No hay cola de reproducción</string>
-    <!--<string name="playlist_empty">Esta lista está vacía</string>-->
-    <!-- @+id/tvMeta en modo carátula (ver IPodDialogFragment.updateInfoBox) cuando no suena nada
+    <!-- @+id/tvMeta en modo carátula (ver IPodQueue.updateInfo) cuando no suena nada
          todavía (app recién abierta en frío): tvTitle se oculta igual que en modo cola/lista vacía,
          así que este texto ocupa toda la caja de info. -->
     <string name="ipod_nothing_playing">Nada en reproducción</string>
@@ -446,7 +441,6 @@
          para la unidad (ms), igual para los dos desplazamientos. -->
     <string name="lyrics_offset_title">Desplazamiento de la letra</string>
     <string name="lyrics_offset_subtitle">Ponlo en positivo para adelantar la letra y en negativo para atrasarla</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
 
     <!-- Listas -->
     <string name="no_playlists">Todavía no hay ninguna lista. Las listas están diseñadas para crecer indefinidamente y reproducirse en secuencia sin repeticiones</string>
@@ -471,8 +465,6 @@
     <string name="playlist_delete_confirm">¿Eliminar la lista <b>^1</b>? Los archivos de audio no se tocarán</string>
     <string name="playlist_add_button">Crear lista</string>
     <string name="playlist_reorder_desc">Arrastrar para reordenar</string>
-    <string name="playlist_name_taken">Ya existe una lista con ese nombre</string>
-    <string name="playlist_empty">Esta lista está vacía</string>
     <string name="add_to_playlist_title">Añadir a lista</string>
     <!-- Ficha de una lista: última canción reproducida dentro de ELLA (no cuenta si esa misma
          canción se reprodujo desde cualquier otro sitio, ver PlaylistResumeStore). -->
@@ -509,6 +501,8 @@
     <string name="song_tags_empty">Esta canción no tiene etiquetas todavía</string>     <!-- No se utiliza (?) -->
     <string name="song_tags_empty_multi">Estas canciones no tienen etiquetas en común</string>
     <string name="add_tag_button">+ Añadir</string>
+    <!-- Debajo de "+ Añadir": crea una etiqueta nueva y se la pone a la canción. -->
+    <string name="create_tag_button">+ Crear nueva</string>
     <string name="remove_tag">Quitar etiqueta</string>
     <string name="tag_picker_title">Añadir etiqueta</string>
     <string name="tag_picker_search_hint">Buscar etiquetas</string>
@@ -556,14 +550,8 @@
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
 
-    <string name="ipod_shuffle_random">Reproducir una canción al azar</string>
     <string name="dialog_cancel">Cancelar</string>
     <string name="dialog_ok">Aceptar</string>
-    <!-- Sí/No, distintos de dialog_ok/dialog_cancel: para confirmaciones que se formulan como
-         pregunta directa (el antiguo "Añadir todas las letras" ya no existe) en vez de como
-         "Cancelar"/"Aceptar". -->
-    <string name="dialog_yes">Sí</string>
-    <string name="dialog_no">No</string>
 
     <!-- Ajustes -->
     <string name="settings_title">Ajustes</string>
@@ -600,7 +588,6 @@
     <string name="settings_greylist_switch_desc">Activar o desactivar esta subcarpeta</string>
     <string name="settings_greylist_delete_desc">Quitar de la lista gris</string>
     <string name="settings_greylist_remove_confirm">¿Quitar <b>^1</b> de la lista gris?</string>
-    <string name="settings_greylist_empty">Todavía no has añadido ninguna subcarpeta</string>
 
     <string name="settings_add_all_lyrics_title">Ajustes adicionales</string>
 
@@ -829,6 +816,20 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Lo que más has escuchado este año</string>
     <string name="settings_recount_open">Ver UltiMusic Recount</string>
+    <!-- Última sección de Ajustes (PrivacySection). "Hermético" = la app queda sellada, aislada del
+         exterior; que no se confunda con "sin conexión" (la música se oye sin internet siempre) ni con
+         que la app esté cerrada. -->
+    <string name="settings_privacy_section_title">Privacidad</string>
+    <string name="settings_hermetic_mode_title">Modo hermético</string>
+    <string name="settings_hermetic_mode_subtitle">Esto desactivará todas las comunicaciones entre UltiMusic y el exterior, protegiendo tus datos al máximo pero perdiendo acceso a las funciones que las utilizan</string>
+    <!-- Aviso al pulsar algo que necesita internet con el modo hermético activado. -->
+    <string name="hermetic_mode_blocked">Esta función no está disponible con el modo hermético activado</string>
+    <!-- En el recuadro de la letra del iPod, si la canción no tiene y el modo hermético está activado. -->
+    <string name="ipod_lyrics_hermetic_hint">Puedes añadir la letra dándole al botón del lápiz</string>
+    <!-- Sustituye a field_lyrics_hint con el modo hermético activado. -->
+    <string name="field_lyrics_hint_hermetic">Escríbela aquí</string>
+    <!-- Última fila de Ajustes: abre la política de privacidad en el navegador. -->
+    <string name="settings_privacy_policy">Ver política de privacidad</string>
     <!-- Aviso de diciembre (RecountReminder/RecountReminderWorker). -->
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">¿Por qué no miras tu UltiMusic Recount de %d?</string>

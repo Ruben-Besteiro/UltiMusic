@@ -9,7 +9,6 @@
     <string name="tab_genres">Türler</string>
     <string name="tab_tags">Etiketler</string>
     <string name="tab_playlists">Listeler</string>
-    <string name="action_menu">Menü</string>
     <string name="action_search">Ara</string>
     <string name="action_more">Diğer seçenekler</string>
     <string name="action_sort">Sırala</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Sorgu hiç satır döndürmedi.</string>
     <string name="sql_done">Komut çalıştırıldı.</string>
     <string name="sql_done_changes">Komut çalıştırıldı. Etkilenen satır: %1$d.</string>
-    <string name="shuffle_title">Rastgele seç</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Şarkının diğer seçenekleri</string>
     <string name="add_to_queue">Sıraya ekle</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Başlık ve sanatçı</string>
     <string name="lyrics_suggestions_badge_synced">Senkronize</string>
     <string name="lyrics_suggestions_badge_duration_match">Süre eşleşiyor</string>
-    <string name="album_editor_title">Albüm düzenleyici</string>
     <string name="album_editor_title_required">Albüm adı boş bırakılamaz</string>
     <string name="field_album_title">Albüm adı</string>
     <string name="field_title">Başlık</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Dil</string>
     <string name="field_comment">Yorum</string>
     <string name="field_video_url">Video URL\'si</string>
-    <string name="field_video_url_hint">Bir bağlantı yapıştır ya da YouTube\'da klibi seçmek için büyütece dokun. Boş bırakırsan iPod, video modunu ilk açtığında seçmene izin verir</string>
+    <string name="field_video_url_hint">Bir bağlantı yapıştır ya da YouTube\'da klibi seçmek için büyütece dokun. Boş bırakırsan UltiMusicPod, video modunu ilk açtığında seçmene izin verir</string>
     <string name="field_video_url_open">Aç</string>
     <string name="field_track_number">Parça no.</string>
     <string name="field_disc_number">Disk no.</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Ses ve video arasında geçiş yap</string>
     <string name="ipod_lyrics_expand">Daha fazla göster</string>
     <string name="ipod_lyrics_collapse">Daha az göster</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Sözleri sistem diline çevir</string>
     <string name="ipod_translate_lyrics_failed">Sözler çevrilemedi</string>
     <string name="ipod_translate_lyrics_working">Sözler çevriliyor…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Söz kayması</string>
     <string name="lyrics_offset_subtitle">Sözleri öne almak için pozitif, geciktirmek için negatif değer gir</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Henüz hiç liste yok. Listeler sınırsızca büyümek ve tekrarsız olarak sırayla çalınmak üzere tasarlandı</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Listenin diğer seçenekleri</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm"><b>^1</b> listesi silinsin mi? Ses dosyalarına dokunulmayacak</string>
     <string name="playlist_add_button">Liste oluştur</string>
     <string name="playlist_reorder_desc">Yeniden sıralamak için sürükle</string>
-    <string name="playlist_name_taken">Bu adda bir liste zaten var</string>
-    <string name="playlist_empty">Bu liste boş</string>
     <string name="add_to_playlist_title">Listeye ekle</string>
     <string name="playlist_current_song">Geçerli şarkı: %1$s</string>
     <string name="playlist_resume">DEVAM ET</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Bu şarkının henüz etiketi yok</string>
     <string name="song_tags_empty_multi">Bu şarkıların ortak etiketi yok</string>
     <string name="add_tag_button">+ Ekle</string>
+    <string name="create_tag_button">+ Yeni oluştur</string>
     <string name="remove_tag">Etiketi kaldır</string>
     <string name="tag_picker_title">Etiket ekle</string>
     <string name="tag_picker_search_hint">Etiket ara</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Rastgele bir şarkı çal</string>
     <string name="dialog_cancel">İptal</string>
     <string name="dialog_ok">Tamam</string>
-    <string name="dialog_yes">Evet</string>
-    <string name="dialog_no">Hayır</string>
     <string name="settings_title">Ayarlar</string>
     <string name="settings_back">Ayarları kapat</string>
     <string name="settings_audio_section_title">Ses ayarları</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Bu alt klasörü etkinleştir veya devre dışı bırak</string>
     <string name="settings_greylist_delete_desc">Gri listeden kaldır</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> gri listeden kaldırılsın mı?</string>
-    <string name="settings_greylist_empty">Henüz hiç alt klasör eklemedin</string>
     <string name="settings_add_all_lyrics_title">Ek ayarlar</string>
     <string name="settings_artist_grouping_title">N veya daha az şarkısı olan sanatçıları grupla</string>
     <string name="settings_refresh_library">Kitaplığı güncelle</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Bu yıl en çok dinlediklerin</string>
     <string name="settings_recount_open">UltiMusic Recount\'u gör</string>
+    <string name="settings_privacy_section_title">Gizlilik</string>
+    <string name="settings_hermetic_mode_title">Yalıtılmış mod</string>
+    <string name="settings_hermetic_mode_subtitle">Bu, UltiMusic ile dış dünya arasındaki tüm iletişimi kapatır; verilerini en üst düzeyde korur ama bu iletişimi kullanan özelliklere erişimini kaybedersin</string>
+    <string name="hermetic_mode_blocked">Bu özellik yalıtılmış mod açıkken kullanılamaz</string>
+    <string name="ipod_lyrics_hermetic_hint">Kalem düğmesine dokunarak şarkı sözlerini ekleyebilirsin</string>
+    <string name="field_lyrics_hint_hermetic">Buraya yaz</string>
+    <string name="settings_privacy_policy">Gizlilik politikasını gör</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">%d UltiMusic Recount\'una neden bir göz atmıyorsun?</string>
     <string name="recount_reminder_text">Bu yıl en çok neyi dinlediğine bak</string>

@@ -32,6 +32,7 @@ object SettingsPreferences {
         MinDurationPreferences.load(p)
         ArtistSeparatorPreferences.load(p)
         BackgroundPreferences.load(context.applicationContext, p)
+        HermeticModePreferences.load(p)
     }
 
     internal fun edit(block: SharedPreferences.Editor.() -> Unit) {
@@ -168,6 +169,26 @@ object KeepScreenOnPreferences {
     private const val KEY = "keep_screen_on_pod"
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled
+
+    internal fun load(p: SharedPreferences) {
+        _enabled.value = p.getBoolean(KEY, false)
+    }
+
+    fun set(value: Boolean) {
+        _enabled.value = value
+        SettingsPreferences.edit { putBoolean(KEY, value) }
+    }
+}
+
+/**
+ * Modo hermético: la app no se comunica con el exterior. Desactivado por defecto. Quien lo hace cumplir es
+ * [com.untar.ultimusic.helpers.network.ensureNotHermetic]; aquí solo se guarda.
+ */
+object HermeticModePreferences {
+    private const val KEY = "hermetic_mode"
+    private val _enabled = MutableStateFlow(false)
+    val enabled: StateFlow<Boolean> = _enabled
+    val isOn: Boolean get() = _enabled.value
 
     internal fun load(p: SharedPreferences) {
         _enabled.value = p.getBoolean(KEY, false)

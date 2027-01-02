@@ -9,7 +9,6 @@
     <string name="tab_genres">Είδη</string>
     <string name="tab_tags">Ετικέτες</string>
     <string name="tab_playlists">Λίστες</string>
-    <string name="action_menu">Μενού</string>
     <string name="action_search">Αναζήτηση</string>
     <string name="action_more">Περισσότερες επιλογές</string>
     <string name="action_sort">Ταξινόμηση</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Το ερώτημα δεν επέστρεψε γραμμές.</string>
     <string name="sql_done">Η εντολή εκτελέστηκε.</string>
     <string name="sql_done_changes">Η εντολή εκτελέστηκε. Γραμμές που επηρεάστηκαν: %1$d.</string>
-    <string name="shuffle_title">Τυχαία επιλογή</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Περισσότερες επιλογές τραγουδιού</string>
     <string name="add_to_queue">Προσθήκη στην ουρά</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Τίτλος και καλλιτέχνης</string>
     <string name="lyrics_suggestions_badge_synced">Συγχρονισμένοι</string>
     <string name="lyrics_suggestions_badge_duration_match">Ίδια διάρκεια</string>
-    <string name="album_editor_title">Επεξεργαστής άλμπουμ</string>
     <string name="album_editor_title_required">Ο τίτλος του άλμπουμ δεν μπορεί να είναι κενός</string>
     <string name="field_album_title">Τίτλος άλμπουμ</string>
     <string name="field_title">Τίτλος</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Γλώσσα</string>
     <string name="field_comment">Σχόλιο</string>
     <string name="field_video_url">URL βίντεο</string>
-    <string name="field_video_url_hint">Επικόλλησε έναν σύνδεσμο ή πάτησε τον μεγεθυντικό φακό για να διαλέξεις το βίντεο κλιπ στο YouTube. Αν το αφήσεις κενό, το iPod θα σε αφήσει να το διαλέξεις την πρώτη φορά που θα ενεργοποιήσεις τη λειτουργία βίντεο</string>
+    <string name="field_video_url_hint">Επικόλλησε έναν σύνδεσμο ή πάτησε τον μεγεθυντικό φακό για να διαλέξεις το βίντεο κλιπ στο YouTube. Αν το αφήσεις κενό, το UltiMusicPod θα σε αφήσει να το διαλέξεις την πρώτη φορά που θα ενεργοποιήσεις τη λειτουργία βίντεο</string>
     <string name="field_video_url_open">Άνοιγμα</string>
     <string name="field_track_number">Αρ. κομματιού</string>
     <string name="field_disc_number">Αρ. δίσκου</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Εναλλαγή ήχου και βίντεο</string>
     <string name="ipod_lyrics_expand">Περισσότερα</string>
     <string name="ipod_lyrics_collapse">Λιγότερα</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Μετάφραση των στίχων στη γλώσσα του συστήματος</string>
     <string name="ipod_translate_lyrics_failed">Δεν ήταν δυνατή η μετάφραση των στίχων</string>
     <string name="ipod_translate_lyrics_working">Μετάφραση στίχων…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Μετατόπιση στίχων</string>
     <string name="lyrics_offset_subtitle">Βάλε θετική τιμή για να προηγούνται οι στίχοι και αρνητική για να καθυστερούν</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Δεν υπάρχουν ακόμα λίστες. Οι λίστες είναι σχεδιασμένες να μεγαλώνουν επ’ αόριστον και να παίζουν με τη σειρά χωρίς επαναλήψεις</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Περισσότερες επιλογές λίστας</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Διαγραφή της λίστας <b>^1</b>; Τα αρχεία ήχου δεν θα αγγιχτούν</string>
     <string name="playlist_add_button">Δημιουργία λίστας</string>
     <string name="playlist_reorder_desc">Σύρε για αναδιάταξη</string>
-    <string name="playlist_name_taken">Υπάρχει ήδη λίστα με αυτό το όνομα</string>
-    <string name="playlist_empty">Αυτή η λίστα είναι κενή</string>
     <string name="add_to_playlist_title">Προσθήκη σε λίστα</string>
     <string name="playlist_current_song">Τρέχον τραγούδι: %1$s</string>
     <string name="playlist_resume">ΣΥΝΕΧΕΙΑ</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Αυτό το τραγούδι δεν έχει ακόμα ετικέτες</string>
     <string name="song_tags_empty_multi">Αυτά τα τραγούδια δεν έχουν κοινές ετικέτες</string>
     <string name="add_tag_button">+ Προσθήκη</string>
+    <string name="create_tag_button">+ Δημιουργία νέας</string>
     <string name="remove_tag">Αφαίρεση ετικέτας</string>
     <string name="tag_picker_title">Προσθήκη ετικέτας</string>
     <string name="tag_picker_search_hint">Αναζήτηση ετικετών</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Αναπαραγωγή ενός τυχαίου τραγουδιού</string>
     <string name="dialog_cancel">Ακύρωση</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Ναι</string>
-    <string name="dialog_no">Όχι</string>
     <string name="settings_title">Ρυθμίσεις</string>
     <string name="settings_back">Κλείσιμο ρυθμίσεων</string>
     <string name="settings_audio_section_title">Ρυθμίσεις ήχου</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Ενεργοποίηση ή απενεργοποίηση αυτού του υποφακέλου</string>
     <string name="settings_greylist_delete_desc">Αφαίρεση από τη γκρίζα λίστα</string>
     <string name="settings_greylist_remove_confirm">Αφαίρεση του <b>^1</b> από τη γκρίζα λίστα;</string>
-    <string name="settings_greylist_empty">Δεν έχεις προσθέσει ακόμα κανέναν υποφάκελο</string>
     <string name="settings_add_all_lyrics_title">Πρόσθετες ρυθμίσεις</string>
     <string name="settings_artist_grouping_title">Ομαδοποίηση καλλιτεχνών με N ή λιγότερα τραγούδια</string>
     <string name="settings_refresh_library">Ενημέρωση μουσικής βιβλιοθήκης</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Ό,τι άκουσες περισσότερο φέτος</string>
     <string name="settings_recount_open">Προβολή του UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Απόρρητο</string>
+    <string name="settings_hermetic_mode_title">Ερμητική λειτουργία</string>
+    <string name="settings_hermetic_mode_subtitle">Θα απενεργοποιηθεί κάθε επικοινωνία μεταξύ του UltiMusic και του έξω κόσμου, προστατεύοντας στο μέγιστο τα δεδομένα σου, αλλά θα χάσεις την πρόσβαση στις λειτουργίες που τη χρησιμοποιούν</string>
+    <string name="hermetic_mode_blocked">Αυτή η λειτουργία δεν είναι διαθέσιμη όταν είναι ενεργή η ερμητική λειτουργία</string>
+    <string name="ipod_lyrics_hermetic_hint">Μπορείς να προσθέσεις τους στίχους πατώντας το κουμπί με το μολύβι</string>
+    <string name="field_lyrics_hint_hermetic">Γράψε τους εδώ</string>
+    <string name="settings_privacy_policy">Προβολή πολιτικής απορρήτου</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Γιατί δεν ρίχνεις μια ματιά στο UltiMusic Recount του %d;</string>
     <string name="recount_reminder_text">Δες τι άκουσες περισσότερο φέτος</string>

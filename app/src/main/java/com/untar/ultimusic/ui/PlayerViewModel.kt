@@ -12,6 +12,8 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.session.MediaSessionService
+import com.untar.ultimusic.data.RepeatMode
+import com.untar.ultimusic.data.RepeatModeStore
 import com.untar.ultimusic.helpers.songs.SongSelection
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.playback.PlaybackService
@@ -19,8 +21,6 @@ import com.untar.ultimusic.playback.playbackservice.EqualizerSettings
 import com.untar.ultimusic.playback.playbackservice.SongAccent
 import com.untar.ultimusic.appearance.DynamicColor
 import com.untar.ultimusic.services.android.Headphones
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import kotlin.math.log2
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +41,7 @@ data class PlaybackProgress(val positionMs: Long = 0L, val durationMs: Long = 0L
  * [com.untar.ultimusic.playback.playbackservice.PlayQueue.isLooseQueue]). La usa el iPod para elegir la
  * palabra correcta al anunciar cuántas canciones quedan ("en la lista", "en el álbum", "de este
  * artista"...) y qué decir al llegar a la última (ver
- * [com.untar.ultimusic.ui.player.IPodDialogFragment]). [LISTA], [GENRE] y [TAG] los pone la ficha
+ * [com.untar.ultimusic.ui.ipod.IPodDialogFragment]). [LISTA], [GENRE] y [TAG] los pone la ficha
  * intermedia de una lista, un género o una etiqueta al empezar a reproducir esa colección (ver
  * [com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment]); [ALBUM] y [ARTIST] los pone
  * la ficha de detalle (ver [com.untar.ultimusic.ui.library.DetailDialogFragment]).
@@ -460,12 +460,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun reorderQueue(songs: List<Song>) = withService { it.playQueue.reorderQueue(songs) }
 
     /** Selección múltiple por pulsación larga en la cola del iPod (ver [SongSelection] y
-     *  [com.untar.ultimusic.ui.player.IPodQueueAdapter]/[com.untar.ultimusic.ui.player.IPodDialogFragment]):
+     *  [com.untar.ultimusic.ui.ipod.IPodQueueAdapter]/[com.untar.ultimusic.ui.ipod.IPodDialogFragment]):
      *  mismo mecanismo que [com.untar.ultimusic.ui.SongsViewModel.selection], pero vive aquí -no en
-     *  el propio [com.untar.ultimusic.ui.player.IPodDialogFragment], que se destruye al cerrar la
+     *  el propio [com.untar.ultimusic.ui.ipod.IPodDialogFragment], que se destruye al cerrar la
      *  ventana- porque el iPod se puede cerrar y reabrir sin que la selección tenga por qué
      *  sobrevivir; de hecho conviene que NO sobreviva, así que
-     *  [com.untar.ultimusic.ui.player.IPodDialogFragment] la limpia también al cerrarse (ver su
+     *  [com.untar.ultimusic.ui.ipod.IPodDialogFragment] la limpia también al cerrarse (ver su
      *  `onDestroyView`). */
     val queueSelection = SongSelection()
 

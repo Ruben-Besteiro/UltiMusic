@@ -2,7 +2,6 @@ package com.untar.ultimusic.helpers.network
 
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * El GET que usan las tres APIs de la aplicación. Antes cada una tenía el suyo, idénticos salvo por
@@ -17,7 +16,7 @@ import java.net.URL
  *    [ApiRateLimitException] sin abrir la conexión.
  * 3. **Petición**. Un 429 (o un 403, que es como Genius contesta a veces al pasarse de cuota) se
  *    traduce en [ApiRateLimitException] y arranca el castigo; cualquier otro código que no sea 200,
- *    en la [IOException] genérica de siempre.
+ *    en [HttpStatusException].
  * 4. **Guardado**: solo los 200 entran en la caché (ver
  *    [ApiCacheEntity][com.untar.ultimusic.data.db.cache.ApiCacheEntity] sobre por qué los fallos no).
  *
@@ -28,12 +27,10 @@ internal object HttpJson {
 
     private const val TIMEOUT_MS = 8_000
 
-    /** Reintentos ante un fallo de CONEXIÓN (DNS, timeout, conexión rechazada/cortada...): son casi
-     *  siempre intermitentes —de ahí que tocar "reintentar" a mano casi siempre lo arregle sin que
-     *  haya cambiado nada— así que se reintentan solos antes de molestar al usuario. Un código HTTP
-     *  ya respondido (401, 429/403, 503...) no es un fallo de conexión y no se reintenta aquí: cada
-     *  uno tiene su propio significado (ver más abajo) y, en el caso de MusicBrainz, ya lo gestiona
-     *  su propio reintento en [com.untar.ultimusic.services.musicbrainz.MusicBrainzApi.discography]. */
+    /** Intentos ante un fallo de CONEXIÓN (DNS, timeout, conexión rechazada/cortada...) o un servicio
+     *  saturado ([HttpStatusException.isBusy]): son casi siempre intermitentes, así que se reintentan
+     *  solos antes de molestar al usuario. Los demás códigos (401, 429/403, 404...) son una respuesta
+     *  de verdad: repetir la petición daría lo mismo. */
     private const val MAX_ATTEMPTS = 3
     private const val RETRY_DELAY_MS = 500L
 
@@ -48,6 +45,8 @@ internal object HttpJson {
      * @param useCache `false` para saltarse la caché en lectura y escritura: lo usa [com.untar.ultimusic.services.deezer.DeezerApi],
      * cuyas URLs de preview vienen firmadas y caducan, y cuyos errores llegan con un 200 (cachearlos
      * dejaría un error de cuota pegado a la búsqueda durante una semana).
+     * @param retryBusy `false` si quien llama reintenta por su cuenta cuando el servicio está saturado:
+     * lo usa [com.untar.ultimusic.services.musicbrainz.MusicBrainzApi], que tiene que respetar un ritmo.
      */
     fun get(
         url: String,
@@ -55,7 +54,8 @@ internal object HttpJson {
         guard: RateLimitGuard,
         ttlMs: Long = ApiCache.DEFAULT_TTL_MS,
         headers: Map<String, String> = emptyMap(),
-        useCache: Boolean = true
+        useCache: Boolean = true,
+        retryBusy: Boolean = true
     ): String {
         if (useCache) ApiCache.get(url, ttlMs)?.let { return it }
 
@@ -68,16 +68,17 @@ internal object HttpJson {
                 return fetch(url, service, guard, headers, useCache)
             } catch (transient: ConnectionFailedException) {
                 if (attempt >= MAX_ATTEMPTS) throw transient.cause as IOException
-                Thread.sleep(RETRY_DELAY_MS * attempt)
+            } catch (status: HttpStatusException) {
+                if (!retryBusy || !status.isBusy || attempt >= MAX_ATTEMPTS) throw status
             }
+            Thread.sleep(RETRY_DELAY_MS * attempt)
         }
     }
 
     /** Un único intento de la petición. Cualquier fallo ANTES de recibir un código de respuesta
      *  (DNS, timeout, conexión rechazada o cortada a mitad de la lectura) se envuelve en
      *  [ConnectionFailedException] para que [get] sepa que es él quien puede reintentar; un código de
-     *  respuesta ya recibido (aunque sea de error) es una respuesta real del servicio y sale tal
-     *  cual, sin reintento. */
+     *  error ya recibido sale como [HttpStatusException]. */
     private fun fetch(
         url: String,
         service: String,
@@ -85,7 +86,7 @@ internal object HttpJson {
         headers: Map<String, String>,
         useCache: Boolean
     ): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = HttpClient.open(url)
         connection.setRequestProperty("User-Agent", HttpClient.USER_AGENT)
         connection.setRequestProperty("Accept", "application/json")
         headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
@@ -108,7 +109,7 @@ internal object HttpJson {
                 )
             }
             if (code != HttpURLConnection.HTTP_OK) {
-                throw IOException("$service respondió $code para $url")
+                throw HttpStatusException(code)
             }
 
             // UTF-8 explícito: iTunes sirve el JSON como `text/javascript` sin declarar codificación
