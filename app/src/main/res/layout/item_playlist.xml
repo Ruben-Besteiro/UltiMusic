@@ -33,7 +33,7 @@
             android:id="@+id/playlistSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/um_on_surface_muted"
+            android:textColor="@color/um_on_background"
             android:textSize="14sp"
             tools:text="12 canciones | 48:03" />
 
@@ -57,7 +57,7 @@
                 android:id="@+id/playlistHistoryText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/um_on_surface_muted"
+                android:textColor="@color/um_on_background"
                 android:textSize="13sp"
                 tools:text="8 reproducidas" />
 
@@ -70,7 +70,7 @@
                 android:contentDescription="@string/playlist_reset_history_desc"
                 android:padding="2dp"
                 android:src="@drawable/ic_restart"
-                android:tint="@color/um_on_surface_muted" />
+                android:tint="@color/um_on_background" />
 
         </LinearLayout>
 

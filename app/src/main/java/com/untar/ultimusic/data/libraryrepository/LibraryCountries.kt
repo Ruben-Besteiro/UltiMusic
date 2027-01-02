@@ -2,6 +2,7 @@ package com.untar.ultimusic.data.libraryrepository
 
 import android.content.Context
 import com.untar.ultimusic.data.db.entities.ArtistEntity
+import com.untar.ultimusic.helpers.text.nameKey
 import com.untar.ultimusic.model.AlbumSummary
 import com.untar.ultimusic.model.CountrySummary
 import com.untar.ultimusic.model.PersonSummary
@@ -107,7 +108,7 @@ internal class LibraryCountries(
         val map = HashMap<String, String>()
         for (song in songList) for (artist in song.artists) {
             val code = artist.countryCode() ?: continue
-            map.putIfAbsent(artist.name.trim().lowercase(), code)
+            map.putIfAbsent(nameKey(artist.name), code)
         }
         return map
     }
@@ -115,5 +116,5 @@ internal class LibraryCountries(
     /** Países de los artistas del string de artistas de [LibraryFlows.album] (ver [AlbumSummary.hasArtist]). */
     private fun albumCountries(album: AlbumSummary, byName: Map<String, String>): Set<String> =
         album.artistName.orEmpty().split(',')
-            .mapNotNullTo(HashSet()) { byName[it.trim().lowercase()] }
+            .mapNotNullTo(HashSet()) { byName[nameKey(it)] }
 }

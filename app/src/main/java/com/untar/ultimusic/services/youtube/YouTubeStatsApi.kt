@@ -3,6 +3,7 @@ package com.untar.ultimusic.services.youtube
 import com.untar.ultimusic.helpers.network.HttpClient
 import com.untar.ultimusic.helpers.network.HttpJson
 import com.untar.ultimusic.helpers.network.RateLimitGuard
+import com.untar.ultimusic.helpers.network.optText
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -158,8 +159,7 @@ object YouTubeStatsApi {
                 ?.toLongOrNull()
                 ?: continue
             val channelId = item.optJSONObject("snippet")
-                ?.optString("channelId", null)
-                ?.takeIf { it.isNotBlank() }
+                ?.optText("channelId")
             result[id] = VideoStats(views, channelId)
         }
         return result

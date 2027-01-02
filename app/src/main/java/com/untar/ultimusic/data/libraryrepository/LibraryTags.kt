@@ -182,12 +182,16 @@ internal class LibraryTags(
      *  [name] se recorta y no puede quedar vacío tras el trim: la UI (TagEditorDialogFragment) ya
      *  deshabilita el botón de aceptar en ese caso, esto es un cinturón de seguridad, igual que hace
      *  PlaylistRepository con el nombre de una lista. No hace falta refrescar nada a mano:
-     *  [dao.observeTags] reemite sola al escribir. */
-    suspend fun createTag(name: String, colorArgb: Int) {
+     *  [dao.observeTags] reemite sola al escribir.
+     *
+     *  Se la pone además a [songIds], y devuelve su id (`null` si no se ha creado). */
+    suspend fun createTag(name: String, colorArgb: Int, songIds: List<Long> = emptyList()): Long? {
         val trimmed = name.trim()
-        if (trimmed.isBlank()) return
+        if (trimmed.isBlank()) return null
         val sortOrder = dao.maxTagSortOrder() + 1
-        dao.insertTag(TagEntity(name = trimmed, colorArgb = colorArgb, systemKey = null, sortOrder = sortOrder))
+        val id = dao.insertTag(TagEntity(name = trimmed, colorArgb = colorArgb, systemKey = null, sortOrder = sortOrder))
+        applyTagsToSongs(songIds, addTagIds = setOf(id), removeTagIds = emptySet())
+        return id
     }
 
     /** Renombra/recolorea una etiqueta personalizada existente. No tiene efecto sobre una predefinida

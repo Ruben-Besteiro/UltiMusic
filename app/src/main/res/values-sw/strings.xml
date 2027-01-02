@@ -9,7 +9,6 @@
     <string name="tab_genres">Aina za muziki</string>
     <string name="tab_tags">Lebo</string>
     <string name="tab_playlists">Orodha</string>
-    <string name="action_menu">Menyu</string>
     <string name="action_search">Tafuta</string>
     <string name="action_more">Chaguo zaidi</string>
     <string name="action_sort">Panga</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Hoja haikurudisha safu zozote.</string>
     <string name="sql_done">Amri imeendeshwa.</string>
     <string name="sql_done_changes">Amri imeendeshwa. Safu zilizoathiriwa: %1$d.</string>
-    <string name="shuffle_title">Chagua kwa bahati nasibu</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Chaguo zaidi za wimbo</string>
     <string name="add_to_queue">Ongeza kwenye foleni</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Kichwa na msanii</string>
     <string name="lyrics_suggestions_badge_synced">Imesawazishwa</string>
     <string name="lyrics_suggestions_badge_duration_match">Muda unalingana</string>
-    <string name="album_editor_title">Kihariri cha albamu</string>
     <string name="album_editor_title_required">Kichwa cha albamu hakiwezi kuachwa wazi</string>
     <string name="field_album_title">Kichwa cha albamu</string>
     <string name="field_title">Kichwa</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Lugha</string>
     <string name="field_comment">Maoni</string>
     <string name="field_video_url">URL ya video</string>
-    <string name="field_video_url_hint">Bandika kiungo, au gusa kioo cha kukuza ili uchague video ya wimbo kwenye YouTube. Ukiiacha wazi, iPod itakuruhusu kuichagua mara ya kwanza utakapowasha hali ya video</string>
+    <string name="field_video_url_hint">Bandika kiungo, au gusa kioo cha kukuza ili uchague video ya wimbo kwenye YouTube. Ukiiacha wazi, UltiMusicPod itakuruhusu kuichagua mara ya kwanza utakapowasha hali ya video</string>
     <string name="field_video_url_open">Fungua</string>
     <string name="field_track_number">Nambari ya wimbo</string>
     <string name="field_disc_number">Nambari ya diski</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Badilisha kati ya sauti na video</string>
     <string name="ipod_lyrics_expand">Ona zaidi</string>
     <string name="ipod_lyrics_collapse">Ona kidogo</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Tafsiri maneno ya wimbo kwa lugha ya mfumo</string>
     <string name="ipod_translate_lyrics_failed">Imeshindwa kutafsiri maneno ya wimbo</string>
     <string name="ipod_translate_lyrics_working">Inatafsiri maneno ya wimbo…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Kuhamisha maneno ya wimbo</string>
     <string name="lyrics_offset_subtitle">Weka thamani chanya ili maneno yatangulie na hasi ili yachelewe</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Bado hakuna orodha. Orodha zimeundwa ili ziendelee kukua bila kikomo na zichezwe kwa mfuatano bila kurudiwa</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Chaguo zaidi za orodha</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Ungependa kufuta orodha <b>^1</b>? Faili za sauti hazitaguswa</string>
     <string name="playlist_add_button">Unda orodha</string>
     <string name="playlist_reorder_desc">Buruta ili kupanga upya</string>
-    <string name="playlist_name_taken">Tayari kuna orodha yenye jina hilo</string>
-    <string name="playlist_empty">Orodha hii haina kitu</string>
     <string name="add_to_playlist_title">Ongeza kwenye orodha</string>
     <string name="playlist_current_song">Wimbo wa sasa: %1$s</string>
     <string name="playlist_resume">ENDELEA</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Wimbo huu bado hauna lebo</string>
     <string name="song_tags_empty_multi">Nyimbo hizi hazina lebo zinazofanana</string>
     <string name="add_tag_button">+ Ongeza</string>
+    <string name="create_tag_button">+ Unda mpya</string>
     <string name="remove_tag">Ondoa lebo</string>
     <string name="tag_picker_title">Ongeza lebo</string>
     <string name="tag_picker_search_hint">Tafuta lebo</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Cheza wimbo bila mpangilio</string>
     <string name="dialog_cancel">Ghairi</string>
     <string name="dialog_ok">Sawa</string>
-    <string name="dialog_yes">Ndiyo</string>
-    <string name="dialog_no">Hapana</string>
     <string name="settings_title">Mipangilio</string>
     <string name="settings_back">Funga mipangilio</string>
     <string name="settings_audio_section_title">Mipangilio ya sauti</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Washa au zima folda hii ndogo</string>
     <string name="settings_greylist_delete_desc">Ondoa kwenye orodha ya kijivu</string>
     <string name="settings_greylist_remove_confirm">Ondoa <b>^1</b> kwenye orodha ya kijivu?</string>
-    <string name="settings_greylist_empty">Bado hujaongeza folda ndogo yoyote</string>
     <string name="settings_add_all_lyrics_title">Mipangilio ya ziada</string>
     <string name="settings_artist_grouping_title">Kusanya wasanii wenye nyimbo N au chini ya hapo</string>
     <string name="settings_refresh_library">Sasisha maktaba ya muziki</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Ulichosikiliza zaidi mwaka huu</string>
     <string name="settings_recount_open">Tazama UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Faragha</string>
+    <string name="settings_hermetic_mode_title">Hali ya kujitenga</string>
+    <string name="settings_hermetic_mode_subtitle">Hii itazima mawasiliano yote kati ya UltiMusic na ulimwengu wa nje, ikilinda data yako kadiri iwezekanavyo lakini ukipoteza ufikiaji wa vipengele vinavyoyatumia</string>
+    <string name="hermetic_mode_blocked">Kipengele hiki hakipatikani wakati hali ya kujitenga imewashwa</string>
+    <string name="ipod_lyrics_hermetic_hint">Unaweza kuongeza maneno ya wimbo kwa kugusa kitufe cha penseli</string>
+    <string name="field_lyrics_hint_hermetic">Yaandike hapa</string>
+    <string name="settings_privacy_policy">Tazama sera ya faragha</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Kwa nini usitazame UltiMusic Recount yako ya %d?</string>
     <string name="recount_reminder_text">Tazama ulichosikiliza zaidi mwaka huu</string>

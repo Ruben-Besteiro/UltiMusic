@@ -9,7 +9,6 @@
     <string name="tab_genres">แนวเพลง</string>
     <string name="tab_tags">แท็ก</string>
     <string name="tab_playlists">เพลย์ลิสต์</string>
-    <string name="action_menu">เมนู</string>
     <string name="action_search">ค้นหา</string>
     <string name="action_more">ตัวเลือกเพิ่มเติม</string>
     <string name="action_sort">จัดเรียง</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">การค้นหาไม่พบแถวใดเลย</string>
     <string name="sql_done">เรียกใช้คำสั่งแล้ว</string>
     <string name="sql_done_changes">เรียกใช้คำสั่งแล้ว แถวที่ได้รับผลกระทบ: %1$d</string>
-    <string name="shuffle_title">สุ่มเลือก</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">ตัวเลือกเพิ่มเติมของเพลง</string>
     <string name="add_to_queue">เพิ่มลงคิว</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">ชื่อเพลงและศิลปิน</string>
     <string name="lyrics_suggestions_badge_synced">ซิงค์แล้ว</string>
     <string name="lyrics_suggestions_badge_duration_match">ความยาวตรงกัน</string>
-    <string name="album_editor_title">ตัวแก้ไขอัลบั้ม</string>
     <string name="album_editor_title_required">ชื่ออัลบั้มต้องไม่ว่างเปล่า</string>
     <string name="field_album_title">ชื่ออัลบั้ม</string>
     <string name="field_title">ชื่อ</string>
@@ -222,7 +219,7 @@
     <string name="field_language">ภาษา</string>
     <string name="field_comment">ความคิดเห็น</string>
     <string name="field_video_url">URL ของวิดีโอ</string>
-    <string name="field_video_url_hint">วางลิงก์ หรือแตะแว่นขยายเพื่อเลือกมิวสิกวิดีโอใน YouTube หากเว้นว่างไว้ iPod จะให้คุณเลือกเมื่อเปิดโหมดวิดีโอครั้งแรก</string>
+    <string name="field_video_url_hint">วางลิงก์ หรือแตะแว่นขยายเพื่อเลือกมิวสิกวิดีโอใน YouTube หากเว้นว่างไว้ UltiMusicPod จะให้คุณเลือกเมื่อเปิดโหมดวิดีโอครั้งแรก</string>
     <string name="field_video_url_open">เปิด</string>
     <string name="field_track_number">แทร็กที่</string>
     <string name="field_disc_number">แผ่นที่</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">สลับระหว่างเสียงและวิดีโอ</string>
     <string name="ipod_lyrics_expand">ดูเพิ่มเติม</string>
     <string name="ipod_lyrics_collapse">ดูน้อยลง</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">แปลเนื้อเพลงเป็นภาษาของระบบ</string>
     <string name="ipod_translate_lyrics_failed">ไม่สามารถแปลเนื้อเพลงได้</string>
     <string name="ipod_translate_lyrics_working">กำลังแปลเนื้อเพลง…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">การเลื่อนเวลาเนื้อเพลง</string>
     <string name="lyrics_offset_subtitle">ตั้งค่าเป็นบวกเพื่อให้เนื้อเพลงเร็วขึ้น และค่าลบเพื่อให้ช้าลง</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">ยังไม่มีเพลย์ลิสต์ เพลย์ลิสต์ถูกออกแบบมาให้เติบโตได้ไม่จำกัดและเล่นตามลำดับโดยไม่ซ้ำ</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">ตัวเลือกเพิ่มเติมของเพลย์ลิสต์</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">ลบเพลย์ลิสต์ <b>^1</b> ใช่ไหม ไฟล์เสียงจะไม่ถูกแตะต้อง</string>
     <string name="playlist_add_button">สร้างเพลย์ลิสต์</string>
     <string name="playlist_reorder_desc">ลากเพื่อจัดลำดับใหม่</string>
-    <string name="playlist_name_taken">มีเพลย์ลิสต์ชื่อนี้อยู่แล้ว</string>
-    <string name="playlist_empty">เพลย์ลิสต์นี้ว่างเปล่า</string>
     <string name="add_to_playlist_title">เพิ่มลงเพลย์ลิสต์</string>
     <string name="playlist_current_song">เพลงปัจจุบัน: %1$s</string>
     <string name="playlist_resume">เล่นต่อ</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">เพลงนี้ยังไม่มีแท็ก</string>
     <string name="song_tags_empty_multi">เพลงเหล่านี้ไม่มีแท็กร่วมกัน</string>
     <string name="add_tag_button">+ เพิ่ม</string>
+    <string name="create_tag_button">+ สร้างใหม่</string>
     <string name="remove_tag">นำแท็กออก</string>
     <string name="tag_picker_title">เพิ่มแท็ก</string>
     <string name="tag_picker_search_hint">ค้นหาแท็ก</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">เล่นเพลงแบบสุ่ม</string>
     <string name="dialog_cancel">ยกเลิก</string>
     <string name="dialog_ok">ตกลง</string>
-    <string name="dialog_yes">ใช่</string>
-    <string name="dialog_no">ไม่</string>
     <string name="settings_title">การตั้งค่า</string>
     <string name="settings_back">ปิดการตั้งค่า</string>
     <string name="settings_audio_section_title">การตั้งค่าเสียง</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">เปิดหรือปิดโฟลเดอร์ย่อยนี้</string>
     <string name="settings_greylist_delete_desc">นำออกจากรายการสีเทา</string>
     <string name="settings_greylist_remove_confirm">นำ <b>^1</b> ออกจากรายการสีเทาใช่ไหม</string>
-    <string name="settings_greylist_empty">คุณยังไม่ได้เพิ่มโฟลเดอร์ย่อย</string>
     <string name="settings_add_all_lyrics_title">การตั้งค่าเพิ่มเติม</string>
     <string name="settings_artist_grouping_title">รวมกลุ่มศิลปินที่มีเพลง N เพลงหรือน้อยกว่า</string>
     <string name="settings_refresh_library">อัปเดตคลังเพลง</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">สิ่งที่คุณฟังมากที่สุดในปีนี้</string>
     <string name="settings_recount_open">ดู UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">ความเป็นส่วนตัว</string>
+    <string name="settings_hermetic_mode_title">โหมดปิดผนึก</string>
+    <string name="settings_hermetic_mode_subtitle">ตัวเลือกนี้จะปิดการสื่อสารทั้งหมดระหว่าง UltiMusic กับภายนอก ช่วยปกป้องข้อมูลของคุณอย่างเต็มที่ แต่จะใช้ฟีเจอร์ที่ต้องอาศัยการสื่อสารนี้ไม่ได้</string>
+    <string name="hermetic_mode_blocked">ฟีเจอร์นี้ใช้ไม่ได้เมื่อเปิดโหมดปิดผนึก</string>
+    <string name="ipod_lyrics_hermetic_hint">คุณเพิ่มเนื้อเพลงได้โดยแตะปุ่มดินสอ</string>
+    <string name="field_lyrics_hint_hermetic">พิมพ์ที่นี่</string>
+    <string name="settings_privacy_policy">ดูนโยบายความเป็นส่วนตัว</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">ลองดู UltiMusic Recount ปี %d ของคุณไหม</string>
     <string name="recount_reminder_text">ดูว่าคุณฟังอะไรมากที่สุดในปีนี้</string>

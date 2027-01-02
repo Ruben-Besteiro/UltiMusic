@@ -3,14 +3,14 @@ package com.untar.ultimusic.testing
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import com.untar.ultimusic.data.CollectionShuffleStore
+import com.untar.ultimusic.data.PlaylistHistoryStore
+import com.untar.ultimusic.data.PlaylistResumeStore
+import com.untar.ultimusic.data.RepeatMode
+import com.untar.ultimusic.data.RepeatModeStore
 import com.untar.ultimusic.playback.PlaybackService
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
-import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Duration
@@ -64,6 +64,21 @@ class TestPlayer(private val context: Context) {
     fun waitForSound() = waitUntil {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
         view.isPlaying.value
+    }
+
+    /**
+     * Deja la canción en pausa y al principio. El audio simulado a veces llega de golpe al final: el botón de
+     * pausa pulsado mientras se vuelve a cargar la pondría a sonar, y parada al final se da por acabada.
+     */
+    fun pause() {
+        waitForSound()
+        val player = service!!.get().sessions.single().player
+        waitUntil {
+            player.pause()
+            player.seekTo(0)
+            settle()
+            !player.playWhenReady && !view.isPlaying.value && player.currentPosition == 0L
+        }
     }
 
     /** Busca una posición en la canción que suena (hasta que no ha cargado no se puede). */

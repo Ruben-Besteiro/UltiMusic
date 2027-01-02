@@ -9,7 +9,6 @@
     <string name="tab_genres">शैलियाँ</string>
     <string name="tab_tags">टैग</string>
     <string name="tab_playlists">सूचियाँ</string>
-    <string name="action_menu">मेन्यू</string>
     <string name="action_search">खोजें</string>
     <string name="action_more">और विकल्प</string>
     <string name="action_sort">क्रमबद्ध करें</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">क्वेरी ने कोई पंक्ति नहीं लौटाई।</string>
     <string name="sql_done">कमांड चलाई गई।</string>
     <string name="sql_done_changes">कमांड चलाई गई। प्रभावित पंक्तियाँ: %1$d।</string>
-    <string name="shuffle_title">यादृच्छिक चुनें</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">गाने के और विकल्प</string>
     <string name="add_to_queue">कतार में जोड़ें</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">शीर्षक और कलाकार</string>
     <string name="lyrics_suggestions_badge_synced">सिंक किए गए</string>
     <string name="lyrics_suggestions_badge_duration_match">अवधि मेल खाती है</string>
-    <string name="album_editor_title">एल्बम संपादक</string>
     <string name="album_editor_title_required">एल्बम का शीर्षक खाली नहीं रह सकता</string>
     <string name="field_album_title">एल्बम का शीर्षक</string>
     <string name="field_title">शीर्षक</string>
@@ -228,7 +225,7 @@
     <string name="field_language">भाषा</string>
     <string name="field_comment">टिप्पणी</string>
     <string name="field_video_url">वीडियो URL</string>
-    <string name="field_video_url_hint">लिंक पेस्ट करें, या YouTube पर वीडियो क्लिप चुनने के लिए आवर्धक लेंस पर टैप करें। अगर इसे खाली छोड़ दें, तो पहली बार वीडियो मोड चालू करने पर iPod आपको इसे चुनने देगा</string>
+    <string name="field_video_url_hint">लिंक पेस्ट करें, या YouTube पर वीडियो क्लिप चुनने के लिए आवर्धक लेंस पर टैप करें। अगर इसे खाली छोड़ दें, तो पहली बार वीडियो मोड चालू करने पर UltiMusicPod आपको इसे चुनने देगा</string>
     <string name="field_video_url_open">खोलें</string>
     <string name="field_track_number">ट्रैक नं.</string>
     <string name="field_disc_number">डिस्क नं.</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">ऑडियो और वीडियो के बीच बदलें</string>
     <string name="ipod_lyrics_expand">और देखें</string>
     <string name="ipod_lyrics_collapse">कम देखें</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">बोलों का सिस्टम की भाषा में अनुवाद करें</string>
     <string name="ipod_translate_lyrics_failed">बोलों का अनुवाद नहीं हो सका</string>
     <string name="ipod_translate_lyrics_working">बोलों का अनुवाद हो रहा है…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">बोल ऑफ़सेट</string>
     <string name="lyrics_offset_subtitle">बोलों को आगे करने के लिए धनात्मक और पीछे करने के लिए ऋणात्मक रखें</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">अभी कोई सूची नहीं है। सूचियाँ इस तरह बनाई गई हैं कि अनंत रूप से बढ़ती रहें और बिना दोहराए क्रम से चलें</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">सूची के और विकल्प</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">क्या सूची <b>^1</b> हटाएँ? ऑडियो फ़ाइलों को छुआ नहीं जाएगा</string>
     <string name="playlist_add_button">सूची बनाएँ</string>
     <string name="playlist_reorder_desc">क्रम बदलने के लिए खींचें</string>
-    <string name="playlist_name_taken">इस नाम की सूची पहले से मौजूद है</string>
-    <string name="playlist_empty">यह सूची खाली है</string>
     <string name="add_to_playlist_title">सूची में जोड़ें</string>
     <string name="playlist_current_song">मौजूदा गाना: %1$s</string>
     <string name="playlist_resume">जारी रखें</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">इस गाने के अभी कोई टैग नहीं हैं</string>
     <string name="song_tags_empty_multi">इन गानों में कोई साझा टैग नहीं है</string>
     <string name="add_tag_button">+ जोड़ें</string>
+    <string name="create_tag_button">+ नया बनाएँ</string>
     <string name="remove_tag">टैग हटाएँ</string>
     <string name="tag_picker_title">टैग जोड़ें</string>
     <string name="tag_picker_search_hint">टैग खोजें</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">कोई यादृच्छिक गाना चलाएँ</string>
     <string name="dialog_cancel">रद्द करें</string>
     <string name="dialog_ok">ठीक है</string>
-    <string name="dialog_yes">हाँ</string>
-    <string name="dialog_no">नहीं</string>
     <string name="settings_title">सेटिंग्स</string>
     <string name="settings_back">सेटिंग्स बंद करें</string>
     <string name="settings_audio_section_title">ऑडियो सेटिंग्स</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">इस सबफ़ोल्डर को चालू या बंद करें</string>
     <string name="settings_greylist_delete_desc">ग्रे सूची से हटाएँ</string>
     <string name="settings_greylist_remove_confirm">क्या <b>^1</b> को ग्रे सूची से हटाएँ?</string>
-    <string name="settings_greylist_empty">आपने अभी तक कोई सबफ़ोल्डर नहीं जोड़ा है</string>
     <string name="settings_add_all_lyrics_title">अतिरिक्त सेटिंग्स</string>
     <string name="settings_artist_grouping_title">N या उससे कम गानों वाले कलाकारों को समूहित करें</string>
     <string name="settings_refresh_library">लाइब्रेरी अपडेट करें</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">इस साल आपने सबसे ज़्यादा क्या सुना</string>
     <string name="settings_recount_open">UltiMusic Recount देखें</string>
+    <string name="settings_privacy_section_title">निजता</string>
+    <string name="settings_hermetic_mode_title">सीलबंद मोड</string>
+    <string name="settings_hermetic_mode_subtitle">इससे UltiMusic और बाहरी दुनिया के बीच सारा संपर्क बंद हो जाएगा। आपका डेटा ज़्यादा से ज़्यादा सुरक्षित रहेगा, लेकिन इस संपर्क का इस्तेमाल करने वाली सुविधाएँ काम नहीं करेंगी</string>
+    <string name="hermetic_mode_blocked">सीलबंद मोड चालू होने पर यह सुविधा उपलब्ध नहीं है</string>
+    <string name="ipod_lyrics_hermetic_hint">आप पेंसिल बटन पर टैप करके बोल जोड़ सकते हैं</string>
+    <string name="field_lyrics_hint_hermetic">इन्हें यहाँ लिखें</string>
+    <string name="settings_privacy_policy">निजता नीति देखें</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">क्यों न अपना %d का UltiMusic Recount देखें?</string>
     <string name="recount_reminder_text">देखें कि इस साल आपने सबसे ज़्यादा क्या सुना</string>

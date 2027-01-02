@@ -1,8 +1,8 @@
 package com.untar.ultimusic.playback.playbackservice
 
+import com.untar.ultimusic.data.CollectionShuffleStore
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
-import com.untar.ultimusic.util.CollectionShuffleStore
 
 /**
  * Cola que CRECE de una en una: la de un artista, un género o una etiqueta (ver [PlayQueue]).

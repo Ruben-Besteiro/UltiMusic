@@ -1,5 +1,6 @@
 package com.untar.ultimusic.ui.library
 
+import android.widget.TextView
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
@@ -20,6 +21,7 @@ import com.untar.ultimusic.model.TagSummary
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
+import com.untar.ultimusic.ui.common.followImageColor
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import kotlinx.coroutines.launch
 
@@ -40,7 +42,8 @@ class TagsFragment : Fragment(R.layout.fragment_tags) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerLibrary)
         val createButton = view.findViewById<FloatingActionButton>(R.id.btnCreateTag)
-        val emptyView = view.findViewById<View>(R.id.emptyView)
+        val emptyView = view.findViewById<TextView>(R.id.emptyView)
+        emptyView.followImageColor(viewLifecycleOwner)
 
         val adapter = TagsAdapter(
             onTagClick = { tag -> CollectionDetailDialogFragment.showTag(this, tag.id) },

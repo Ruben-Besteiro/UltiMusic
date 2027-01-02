@@ -10,12 +10,7 @@ import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
 import com.untar.ultimusic.services.youtube.YouTubeStatsRefresh
 import com.untar.ultimusic.ui.CollectionKind
 import com.untar.ultimusic.recount.RecountReminder
-import com.untar.ultimusic.util.CollectionShuffleStore
 import com.untar.ultimusic.model.LibraryTab
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import com.untar.ultimusic.model.SortDirection
 import com.untar.ultimusic.model.SortField
 import com.untar.ultimusic.model.SortOption

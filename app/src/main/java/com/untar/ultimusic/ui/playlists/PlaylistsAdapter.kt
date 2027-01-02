@@ -7,10 +7,10 @@ import android.widget.ImageButton
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.untar.ultimusic.data.PlaylistHistoryStore
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.text.TimeFormat
 import com.untar.ultimusic.model.PlaylistSummary
-import com.untar.ultimusic.util.PlaylistHistoryStore
 
 /**
  * Lista de listas. Cada fila enseña el nombre, debajo "N canciones | duración" y, si ya sonó algo

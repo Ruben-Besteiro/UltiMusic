@@ -47,8 +47,8 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Artista sobre el que se pidió la discografía, para poder repetir la carga con [retry] sin
      *  que quien llame tenga que volver a pasar los argumentos. [albumTitle] solo tiene valor
-     *  cuando se pide desde la ficha de un ÁLBUM (ver [load]): acota el catálogo del artista a
-     *  ese único álbum en vez de enseñarlos todos. */
+     *  cuando se pide desde la ficha de un ÁLBUM (ver [load]): solo se pide ese álbum, no todos
+     *  los del artista. */
     private var target: Triple<Long, String, String?>? = null
 
     /** Lanza la carga la PRIMERA vez que se llama; si el sistema recrea el diálogo (p. ej. al girar
@@ -66,21 +66,14 @@ class DiscographyViewModel(app: Application) : AndroidViewModel(app) {
         val (artistId, artistName, albumTitle) = target ?: return
         viewModelScope.launch {
             _state.value = LoadingState.Loading
-            val result = runCatching { MusicBrainzApi.discography(artistName) }
+            val result = runCatching { MusicBrainzApi.discography(artistName, albumTitle) }
             _state.value = result.fold(
                 onSuccess = { albums ->
-                    // Con albumTitle (ficha de álbum) se acota el catálogo entero del artista a
-                    // ese único álbum, mismo emparejamiento parcial que crossReference más abajo.
-                    val scoped = if (albumTitle != null) {
-                        albums.filter { TextMatch.looselyEqual(it.title, albumTitle) }
-                    } else {
-                        albums
-                    }
-                    if (scoped.isEmpty()) {
+                    if (albums.isEmpty()) {
                         LoadingState.Empty
                     } else {
                         val deviceSongs = repository.artistSongs(artistId).first()
-                        LoadingState.Success(scoped.map { it.crossReference(deviceSongs) })
+                        LoadingState.Success(albums.map { it.crossReference(deviceSongs) })
                     }
                 },
                 onFailure = { LoadingState.Error }

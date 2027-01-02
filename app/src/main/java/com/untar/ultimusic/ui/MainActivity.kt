@@ -27,6 +27,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.untar.ultimusic.R
 import com.untar.ultimusic.data.libraryrepository.LibraryRepository
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import com.untar.ultimusic.helpers.songs.SongMenu
 import com.untar.ultimusic.helpers.views.SystemBars
 import com.untar.ultimusic.model.LibraryTab
@@ -315,6 +316,7 @@ class MainActivity : AppCompatActivity() {
      * dos si se toca el botón dos veces seguidas antes de que aparezca el primero. */
     private fun showPreviewSearch() {
         if (supportFragmentManager.findFragmentByTag(PreviewSearchDialogFragment.TAG) != null) return
+        if (blockedByHermeticMode()) return
         PreviewSearchDialogFragment.newInstance()
             .show(supportFragmentManager, PreviewSearchDialogFragment.TAG)
     }

@@ -5,8 +5,11 @@ import android.view.View
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.textfield.TextInputLayout
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.data.LyricsAutoFetcher
+import com.untar.ultimusic.helpers.views.Keyboard
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.services.mlkit.LanguageDetector
 import com.untar.ultimusic.ui.editor.LyricsSuggestionsDialogFragment
@@ -30,6 +33,11 @@ class LyricsEditor(
         // La lupa abre el buscador de lrclib.net (ver [LyricsSuggestionsDialogFragment]); al elegir una
         // letra se rellena con ella.
         view.findViewById<View>(R.id.btnSearchLyrics).setOnClickListener { openPicker() }
+        // Con el modo hermético la lupa no busca, así que no se propone.
+        if (HermeticModePreferences.isOn) {
+            view.findViewById<TextInputLayout>(R.id.lyricsLayout).helperText =
+                view.context.getString(R.string.field_lyrics_hint_hermetic)
+        }
 
         // La letra hace scroll por dentro (maxLines): sin esto el ScrollView del editor se queda el
         // gesto y la caja nunca se desplaza. Solo se lo pedimos al padre si la caja puede moverse.
@@ -76,10 +84,17 @@ class LyricsEditor(
         }
     }
 
+    /** Pone el cursor en la letra y saca el teclado; el editor la centra solo al enfocarla. */
+    fun focus() {
+        // Al siguiente fotograma: con el formulario recién rellenado aún no se sabe dónde queda cada campo.
+        form.lyrics.post { Keyboard.show(form.lyrics) }
+    }
+
     /**
      * Deduce el idioma a partir de [lyrics] con [LanguageDetector] y lo vuelca en el campo Idioma.
      * Letra vacía limpia el campo sin más (no hay de dónde deducir nada); si ML Kit no consigue
-     * decidirse, también lo deja vacío en vez de dejar el idioma de una letra anterior.
+     * decidirse, también lo deja vacío en vez de dejar el idioma de una letra anterior. Con el modo
+     * hermético no se puede deducir, así que se conserva el que haya.
      *
      * La detección es asíncrona: para cuando responde, la letra pudo haber cambiado otra vez (o el
      * editor pudo haberse cerrado), así que el resultado solo se aplica si la caja sigue
@@ -91,6 +106,7 @@ class LyricsEditor(
             multiValues.write(form.language, "")
             return
         }
+        if (!LanguageDetector.isAvailable) return
         LanguageDetector.detect(text) { language ->
             if (fragment.isAdded && form.lyrics.text.toString().trim() == text) {
                 multiValues.write(form.language, language.orEmpty())

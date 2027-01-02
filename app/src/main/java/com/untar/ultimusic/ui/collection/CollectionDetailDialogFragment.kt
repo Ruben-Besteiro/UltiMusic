@@ -16,6 +16,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.untar.ultimusic.data.PlaylistResumeStore
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.helpers.dialogs.NameDialog
@@ -37,7 +38,6 @@ import com.untar.ultimusic.ui.library.TagsViewModel
 import com.untar.ultimusic.ui.playlists.AddSongsToPlaylistDialogFragment
 import com.untar.ultimusic.ui.playlists.PlaylistsViewModel
 import com.untar.ultimusic.model.LibraryTab
-import com.untar.ultimusic.util.PlaylistResumeStore
 import com.untar.ultimusic.helpers.songs.joinNonBlank
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
  * [com.untar.ultimusic.ui.library.TagsFragment] y
  * [com.untar.ultimusic.ui.playlists.PlaylistsFragment]): aquí se elige qué sonará, y tocar una fila
  * empieza a reproducir la colección de una — la ventana del iPod, si se abre después, solo refleja
- * lo que ya está sonando (ver [com.untar.ultimusic.ui.player.IPodDialogFragment]).
+ * lo que ya está sonando (ver [com.untar.ultimusic.ui.ipod.IPodDialogFragment]).
  *
  * Lo que comparte con la ficha de un álbum o artista está en [SongListDialogFragment].
  */

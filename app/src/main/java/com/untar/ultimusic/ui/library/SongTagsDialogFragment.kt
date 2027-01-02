@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
 /**
  * Etiquetas de una canción (ver menú de 3 puntos "Editar etiquetas" y el botón "Ver etiquetas" del
  * iPod): cada una como una "salchicha" (ver [TagsAdapter]/item_tag.xml) con una X para quitarla si
- * es eliminable, y debajo un botón "+ Añadir" que abre [TagPickerDialogFragment].
+ * es eliminable, y debajo dos botones: "+ Añadir", que abre [TagPickerDialogFragment], y "+ Crear
+ * nueva", que abre [TagEditorDialogFragment] y pone aquí la etiqueta recién creada.
  *
  * Patrón `AddToPlaylistDialogFragment` (`onCreateDialog` + `AlertDialog`), no el de pantalla completa
  * de [com.untar.ultimusic.ui.editor.metadataeditor.MetadataEditorDialogFragment].
@@ -78,6 +79,13 @@ class SongTagsDialogFragment : DialogFragment() {
         emptyView.setText(if (isMultiEdit) R.string.song_tags_empty_multi else R.string.song_tags_empty)
         val btnAddTag = content.findViewById<TextView>(R.id.btnAddTag)
         btnAddTag.setOnClickListener { showTagPicker() }
+        content.findViewById<TextView>(R.id.btnCreateSongTag).setOnClickListener { showTagCreator() }
+        childFragmentManager.setFragmentResultListener(TagEditorDialogFragment.RESULT_KEY, this) { _, bundle ->
+            onTagCreated(
+                bundle.getString(TagEditorDialogFragment.RESULT_NAME).orEmpty(),
+                bundle.getInt(TagEditorDialogFragment.RESULT_COLOR)
+            )
+        }
 
         if (isMultiEdit) {
             childFragmentManager.setFragmentResultListener(TagPickerDialogFragment.RESULT_KEY, this) { _, bundle ->
@@ -107,19 +115,35 @@ class SongTagsDialogFragment : DialogFragment() {
         picker.show(childFragmentManager, TagPickerDialogFragment.TAG)
     }
 
-    /** Respuesta de [TagPickerDialogFragment] en modo selección múltiple: la etiqueta elegida se
-     *  añade en LOCAL a [pendingTags] (nada de Room todavía, ver [applyMultiChanges]) y se repinta. */
-    private fun onTagPickedForSelection(bundle: Bundle) {
-        val id = bundle.getLong(TagPickerDialogFragment.RESULT_TAG_ID)
-        val tag = TagSummary(
-            id = id,
-            name = bundle.getString(TagPickerDialogFragment.RESULT_TAG_NAME).orEmpty(),
-            colorArgb = bundle.getInt(TagPickerDialogFragment.RESULT_TAG_COLOR),
-            songCount = 0,
-            totalDuration = 0L,
-            systemKey = bundle.getString(TagPickerDialogFragment.RESULT_TAG_SYSTEM_KEY)
-        )
-        pendingTags[id] = tag
+    private fun showTagCreator() {
+        if (childFragmentManager.findFragmentByTag(TagEditorDialogFragment.TAG) != null) return
+        TagEditorDialogFragment.newCreateForResult().show(childFragmentManager, TagEditorDialogFragment.TAG)
+    }
+
+    /** Respuesta de [TagEditorDialogFragment]: la etiqueta se crea ya, y se le pone a la canción. Con
+     *  varias canciones queda pendiente hasta "Aceptar", igual que una elegida de la lista. */
+    private fun onTagCreated(name: String, color: Int) {
+        if (!isMultiEdit) {
+            tagsViewModel.createTag(name, color, songIds.toList())
+            return
+        }
+        lifecycleScope.launch {
+            tagsViewModel.createPendingTag(name, color)?.let { id -> addPending(id, name, color, systemKey = null) }
+        }
+    }
+
+    /** Respuesta de [TagPickerDialogFragment] en modo selección múltiple. */
+    private fun onTagPickedForSelection(bundle: Bundle) = addPending(
+        id = bundle.getLong(TagPickerDialogFragment.RESULT_TAG_ID),
+        name = bundle.getString(TagPickerDialogFragment.RESULT_TAG_NAME).orEmpty(),
+        color = bundle.getInt(TagPickerDialogFragment.RESULT_TAG_COLOR),
+        systemKey = bundle.getString(TagPickerDialogFragment.RESULT_TAG_SYSTEM_KEY)
+    )
+
+    /** Añade la etiqueta en LOCAL a [pendingTags] (sin ponérsela a nadie todavía, ver
+     *  [applyMultiChanges]) y repinta. */
+    private fun addPending(id: Long, name: String, color: Int, systemKey: String?) {
+        pendingTags[id] = TagSummary(id, name, color, songCount = 0, totalDuration = 0L, systemKey = systemKey)
         renderMulti()
     }
 

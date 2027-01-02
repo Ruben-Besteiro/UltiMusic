@@ -9,7 +9,6 @@
     <string name="tab_genres">Janrlar</string>
     <string name="tab_tags">Teglar</string>
     <string name="tab_playlists">Roʻyxatlar</string>
-    <string name="action_menu">Menyu</string>
     <string name="action_search">Qidirish</string>
     <string name="action_more">Boshqa amallar</string>
     <string name="action_sort">Saralash</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Soʻrov hech qanday qator qaytarmadi.</string>
     <string name="sql_done">Buyruq bajarildi.</string>
     <string name="sql_done_changes">Buyruq bajarildi. Taʼsirlangan qatorlar: %1$d.</string>
-    <string name="shuffle_title">Tasodifiy tanlash</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Qoʻshiqning boshqa amallari</string>
     <string name="add_to_queue">Navbatga qoʻshish</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Nom va ijrochi</string>
     <string name="lyrics_suggestions_badge_synced">Sinxronlangan</string>
     <string name="lyrics_suggestions_badge_duration_match">Davomiyligi mos</string>
-    <string name="album_editor_title">Albom muharriri</string>
     <string name="album_editor_title_required">Albom nomi boʻsh boʻlishi mumkin emas</string>
     <string name="field_album_title">Albom nomi</string>
     <string name="field_title">Nomi</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Til</string>
     <string name="field_comment">Izoh</string>
     <string name="field_video_url">Video URL manzili</string>
-    <string name="field_video_url_hint">Havolani joylashtiring yoki YouTube’dan videoklipni tanlash uchun lupani bosing. Agar boʻsh qoldirsangiz, video rejimini birinchi marta yoqqaningizda iPod uni tanlashga imkon beradi</string>
+    <string name="field_video_url_hint">Havolani joylashtiring yoki YouTube’dan videoklipni tanlash uchun lupani bosing. Agar boʻsh qoldirsangiz, video rejimini birinchi marta yoqqaningizda UltiMusicPod uni tanlashga imkon beradi</string>
     <string name="field_video_url_open">Ochish</string>
     <string name="field_track_number">Trek raqami</string>
     <string name="field_disc_number">Disk raqami</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Audio va video oʻrtasida almashtirish</string>
     <string name="ipod_lyrics_expand">Koʻproq</string>
     <string name="ipod_lyrics_collapse">Kamroq</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Qoʻshiq matnini tizim tiliga tarjima qilish</string>
     <string name="ipod_translate_lyrics_failed">Qoʻshiq matnini tarjima qilib boʻlmadi</string>
     <string name="ipod_translate_lyrics_working">Matn tarjima qilinmoqda…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Matnni siljitish</string>
     <string name="lyrics_offset_subtitle">Matnni oldinroq chiqarish uchun musbat, kechroq chiqarish uchun manfiy qiymat kiriting</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Hozircha birorta ham roʻyxat yoʻq. Roʻyxatlar cheksiz kengayib borish va takrorlanmasdan ketma-ket ijro etilish uchun moʻljallangan</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Roʻyxatning boshqa amallari</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm"><b>^1</b> roʻyxati oʻchirilsinmi? Audio fayllarga tegilmaydi</string>
     <string name="playlist_add_button">Roʻyxat yaratish</string>
     <string name="playlist_reorder_desc">Tartibni oʻzgartirish uchun torting</string>
-    <string name="playlist_name_taken">Bunday nomli roʻyxat allaqachon mavjud</string>
-    <string name="playlist_empty">Bu roʻyxat boʻsh</string>
     <string name="add_to_playlist_title">Roʻyxatga qoʻshish</string>
     <string name="playlist_current_song">Joriy qoʻshiq: %1$s</string>
     <string name="playlist_resume">DAVOM ETTIRISH</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Bu qoʻshiqda hali teg yoʻq</string>
     <string name="song_tags_empty_multi">Bu qoʻshiqlarda umumiy teg yoʻq</string>
     <string name="add_tag_button">+ Qoʻshish</string>
+    <string name="create_tag_button">+ Yangi yaratish</string>
     <string name="remove_tag">Tegni olib tashlash</string>
     <string name="tag_picker_title">Teg qoʻshish</string>
     <string name="tag_picker_search_hint">Teglarni qidirish</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Tasodifiy qoʻshiqni ijro etish</string>
     <string name="dialog_cancel">Bekor qilish</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Ha</string>
-    <string name="dialog_no">Yoʻq</string>
     <string name="settings_title">Sozlamalar</string>
     <string name="settings_back">Sozlamalarni yopish</string>
     <string name="settings_audio_section_title">Ovoz sozlamalari</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Bu ichki jildni yoqish yoki oʻchirish</string>
     <string name="settings_greylist_delete_desc">Kulrang roʻyxatdan olib tashlash</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b> kulrang roʻyxatdan olib tashlansinmi?</string>
-    <string name="settings_greylist_empty">Hali birorta ham ichki jild qoʻshmadingiz</string>
     <string name="settings_add_all_lyrics_title">Qoʻshimcha sozlamalar</string>
     <string name="settings_artist_grouping_title">N ta yoki undan kam qoʻshigʻi bor ijrochilarni guruhlash</string>
     <string name="settings_refresh_library">Fonotekani yangilash</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Bu yil eng koʻp tinglaganlaringiz</string>
     <string name="settings_recount_open">UltiMusic Recount’ni koʻrish</string>
+    <string name="settings_privacy_section_title">Maxfiylik</string>
+    <string name="settings_hermetic_mode_title">Germetik rejim</string>
+    <string name="settings_hermetic_mode_subtitle">Bu UltiMusic va tashqi dunyo oʻrtasidagi barcha aloqani oʻchiradi: maʼlumotlaringiz imkon qadar himoyalanadi, lekin bu aloqadan foydalanadigan funksiyalar ishlamaydi</string>
+    <string name="hermetic_mode_blocked">Germetik rejim yoqilganda bu funksiya mavjud emas</string>
+    <string name="ipod_lyrics_hermetic_hint">Qalam tugmasini bosib qoʻshiq matnini qoʻshishingiz mumkin</string>
+    <string name="field_lyrics_hint_hermetic">Uni shu yerga yozing</string>
+    <string name="settings_privacy_policy">Maxfiylik siyosatini koʻrish</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">%d-yil uchun UltiMusic Recount’ingizni koʻrib chiqmaysizmi?</string>
     <string name="recount_reminder_text">Bu yil eng koʻp nimani tinglaganingizni koʻring</string>

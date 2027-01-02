@@ -1,5 +1,6 @@
 package com.untar.ultimusic.model
 
+import com.untar.ultimusic.helpers.text.containsName
 import com.untar.ultimusic.covers.CoverRef
 
 /**
@@ -24,7 +25,7 @@ data class AlbumSummary(
     /** True si [artistName] (lista separada por comas, como en el resto de la app) incluye a
      *  [name] como uno de sus artistas, no como trozo de otro nombre. */
     fun hasArtist(name: String): Boolean =
-        artistName.orEmpty().split(',').any { it.trim().equals(name.trim(), ignoreCase = true) }
+        artistName.orEmpty().split(',').containsName(name)
 
     override val sortName: String get() = title
     override val sortDuration: Long get() = totalDuration

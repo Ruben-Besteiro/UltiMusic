@@ -72,7 +72,7 @@
                 app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.UltiMusic.Cover" />
 
             <!-- Reproductor de YouTube: ocupa todo topBox. En modo vídeo topBox deja de ser
-                 cuadrado y pasa a 16:9 (ver animateAspectRatio en IPodDialogFragment), así
+                 cuadrado y pasa a 16:9 (ver animateAspectRatio en IPodVideo), así
                  que match_parent encaja exacto, sin bandas que dejar. Antes era wrap_content +
                  centrado verticalmente, pero el WebView interno no siempre respeta ese tamaño
                  (el contenido tarda en asentarse), y eso dejaba el recorte de esquinas
@@ -116,7 +116,7 @@
                 android:visibility="gone" />
 
             <!-- Aviso DENTRO de la cola, justo debajo de la fila que suena (ver
-                 IPodDialogFragment.updateInfoBox): solo se ve cuando la canción actual es la ÚNICA
+                 IPodQueue.updateInfo): solo se ve cuando la canción actual es la ÚNICA
                  de una cola suelta, antes de que se alargue sola. Va después de queueList para
                  dibujarse encima de su velo; no es clicable, así que los toques (y el scroll) siguen
                  llegando a la lista. El margen superior deja libre la primera fila (item_queue_song:
@@ -156,7 +156,7 @@
         <!-- Un único recuadro con el título de la canción y, debajo, "Artista | Álbum | Año". -->
 
         <!-- Título + subtítulo de la canción en modo carátula, o el aviso de la cola/lista (en
-             tvMeta, con tvTitle oculto) en ese otro modo — ver IPodDialogFragment.updateInfoBox.
+             tvMeta, con tvTitle oculto) en ese otro modo — ver IPodQueue.updateInfo.
              minHeight en vez de wrap_content y gravity="center_vertical": así la caja mide SIEMPRE
              lo mismo en los dos modos (el aviso de la cola es más largo que título+subtítulo y puede
              llegar a ocupar sus 2 líneas, ver tvMeta) y su contenido, sea el que sea, se centra
@@ -197,7 +197,7 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- En modo vídeo se oculta ENTERA (ver IPodDialogFragment.startVideo/exitVideo), no solo
+        <!-- En modo vídeo se oculta ENTERA (ver IPodVideo.start/exit), no solo
              ipodProgress: con la barra fuera pero tvPosition/tvDuration a la vista, los dos números
              quedaban pegados uno al otro sin nada que los separe (p.ej. "0:043:29").
              Dirección fija LTR, como buttonRow: el tiempo avanza de izquierda a derecha también en
@@ -298,11 +298,11 @@
                     app:tint="@color/um_gold" />
             </FrameLayout>
 
-            <!-- En modo vídeo se oculta la celda ENTERA (ver IPodDialogFragment.startVideo/exitVideo),
+            <!-- En modo vídeo se oculta la celda ENTERA (ver IPodVideo.start/exit),
                  no solo el botón: así el LinearLayout reparte el ancho entre las 4 celdas restantes
                  en vez de dejar un hueco vacío donde iba esta -y de paso, con una celda de menos, les
                  toca más ancho a las otras cuatro, que crecen para no dejar más separación entre
-                 ellas de la que había con las 5 (ver [IPodDialogFragment.resizeRowButtons]). -->
+                 ellas de la que había con las 5 (ver IPodDialogFragment). -->
             <FrameLayout
                 android:id="@+id/btnPlayPauseCell"
                 android:layout_width="0dp"
@@ -372,7 +372,7 @@
             android:layout_marginBottom="4dp"
             android:layout_weight="1">
 
-            <!-- Lo rellena IPodDialogFragment.onViewCreated con Song.lyrics, una fila por línea (ver
+            <!-- Lo rellena IPodLyrics con Song.lyrics, una fila por línea (ver
                  IPodLyricsAdapter); si la canción no tiene letra guardada se queda vacío (la busca
                  sola LyricsAutoFetcher, y si no, el lápiz de abajo). Es un RecyclerView (no un
                  NestedScrollView con un TextView, como antes) porque con letra sincronizada hace
@@ -390,7 +390,7 @@
 
             <!-- Botón superior izquierdo: pasa la letra a la escritura del idioma de la app (ver
                  LyricsRomanizer): "A" en idiomas de alfabeto latino, "ア" en japonés, "ㄅ" en chino
-                 (el glifo lo pone IPodDialogFragment). Empieza oculto; solo se muestra si la letra
+                 (el glifo lo pone IPodLyrics). Empieza oculto; solo se muestra si la letra
                  tiene alguna escritura ajena a la de destino. -->
             <TextView
                 android:id="@+id/btnRomanizeLyrics"
@@ -409,7 +409,7 @@
                 android:visibility="gone" />
 
             <!-- Botón superior derecho: la interrogación que traduce la letra al idioma del
-                 sistema (ver IPodDialogFragment/LyricsTranslator). Empieza oculto; solo se muestra
+                 sistema (ver IPodLyrics/LyricsTranslator). Empieza oculto; solo se muestra
                  si el idioma detectado de la canción no es el del sistema Y hay letra que traducir. -->
             <ImageView
                 android:id="@+id/btnTranslateLyrics"
@@ -481,7 +481,7 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <!-- Regla de desplazamiento vídeo/audio del modo vídeo (ver IPodDialogFragment.startVideo /
+        <!-- Regla de desplazamiento vídeo/audio del modo vídeo (ver IPodVideo.start /
              ValueRuler.onReleased): mismo aspecto que infoBox (fondo y contorno ipod_info_box) pero
              sin título y wrap_content. Solo se ve en modo vídeo. La cifra exacta de la derecha es
              editable a mano, igual que offsetValue en el editor de metadatos (ver

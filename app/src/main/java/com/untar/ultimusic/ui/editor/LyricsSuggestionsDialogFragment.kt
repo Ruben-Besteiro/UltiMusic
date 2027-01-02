@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
  * corregirlo y relanzar la búsqueda (botón de lupa o Enter, ver [runManualSearch]).
  *
  * Mismo patrón que [MetadataSuggestionsDialogFragment] (que a su vez sigue el de
- * [com.untar.ultimusic.ui.player.VideoPickerDialogFragment]): un [DialogFragment] a pantalla
+ * [com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment]): un [DialogFragment] a pantalla
  * completa que devuelve su resultado con la API de resultados entre fragmentos
  * (`setFragmentResult`/`setFragmentResultListener`).
  *

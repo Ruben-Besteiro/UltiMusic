@@ -36,7 +36,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/um_on_surface_muted"
+            android:textColor="@color/um_on_background"
             android:textSize="12sp"
             tools:text="12 canciones" />
 

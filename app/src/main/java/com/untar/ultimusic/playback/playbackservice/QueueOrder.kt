@@ -1,9 +1,9 @@
 package com.untar.ultimusic.playback.playbackservice
 
+import com.untar.ultimusic.data.CollectionShuffleStore
+import com.untar.ultimusic.data.PlaylistHistoryStore
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
-import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.PlaylistHistoryStore
 
 /**
  * La cola de un álbum que empieza por [current]: el álbum en su orden (con [current] en su
@@ -46,4 +46,55 @@ internal fun buildListaQueue(songs: List<Song>, playlistName: String, current: S
     val historySet = historyIds.toSet()
     val upcoming = base.filter { it.id != current.id && it.id !in historySet }
     return (already + current + upcoming) to already.size
+}
+
+/** Las canciones de [queue] que están en [base], en el orden de [base]. */
+internal fun inOrderOf(base: List<Song>, queue: List<Song>): List<Song> {
+    val inQueue = queue.associateBy { it.id }
+    return base.mapNotNull { inQueue[it.id] }
+}
+
+/**
+ * La cola de un álbum tras cambiar el aleatorio de los álbumes sin cortar la que suena ([index] en
+ * [queue]). Con él puesto se baraja lo que falta; sin él, el álbum vuelve a su orden, el de [base].
+ * Lo quitado de la cola no vuelve y lo añadido a mano se queda (ver [keepingAdded]).
+ */
+internal fun albumReordered(queue: List<Song>, index: Int, base: List<Song>): List<Song> {
+    val ofAlbum = base.mapTo(HashSet()) { it.id }
+    val played = queue.take(index + 1)
+    val upcoming = queue.drop(index + 1)
+    if (CollectionShuffleStore.isOn(CollectionKind.ALBUM)) {
+        return played + keepingAdded(upcoming, ofAlbum, upcoming.filter { it.id in ofAlbum }.shuffled())
+    }
+    // Suena una añadida a mano, que no tiene sitio en el álbum: solo se ordena lo que falta.
+    if (played.last().id !in ofAlbum) return played + keepingAdded(upcoming, ofAlbum, inOrderOf(base, upcoming))
+    val album = inOrderOf(base, queue)
+    val next = album.indexOfFirst { it.id == played.last().id } + 1
+    return played.filter { it.id !in ofAlbum } + album.take(next) + keepingAdded(upcoming, ofAlbum, album.drop(next))
+}
+
+/**
+ * Lo mismo para una lista: [buildListaQueue] con [songs], sin perder lo que se añadió a mano a [queue]
+ * (lo que no está en [ofList]). Lo añadido que ya ha sonado cuenta como el resto: decide el historial.
+ */
+internal fun listaReordered(
+    queue: List<Song>,
+    index: Int,
+    songs: List<Song>,
+    ofList: Set<Long>,
+    playlistName: String,
+    current: Song
+): Pair<List<Song>, Int> {
+    val playedAdded = queue.take(index).filter { it.id !in ofList }
+    val (built, position) = buildListaQueue(songs + playedAdded, playlistName, current)
+    return (built.take(position + 1) + keepingAdded(queue.drop(index + 1), ofList, built.drop(position + 1))) to position
+}
+
+/**
+ * [rest], lo que falta por sonar ya recolocado, con lo que se añadió a mano a [upcoming] (lo que no está
+ * en [own]): lo que iba justo después de la que suena sigue siendo lo siguiente; lo demás, al final.
+ */
+private fun keepingAdded(upcoming: List<Song>, own: Set<Long>, rest: List<Song>): List<Song> {
+    val next = upcoming.takeWhile { it.id !in own }
+    return next + rest + upcoming.drop(next.size).filter { it.id !in own }
 }

@@ -16,6 +16,7 @@ import com.untar.ultimusic.helpers.lists.sectionLetter
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.ui.common.followImageColor
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -28,6 +29,7 @@ class PeopleFragment : Fragment(R.layout.fragment_library_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerLibrary)
         val emptyView = view.findViewById<TextView>(R.id.emptyView)
+        emptyView.followImageColor(viewLifecycleOwner)
         emptyView.setText(R.string.no_artists)
 
         val adapter = PeopleAdapter(

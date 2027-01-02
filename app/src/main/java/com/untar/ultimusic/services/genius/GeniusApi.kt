@@ -5,6 +5,7 @@ import com.untar.ultimusic.helpers.network.ApiUnauthorizedException
 import com.untar.ultimusic.helpers.network.HttpClient
 import com.untar.ultimusic.helpers.network.HttpJson
 import com.untar.ultimusic.helpers.network.RateLimitGuard
+import com.untar.ultimusic.helpers.network.optText
 import com.untar.ultimusic.helpers.text.TextMatch
 import java.net.URL
 import java.net.URLEncoder
@@ -139,7 +140,7 @@ object GeniusApi {
             SongDetails(
                 artists = song.creditedArtists(),
                 producers = song.optJSONArray("producer_artists").artistNames(),
-                songArtUrl = song.optString("song_art_image_url", null)?.takeIf { it.isNotBlank() }
+                songArtUrl = song.optText("song_art_image_url")
             )
         }.getOrElse { error -> rethrowIfActionable(error) }
     }
@@ -192,8 +193,7 @@ object GeniusApi {
     suspend fun songArtFor(title: String, artist: String): String? = withContext(Dispatchers.IO) {
         if (!isConfigured || title.isBlank()) return@withContext null
         runCatching {
-            findMatchingResult(title, artist)?.optString("song_art_image_url", null)
-                ?.takeIf { it.isNotBlank() }
+            findMatchingResult(title, artist)?.optText("song_art_image_url")
         }.getOrElse { error ->
             if (error is ApiUnauthorizedException && error.invalidToken) GeniusTokenStore.clear()
             null
@@ -228,16 +228,15 @@ object GeniusApi {
      * colaboraciones unidas, "Fulanito & Menganita") o el objeto `primary_artist` (solo el
      * principal). Se prefiere el primero por ser más completo. */
     private fun JSONObject.creditedArtist(): String? =
-        optString("artist_names", null)?.takeIf { it.isNotBlank() }
-            ?: optJSONObject("primary_artist")?.optString("name", null)?.takeIf { it.isNotBlank() }
+        optText("artist_names")
+            ?: optJSONObject("primary_artist")?.optText("name")
 
     /** El artista principal y los colaboradores como nombres sueltos, sin repetir ninguno (Genius
      * a veces lista al principal también entre los `featured_artists`). Ver [SongDetails.artists]
      * sobre por qué esto vale más que la cadena ya pegada de `artist_names`. */
     private fun JSONObject.creditedArtists(): List<String> {
         val names = mutableListOf<String>()
-        optJSONObject("primary_artist")?.optString("name", null)
-            ?.takeIf { it.isNotBlank() }
+        optJSONObject("primary_artist")?.optText("name")
             ?.let { names += it }
         names += optJSONArray("featured_artists").artistNames()
         return names.distinctBy { TextMatch.normalize(it) }
@@ -246,7 +245,7 @@ object GeniusApi {
     private fun JSONArray?.artistNames(): List<String> {
         if (this == null) return emptyList()
         return (0 until length())
-            .mapNotNull { optJSONObject(it)?.optString("name", null) }
+            .mapNotNull { optJSONObject(it)?.optText("name") }
             .filter { it.isNotBlank() }
     }
 

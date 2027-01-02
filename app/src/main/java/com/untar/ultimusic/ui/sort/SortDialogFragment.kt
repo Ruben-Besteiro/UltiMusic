@@ -14,6 +14,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.untar.ultimusic.R
 import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.SongsViewModel
@@ -126,6 +127,7 @@ class SortDialogFragment : DialogFragment() {
                 songsViewModel.songs.value.none { !it.videoUrl.isNullOrBlank() }
             if (checkedId == R.id.sortByPopularity && YouTubeApiKeyStore.key.isEmpty()) {
                 group.check(lastFieldId)
+                if (requireContext().blockedByHermeticMode()) return@setOnCheckedChangeListener
                 if (YouTubeApiKeyStore.shouldOfferSetup) {
                     if (childFragmentManager.findFragmentByTag(YouTubeApiKeyDialogFragment.TAG) == null) {
                         YouTubeApiKeyDialogFragment.newInstance()

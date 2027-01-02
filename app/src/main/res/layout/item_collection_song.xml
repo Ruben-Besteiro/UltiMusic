@@ -92,7 +92,7 @@
             android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/um_on_surface_muted"
+            android:textColor="@color/um_on_background"
             android:textSize="12sp"
             tools:text="Artista A" />
 
@@ -108,7 +108,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/um_on_surface_muted"
+                android:textColor="@color/um_on_background"
                 android:textSize="12sp"
                 tools:text="Álbum A" />
 
@@ -119,7 +119,7 @@
                 android:layout_marginStart="6dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_youtube"
-                android:tint="@color/um_on_surface_muted"
+                android:tint="@color/um_on_background"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -130,7 +130,7 @@
                 android:layout_marginStart="3dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/um_on_surface_muted"
+                android:textColor="@color/um_on_background"
                 android:textSize="12sp"
                 android:visibility="gone"
                 tools:text="123K"

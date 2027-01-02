@@ -17,14 +17,11 @@
     <color name="um_surface">#FF141414</color>
     <color name="um_surface_variant">#FF1F1F1F</color>
     <color name="um_sql_toggle_bg">#FF383838</color>
-    <!-- Los cuatro tonos del acento, que en código salen de DynamicColor (mismo matiz y saturación
-         que um_gold, luminosidad fija): um_gold_dark = DynamicColor.dark (0.115),
-         um_gold_faint = DynamicColor.faint (la mitad del oscuro) y um_gold_light =
-         DynamicColor.light (0.82). Si se cambia um_gold hay que recalcular los otros tres. -->
+    <!-- El acento y su tono oscuro, que en código sale de DynamicColor.dark (mismo matiz y saturación
+         que um_gold, luminosidad fija de 0.115). Si se cambia um_gold hay que recalcular el otro.
+         Los demás tonos (faint, light) solo existen en código. -->
     <color name="um_gold">#FFFBC10E</color>
     <color name="um_gold_dark">#FF3A2C01</color>
-    <color name="um_gold_faint">#FF1D1600</color>
-    <color name="um_gold_light">#FFFEE8A5</color>
     <color name="um_on_background">#FFF2F2F2</color>
     <color name="um_on_surface_muted">#FFB0B0B0</color>
     <color name="um_divider">#FF404040</color>
@@ -49,6 +46,8 @@
          aunque la carátula que suene sea roja o verde. Es el rojo de error de Material sobre fondo
          oscuro, lo bastante claro para leerse encima de um_background. -->
     <color name="um_error">#FFF2B8B5</color>
+    <!-- El del tema oscuro en los dos temas: para errores sobre la foto de fondo si es oscura. -->
+    <color name="um_error_over_dark">#FFF2B8B5</color>
 
     <!-- Colores de borde de las 4 etiquetas predefinidas (ver Migrations.kt.seedDefaultTags): el
          relleno oscuro de su "salchicha" (ver item_tag.xml/TagsAdapter) sale de aplicar

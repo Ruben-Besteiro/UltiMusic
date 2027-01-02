@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import com.untar.ultimusic.R
 import com.untar.ultimusic.model.GenreSlice
 import com.untar.ultimusic.appearance.DynamicColor
 import kotlin.math.min
@@ -60,7 +61,7 @@ class PieChartView @JvmOverloads constructor(
     private val separatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // Del color del fondo de la pantalla: las rayitas que separan sectores no son una línea
         // pintada encima, es el fondo que se ve por la rendija.
-        color = BACKGROUND_COLOR
+        color = context.getColor(R.color.um_background)
         style = Paint.Style.STROKE
     }
     private val bounds = RectF()
@@ -144,8 +145,5 @@ class PieChartView @JvmOverloads constructor(
 
         /** Ancho de la rendija entre sectores, en grados. */
         const val SEPARATOR_DEGREES = 1.2f
-
-        /** Equivale a `@color/um_background`: es el fondo que se ve por las rendijas. */
-        const val BACKGROUND_COLOR = 0xFF202020.toInt()
     }
 }

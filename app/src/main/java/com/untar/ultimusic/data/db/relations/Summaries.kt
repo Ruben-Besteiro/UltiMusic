@@ -54,13 +54,15 @@ data class ArtistCountryStateRow(
 
 /**
  * Clave de agrupación para detectar álbumes duplicados (ver `LibraryDao.mergeDuplicateAlbums`):
- * mismo [tagTitle] y mismo primer artista enlazado son, en la práctica, el mismo álbum.
+ * mismo [title] (sin distinguir mayúsculas) y mismo primer artista enlazado son, en la práctica, el
+ * mismo álbum. [renamed]: el título lo cambió el usuario.
  * [firstArtistId] es null si el álbum no tiene ningún artista enlazado; esas filas no se agrupan
  * entre sí (dos álbumes sin artista con el mismo título podrían ser homónimos de verdad distintos).
  */
 data class AlbumGroupRow(
     val id: Long,
-    val tagTitle: String,
+    val title: String,
+    val renamed: Boolean,
     val firstArtistId: Long?
 )
 

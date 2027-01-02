@@ -1,6 +1,7 @@
 package com.untar.ultimusic.ui.search
 
 import android.app.Activity
+import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +12,7 @@ import android.widget.ListPopupWindow
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.untar.ultimusic.R
+import com.untar.ultimusic.ui.common.BlurredBackground
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.ui.PlayerViewModel
 
@@ -88,15 +90,18 @@ class SqlModeController(
 
     /** Pinta el resultado del último comando (o la ayuda si todavía no hay ninguno). */
     fun render() {
-        val muted = activity.getColor(R.color.um_on_background)
+        val overImage = BlurredBackground.centerTextColor.value ?: activity.getColor(R.color.um_on_background)
         when (val outcome = viewModel.sqlOutcome.value) {
             is SqlOutcome.Rows -> {
                 showRows(outcome.rows)
                 emptyView.isVisible = false
             }
-            is SqlOutcome.Done -> showText(outcome.message, muted)
-            is SqlOutcome.Error -> showText(outcome.message, activity.getColor(R.color.um_error))
-            null -> showText(activity.getString(R.string.sql_help), muted)
+            is SqlOutcome.Done -> showText(outcome.message, overImage)
+            is SqlOutcome.Error -> showText(
+                outcome.message,
+                activity.getColor(if (overImage == Color.WHITE) R.color.um_error_over_dark else R.color.um_error)
+            )
+            null -> showText(activity.getString(R.string.sql_help), overImage)
         }
     }
 

@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Convierte la letra de una canción para el botón de arriba a la izquierda del recuadro de la letra
- * en [com.untar.ultimusic.ui.player.IPodDialogFragment]. Cada toque avanza un paso ([stepsFor]) y
+ * en [com.untar.ultimusic.ui.ipod.IPodLyrics]. Cada toque avanza un paso ([stepsFor]) y
  * tras el último se vuelve a la letra original:
  *
  *  - canción en japonés: kana ("あ", [Target.KANA]) y, con la app en alfabeto latino, romaji ("A");

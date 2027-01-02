@@ -13,7 +13,7 @@ import com.untar.ultimusic.R
 /**
  * Icono del interruptor de aleatorio de las fichas (`R.id.action_shuffle` en la barra de
  * `DetailDialogFragment` y `CollectionDetailDialogFragment`, ver
- * [com.untar.ultimusic.util.CollectionShuffleStore]): el mismo `ic_shuffle` de siempre, con dos estados.
+ * [com.untar.ultimusic.data.CollectionShuffleStore]): el mismo `ic_shuffle` de siempre, con dos estados.
  *
  * - **Desactivado**: el icono tal cual, teñido de [onBackground], igual que el resto de iconos de
  *   esa barra.

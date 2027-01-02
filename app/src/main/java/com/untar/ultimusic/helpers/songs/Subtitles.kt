@@ -22,6 +22,10 @@ fun joinNonBlank(vararg parts: String?, separator: String = " | "): String =
  */
 fun unknownArtist(context: Context): String = context.getString(R.string.unknown_artist)
 
+/** El artista principal, o null si no se sabe: para buscar la canción fuera (letra, vídeo). */
+fun Song.knownArtist(context: Context): String? =
+    artists.firstOrNull()?.name?.takeIf { it != unknownArtist(context) }
+
 /**
  * Nombre(s) de artista para mostrar, o el placeholder [unknownArtist] si la canción no tiene
  * ninguno etiquetado.

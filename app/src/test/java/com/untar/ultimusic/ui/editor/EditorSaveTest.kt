@@ -1,11 +1,9 @@
 package com.untar.ultimusic.ui.editor
 
-import android.os.Bundle
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.mlkit.common.sdkinternal.MlKitContext
@@ -17,6 +15,7 @@ import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.services.genius.GeniusTokenStore
 import com.untar.ultimusic.testing.FakeInternet
 import com.untar.ultimusic.testing.TestApp
+import com.untar.ultimusic.testing.ThemedScreen
 import com.untar.ultimusic.testing.dbTest
 import com.untar.ultimusic.testing.waitUntil
 import org.junit.After
@@ -36,17 +35,10 @@ import org.robolectric.android.controller.ActivityController
 @RunWith(RobolectricTestRunner::class)
 class EditorSaveTest {
 
-    class Screen : AppCompatActivity() {
-        override fun onCreate(savedInstanceState: Bundle?) {
-            setTheme(R.style.Theme_UltiMusic)
-            super.onCreate(savedInstanceState)
-        }
-    }
-
     @get:Rule val app = TestApp()
     @get:Rule val internet = FakeInternet()
 
-    private var screen: ActivityController<Screen>? = null
+    private var screen: ActivityController<ThemedScreen>? = null
 
     @Before
     fun setUp() = dbTest {
@@ -88,7 +80,7 @@ class EditorSaveTest {
 
     private suspend fun open(vararg names: String) {
         val ids = names.map { song(it).id }
-        screen = Robolectric.buildActivity(Screen::class.java).setup().also {
+        screen = Robolectric.buildActivity(ThemedScreen::class.java).setup().also {
             MetadataEditorDialogFragment.newInstance(ids).show(it.get().supportFragmentManager, "editor")
         }
         waitUntil { field(R.id.inputTitle).text.isNotEmpty() }

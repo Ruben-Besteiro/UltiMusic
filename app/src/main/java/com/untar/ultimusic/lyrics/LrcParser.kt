@@ -52,7 +52,7 @@ object LrcParser {
      * (nada que resaltar aún). [lines] debe venir ordenada por tiempo, tal cual la devuelve [parse].
      *
      * Búsqueda binaria porque el iPod la llama en cada tick de progreso (~500 ms, ver
-     * [com.untar.ultimusic.ui.player.IPodDialogFragment]): con letras de varios minutos y muchas
+     * [com.untar.ultimusic.ui.ipod.IPodLyrics]): con letras de varios minutos y muchas
      * líneas, no tiene sentido recorrerlas todas cada vez.
      */
     fun currentIndex(lines: List<LyricLine>, positionMs: Long): Int {

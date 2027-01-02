@@ -46,7 +46,8 @@ class SettingsDialogFragment : DialogFragment() {
         AppearanceSection(this),
         LibrarySection(this),
         ServicesSection(this),
-        BackupSection(this)
+        BackupSection(this),
+        PrivacySection(this)
     )
 
     private lateinit var sleepTimer: IntField
@@ -138,7 +139,7 @@ class SettingsDialogFragment : DialogFragment() {
             R.id.libraryRootsTitle, R.id.greylistTitle, R.id.addAllLyricsTitle, R.id.eqTitle,
             R.id.servicesSectionTitle, R.id.backupSectionTitle, R.id.geniusTitle, R.id.youtubeTitle,
             R.id.recountSectionTitle, R.id.sleepTimerTitle, R.id.backgroundTitle, R.id.themeTitle,
-            R.id.dynamicColorTitle, R.id.accentThemeTitle
+            R.id.dynamicColorTitle, R.id.accentThemeTitle, R.id.privacySectionTitle, R.id.hermeticModeTitle
         )
     }
 }

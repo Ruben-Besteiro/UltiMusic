@@ -76,10 +76,11 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Etiquetas que se le pueden AÑADIR a una canción (ver `TagPickerDialogFragment`): todas menos
      *  las 3 calculadas y las de idioma (`isAutoAssigned`, ver el javadoc de [isEditable]: se
-     *  gestionan solas desde el editor de metadatos, no a mano desde aquí). */
+     *  gestionan solas desde el editor de metadatos, no a mano desde aquí). Siempre por orden
+     *  alfabético, sea cual sea el orden elegido en la pestaña Etiquetas. */
     val assignableTags: Flow<List<TagSummary>> =
         repository.tagSummaries()
-            .map { list -> list.filterNot { it.systemKey in computedKeys || it.isAutoAssigned } }
+            .map { list -> list.filter(::isEditable).sortedByOption(SortOption.DEFAULT) }
 
     fun setSort(option: SortOption) {
         _sort.value = option
@@ -156,10 +157,14 @@ class TagsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ver `LibraryRepository.createTag`/`updateTag`/`deleteTag`: CRUD de la etiqueta EN SÍ, para el
      *  editor de etiquetas personalizadas (botón "+" de la pestaña Etiquetas y menú de 3 puntos de
-     *  cada fila, ver TagsFragment/TagsAdapter). */
-    fun createTag(name: String, colorArgb: Int) {
-        viewModelScope.launch { repository.createTag(name, colorArgb) }
+     *  cada fila, ver TagsFragment/TagsAdapter). [songIds]: canciones a las que ponérsela ya. */
+    fun createTag(name: String, colorArgb: Int, songIds: List<Long> = emptyList()) {
+        viewModelScope.launch { repository.createTag(name, colorArgb, songIds) }
     }
+
+    /** Crea la etiqueta sin ponérsela a nadie y espera a tener su id: la edición múltiple la deja
+     *  pendiente hasta "Aceptar" (ver `SongTagsDialogFragment`). */
+    suspend fun createPendingTag(name: String, colorArgb: Int): Long? = repository.createTag(name, colorArgb)
 
     fun updateTag(id: Long, name: String, colorArgb: Int) {
         viewModelScope.launch { repository.updateTag(id, name, colorArgb) }

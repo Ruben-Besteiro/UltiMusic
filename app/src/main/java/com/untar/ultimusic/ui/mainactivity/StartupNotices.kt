@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.untar.ultimusic.R
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.helpers.dialogs.ConfirmDialog
 import com.untar.ultimusic.helpers.views.AccentTint
 import com.untar.ultimusic.recount.RecountReminder
@@ -53,6 +54,7 @@ class StartupNotices(private val activity: AppCompatActivity, private val player
      * arranque el siguiente aviso.
      */
     private suspend fun offerUpdateIfAvailable(): Boolean {
+        if (HermeticModePreferences.isOn) return false
         val available = suspendCancellableCoroutine { result ->
             AppUpdateManagerFactory.create(activity).appUpdateInfo
                 .addOnSuccessListener { result.resume(it.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) }
@@ -67,6 +69,7 @@ class StartupNotices(private val activity: AppCompatActivity, private val player
 
     /** El diálogo nativo de valoración de la Play Store, si toca (ver [ReviewPrompt]). */
     private suspend fun offerReviewIfDue() {
+        if (HermeticModePreferences.isOn) return
         if (ReviewPrompt.isDue(activity.applicationContext)) ReviewPrompt.launch(activity)
     }
 

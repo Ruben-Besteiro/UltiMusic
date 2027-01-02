@@ -9,6 +9,7 @@ import com.untar.ultimusic.data.db.entities.SongArtistCrossRef
 import com.untar.ultimusic.data.db.entities.SongEntity
 import com.untar.ultimusic.data.db.entities.SongProducerCrossRef
 import com.untar.ultimusic.data.scan.ScannedSong
+import com.untar.ultimusic.helpers.text.nameKey
 
 /**
  * Da de alta canciones escaneadas, creando o enlazando sus artistas, álbum y productores. Vale para un
@@ -17,12 +18,23 @@ import com.untar.ultimusic.data.scan.ScannedSong
 internal class ScannedSongInserter(private val dao: LibraryDao) {
 
     // Un artista/álbum/productor aparece en muchas canciones (todas las de un álbum comparten álbum y
-    // casi siempre artista), y sin esto cada alta repetía las mismas consultas `findXByTag`. Las
-    // claves replican exactamente la comparación de esas consultas (igualdad estricta de etiqueta), y
-    // es seguro cachear porque, mientras se insertan, nada borra filas en esta transacción.
-    private val artistCache = HashMap<String, Long>()
-    private val producerCache = HashMap<String, Long>()
-    private val albumCache = HashMap<Pair<String, String>, Long>()
+    // casi siempre artista), así que lo ya catalogado se lee una vez, con la primera alta. Es seguro
+    // porque, mientras se insertan, nada más toca estas tablas en esta transacción.
+    private var artistIds: TagIndex<String>? = null
+    private var producerIds: TagIndex<String>? = null
+    private var albumIds: TagIndex<Pair<String, String>>? = null
+
+    private suspend fun artists() = artistIds
+        ?: TagIndex(::nameKey, dao.allArtists().map { it.tagName to it.id }).also { artistIds = it }
+
+    private suspend fun producers() = producerIds
+        ?: TagIndex(::nameKey, dao.allProducers().map { it.tagName to it.id }).also { producerIds = it }
+
+    private suspend fun albums() = albumIds
+        ?: TagIndex<Pair<String, String>>(
+            { (title, artist) -> nameKey(title) to nameKey(artist) },
+            dao.allAlbumEntities().map { (it.tagTitle to it.tagAlbumArtist) to it.id }
+        ).also { albumIds = it }
 
     suspend fun insert(s: ScannedSong, hidden: Boolean) {
         // El álbum se resuelve ANTES de insertar la canción: hace falta su id para enlazarlo en
@@ -37,11 +49,9 @@ internal class ScannedSongInserter(private val dao: LibraryDao) {
             // mismo álbum en vez de crear uno nuevo por cada combinación de colaboradores. Mismo
             // criterio que ya usaba resolveAlbum para los álbumes creados desde el editor.
             val albumArtistTag = albumArtistNames.firstOrNull() ?: ""
-            val albumKey = albumTitle to albumArtistTag
-            albumCache[albumKey] ?: run {
-                val albumArtistIds = albumArtistNames.map { getOrCreateArtist(it) }
-                getOrCreateAlbum(albumTitle, albumArtistTag, s.year, s.genres, albumArtistIds)
-            }.also { albumCache[albumKey] = it }
+            albums().getOrCreate(albumTitle to albumArtistTag) {
+                createAlbum(albumTitle, albumArtistTag, s.year, s.genres, albumArtistNames.map { getOrCreateArtist(it) })
+            }
         } else {
             null
         }
@@ -80,25 +90,22 @@ internal class ScannedSongInserter(private val dao: LibraryDao) {
     }
 
     private suspend fun getOrCreateArtist(tagName: String): Long =
-        artistCache.getOrPut(tagName) {
-            dao.findArtistByTag(tagName)?.id
-                ?: dao.insertArtist(ArtistEntity(name = tagName, tagName = tagName, imageName = null))
+        artists().getOrCreate(tagName) {
+            dao.insertArtist(ArtistEntity(name = tagName, tagName = tagName, imageName = null))
         }
 
     private suspend fun getOrCreateProducer(tagName: String): Long =
-        producerCache.getOrPut(tagName) {
-            dao.findProducerByTag(tagName)?.id
-                ?: dao.insertProducer(ProducerEntity(name = tagName, tagName = tagName, imageName = null))
+        producers().getOrCreate(tagName) {
+            dao.insertProducer(ProducerEntity(name = tagName, tagName = tagName, imageName = null))
         }
 
-    private suspend fun getOrCreateAlbum(
+    private suspend fun createAlbum(
         tagTitle: String,
         tagAlbumArtist: String,
         year: Int?,
         genres: List<String>,
         artistIds: List<Long>
     ): Long {
-        dao.findAlbumByTag(tagTitle, tagAlbumArtist)?.let { return it.id }
         val albumId = dao.insertAlbum(
             AlbumEntity(
                 title = tagTitle,
@@ -114,6 +121,23 @@ internal class ScannedSongInserter(private val dao: LibraryDao) {
         }
         return albumId
     }
+}
+
+/** Id de cada artista, productor o álbum por su etiqueta. Manda la escrita exactamente igual; si no la hay,
+ *  vale la que solo cambie en las mayúsculas ([fold]). */
+private class TagIndex<K>(private val fold: (K) -> K, rows: List<Pair<K, Long>>) {
+    private val exact = HashMap<K, Long>()
+    private val folded = HashMap<K, Long>()
+
+    init { for ((tag, id) in rows) add(tag, id) }
+
+    private fun add(tag: K, id: Long) {
+        exact.putIfAbsent(tag, id)
+        folded.putIfAbsent(fold(tag), id)
+    }
+
+    suspend fun getOrCreate(tag: K, create: suspend () -> Long): Long =
+        exact[tag] ?: folded[fold(tag)] ?: create().also { add(tag, it) }
 }
 
 /**

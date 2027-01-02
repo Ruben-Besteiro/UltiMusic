@@ -9,7 +9,6 @@
     <string name="tab_genres">장르</string>
     <string name="tab_tags">태그</string>
     <string name="tab_playlists">재생목록</string>
-    <string name="action_menu">메뉴</string>
     <string name="action_search">검색</string>
     <string name="action_more">더보기</string>
     <string name="action_sort">정렬</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">쿼리 결과 행이 없습니다.</string>
     <string name="sql_done">명령을 실행했습니다.</string>
     <string name="sql_done_changes">명령을 실행했습니다. 영향을 받은 행: %1$d.</string>
-    <string name="shuffle_title">무작위로 선택</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">노래 더보기</string>
     <string name="add_to_queue">대기열에 추가</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">제목 및 아티스트</string>
     <string name="lyrics_suggestions_badge_synced">싱크됨</string>
     <string name="lyrics_suggestions_badge_duration_match">길이 일치</string>
-    <string name="album_editor_title">앨범 편집기</string>
     <string name="album_editor_title_required">앨범 제목은 비워 둘 수 없습니다</string>
     <string name="field_album_title">앨범 제목</string>
     <string name="field_title">제목</string>
@@ -222,7 +219,7 @@
     <string name="field_language">언어</string>
     <string name="field_comment">코멘트</string>
     <string name="field_video_url">동영상 URL</string>
-    <string name="field_video_url_hint">링크를 붙여넣거나 돋보기를 눌러 YouTube에서 뮤직비디오를 선택하세요. 비워 두면 처음 동영상 모드를 켤 때 iPod에서 선택할 수 있습니다</string>
+    <string name="field_video_url_hint">링크를 붙여넣거나 돋보기를 눌러 YouTube에서 뮤직비디오를 선택하세요. 비워 두면 처음 동영상 모드를 켤 때 UltiMusicPod에서 선택할 수 있습니다</string>
     <string name="field_video_url_open">열기</string>
     <string name="field_track_number">트랙 번호</string>
     <string name="field_disc_number">디스크 번호</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">오디오와 동영상 전환</string>
     <string name="ipod_lyrics_expand">더보기</string>
     <string name="ipod_lyrics_collapse">접기</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">가사를 시스템 언어로 번역</string>
     <string name="ipod_translate_lyrics_failed">가사를 번역할 수 없습니다</string>
     <string name="ipod_translate_lyrics_working">가사 번역 중…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">가사 오프셋</string>
     <string name="lyrics_offset_subtitle">양수로 설정하면 가사가 앞당겨지고, 음수로 설정하면 늦춰집니다</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">아직 재생목록이 없습니다. 재생목록은 끝없이 늘어나고 반복 없이 순서대로 재생되도록 설계되었습니다</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">재생목록 더보기</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">재생목록 <b>^1</b>을(를) 삭제할까요? 오디오 파일은 그대로 유지됩니다</string>
     <string name="playlist_add_button">재생목록 만들기</string>
     <string name="playlist_reorder_desc">드래그하여 순서 변경</string>
-    <string name="playlist_name_taken">같은 이름의 재생목록이 이미 있습니다</string>
-    <string name="playlist_empty">이 재생목록은 비어 있습니다</string>
     <string name="add_to_playlist_title">재생목록에 추가</string>
     <string name="playlist_current_song">현재 노래: %1$s</string>
     <string name="playlist_resume">이어서 재생</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">이 노래에는 아직 태그가 없습니다</string>
     <string name="song_tags_empty_multi">이 노래들에 공통된 태그가 없습니다</string>
     <string name="add_tag_button">+ 추가</string>
+    <string name="create_tag_button">+ 새로 만들기</string>
     <string name="remove_tag">태그 삭제</string>
     <string name="tag_picker_title">태그 추가</string>
     <string name="tag_picker_search_hint">태그 검색</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">무작위 노래 재생</string>
     <string name="dialog_cancel">취소</string>
     <string name="dialog_ok">확인</string>
-    <string name="dialog_yes">예</string>
-    <string name="dialog_no">아니요</string>
     <string name="settings_title">설정</string>
     <string name="settings_back">설정 닫기</string>
     <string name="settings_audio_section_title">오디오 설정</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">이 하위 폴더 사용 또는 사용 안 함</string>
     <string name="settings_greylist_delete_desc">회색 목록에서 삭제</string>
     <string name="settings_greylist_remove_confirm">회색 목록에서 <b>^1</b>을(를) 삭제할까요?</string>
-    <string name="settings_greylist_empty">아직 추가한 하위 폴더가 없습니다</string>
     <string name="settings_add_all_lyrics_title">추가 설정</string>
     <string name="settings_artist_grouping_title">노래가 N곡 이하인 아티스트 묶기</string>
     <string name="settings_refresh_library">보관함 업데이트</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">올해 가장 많이 들은 음악</string>
     <string name="settings_recount_open">UltiMusic Recount 보기</string>
+    <string name="settings_privacy_section_title">개인정보 보호</string>
+    <string name="settings_hermetic_mode_title">밀폐 모드</string>
+    <string name="settings_hermetic_mode_subtitle">UltiMusic과 외부 간의 모든 통신을 차단합니다. 데이터를 최대한 보호하지만 통신을 사용하는 기능은 이용할 수 없게 됩니다</string>
+    <string name="hermetic_mode_blocked">밀폐 모드가 켜져 있으면 이 기능을 사용할 수 없습니다</string>
+    <string name="ipod_lyrics_hermetic_hint">연필 버튼을 눌러 가사를 추가할 수 있습니다</string>
+    <string name="field_lyrics_hint_hermetic">여기에 입력하세요</string>
+    <string name="settings_privacy_policy">개인정보처리방침 보기</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">%d년 UltiMusic Recount를 확인해 보는 건 어떨까요?</string>
     <string name="recount_reminder_text">올해 가장 많이 들은 음악을 확인하세요</string>

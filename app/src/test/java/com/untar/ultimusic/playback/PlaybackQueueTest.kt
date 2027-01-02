@@ -1,6 +1,11 @@
 package com.untar.ultimusic.playback
 
+import com.untar.ultimusic.data.CollectionShuffleStore
 import com.untar.ultimusic.data.LyricsAutoFetcher
+import com.untar.ultimusic.data.PlaylistHistoryStore
+import com.untar.ultimusic.data.PlaylistResumeStore
+import com.untar.ultimusic.data.RepeatMode
+import com.untar.ultimusic.data.RepeatModeStore
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.testing.FakeInternet
 import com.untar.ultimusic.testing.TestApp
@@ -8,11 +13,6 @@ import com.untar.ultimusic.testing.TestPlayer
 import com.untar.ultimusic.testing.dbTest
 import com.untar.ultimusic.testing.waitUntil
 import com.untar.ultimusic.ui.CollectionKind
-import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +65,11 @@ class PlaybackQueueTest {
     private fun assertQueue(expected: String) = assertEquals(expected, player.queue())
 
     private fun next() = player.does { skipToNext() }
+    private fun shuffle(kind: CollectionKind, on: Boolean) {
+        CollectionShuffleStore.set(kind, on)
+        player.settle()
+    }
+
     private fun previous() = player.does { skipToPrevious() }
 
     // --- Avanzar y retroceder ---
@@ -221,7 +226,100 @@ class PlaybackQueueTest {
         assertQueue("a[b]cde")
     }
 
+    @Test
+    fun `cambiar el aleatorio de un album no quita lo anadido a mano`() {
+        play("abc", "a", CollectionKind.ALBUM)
+        player.does { addToQueue(song("e")) }
+        assertQueue("[a]bce")
+        shuffle(CollectionKind.ALBUM, true)
+        assertTrue(player.queue().startsWith("[a]"))
+        assertTrue(player.queue().endsWith("e"))
+        assertEquals("abce", player.titles().toList().sorted().joinToString(""))
+        shuffle(CollectionKind.ALBUM, false)
+        assertQueue("[a]bce")
+    }
+
+    @Test
+    fun `lo anadido que iba a sonar justo despues sigue siendo lo siguiente`() {
+        play("abc", "a", CollectionKind.ALBUM)
+        player.does { addToQueue(songs("de")) }
+        player.does { reorderQueue(songs("adbce")) }
+        shuffle(CollectionKind.ALBUM, true)
+        assertTrue(player.queue().startsWith("[a]d"))
+        assertTrue(player.queue().endsWith("e"))
+        shuffle(CollectionKind.ALBUM, false)
+        assertQueue("[a]dbce")
+    }
+
+    @Test
+    fun `cambiar el aleatorio con una anadida sonando recoloca lo que falta del album`() {
+        play("abcd", "a", CollectionKind.ALBUM)
+        player.does { addToQueue(song("e")) }
+        player.does { reorderQueue(songs("aedcb")) }
+        next()
+        shuffle(CollectionKind.ALBUM, true)
+        assertTrue(player.queue().startsWith("a[e]"))
+        shuffle(CollectionKind.ALBUM, false)
+        assertQueue("a[e]bcd")
+        // La añadida ya ha sonado: no vuelve a lo que falta.
+        next()
+        shuffle(CollectionKind.ALBUM, true)
+        shuffle(CollectionKind.ALBUM, false)
+        assertQueue("ea[b]cd")
+    }
+
+    @Test
+    fun `cambiar el aleatorio no devuelve lo que se ha quitado de la cola`() {
+        for (kind in listOf(CollectionKind.ALBUM, CollectionKind.LISTA)) {
+            play("abcd", "a", kind, "Mi lista".takeIf { kind == CollectionKind.LISTA })
+            player.does { removeFromQueue(setOf(song("c").id)) }
+            shuffle(kind, true)
+            shuffle(kind, false)
+            assertQueue("[a]bd")
+        }
+    }
+
+    @Test
+    fun `cambiar el aleatorio no devuelve la version antigua de una cancion editada`() {
+        for (kind in listOf(CollectionKind.ALBUM, CollectionKind.LISTA)) {
+            play("abc", "a", kind, "Mi lista".takeIf { kind == CollectionKind.LISTA })
+            player.does { refreshSong(song("a").copy(title = "Z")) }
+            assertQueue("[Z]bc")
+            shuffle(kind, true)
+            shuffle(kind, false)
+            assertQueue("[Z]bc")
+        }
+    }
+
     // --- Listas ---
+
+    @Test
+    fun `cambiar el aleatorio de una lista o reiniciarla no quita lo anadido a mano`() {
+        play("abc", "a", CollectionKind.LISTA, "Mi lista")
+        player.does { addToQueue(song("e")) }
+        shuffle(CollectionKind.LISTA, true)
+        assertTrue(player.queue().startsWith("[a]"))
+        assertTrue(player.queue().endsWith("e"))
+        shuffle(CollectionKind.LISTA, false)
+        assertQueue("[a]bce")
+        next()
+        player.does { resetListaHistory("Mi lista", songs("abc")) }
+        assertQueue("[b]ace")
+    }
+
+    @Test
+    fun `una anadida que ya ha sonado en una lista se queda delante`() {
+        play("abc", "a", CollectionKind.LISTA, "Mi lista")
+        player.does { addToQueue(song("e")) }
+        player.does { reorderQueue(songs("aebc")) }
+        next()
+        shuffle(CollectionKind.LISTA, true)
+        assertTrue(player.queue().startsWith("a[e]"))
+        next()
+        shuffle(CollectionKind.LISTA, false)
+        assertTrue(player.queue().startsWith("ae["))
+        assertEquals("abce", player.titles().toList().sorted().joinToString(""))
+    }
 
     @Test
     fun `en una lista lo ya sonado queda delante y no vuelve a sonar`() {

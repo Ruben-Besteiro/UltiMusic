@@ -2,11 +2,11 @@ package com.untar.ultimusic.services.googletranslate
 
 import android.util.Log
 import com.untar.ultimusic.helpers.network.ApiRateLimitException
+import com.untar.ultimusic.helpers.network.HttpClient
 import com.untar.ultimusic.helpers.network.HttpStatusException
 import com.untar.ultimusic.helpers.network.RateLimitGuard
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +16,7 @@ import org.json.JSONArray
 /**
  * Cliente del endpoint web de Google Translate (`translate.googleapis.com/translate_a/single`,
  * `client=gtx`), para el botón "あ" de traducir la letra del iPod
- * ([com.untar.ultimusic.ui.player.IPodDialogFragment]). Sin clave, sin cuenta y sin cuota visible.
+ * ([com.untar.ultimusic.ui.ipod.IPodLyrics]). Sin clave, sin cuenta y sin cuota visible.
  *
  * Historial de traductores: ML Kit (se equivocaba mucho), Cloud Translation oficial (exige cuenta con
  * tarjeta), MyMemory (calidad irregular), DeepL (cuota de por vida), y Lingva Translate, que era un
@@ -159,7 +159,7 @@ object GoogleTranslateApi {
 
     private fun request(target: String, text: String, dt: String = "t", source: String = "auto"): String {
         val url = "$ENDPOINT?client=gtx&sl=${URLEncoder.encode(source, "UTF-8")}&tl=${URLEncoder.encode(target, "UTF-8")}&dt=$dt"
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = HttpClient.open(url)
         try {
             connection.requestMethod = "POST"
             connection.doOutput = true

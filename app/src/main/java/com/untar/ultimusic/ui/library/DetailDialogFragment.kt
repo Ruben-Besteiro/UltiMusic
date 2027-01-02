@@ -16,6 +16,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.viewModels
 import coil.load
 import com.google.android.material.imageview.ShapeableImageView
+import com.untar.ultimusic.data.CollectionShuffleStore
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.dialogs.NameDialog
 import com.untar.ultimusic.helpers.songs.SongActions
@@ -28,7 +29,6 @@ import com.untar.ultimusic.ui.common.detail.SongRowCallbacks
 import com.untar.ultimusic.ui.common.detail.toCard
 import com.untar.ultimusic.ui.common.hasTopDialog
 import com.untar.ultimusic.ui.editor.AlbumEditorDialogFragment
-import com.untar.ultimusic.util.CollectionShuffleStore
 import com.untar.ultimusic.appearance.CountryFlags
 import com.untar.ultimusic.covers.CoverArt
 import com.untar.ultimusic.covers.CoverLoader

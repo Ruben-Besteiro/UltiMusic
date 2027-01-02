@@ -86,7 +86,8 @@ class LibraryRepository @VisibleForTesting internal constructor(
     suspend fun removeSongFromTag(songId: Long, tagId: Long) = tags.removeSongFromTag(songId, tagId)
     suspend fun applyTagsToSongs(songIds: List<Long>, addTagIds: Set<Long>, removeTagIds: Set<Long>) =
         tags.applyTagsToSongs(songIds, addTagIds, removeTagIds)
-    suspend fun createTag(name: String, colorArgb: Int) = tags.createTag(name, colorArgb)
+    suspend fun createTag(name: String, colorArgb: Int, songIds: List<Long> = emptyList()): Long? =
+        tags.createTag(name, colorArgb, songIds)
     suspend fun updateTag(id: Long, name: String, colorArgb: Int) = tags.updateTag(id, name, colorArgb)
     suspend fun deleteTag(id: Long) = tags.deleteTag(id)
     suspend fun backfillMissingLanguageTags() = tags.backfillMissingLanguageTags()

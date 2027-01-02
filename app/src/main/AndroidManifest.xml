@@ -120,6 +120,13 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!-- ML Kit arranca solo con la app desde este provider, aunque no se vaya a usar. Se quita para
+             que con el modo hermético no llegue a arrancar: lo inicia LanguageDetector al usarlo. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
     </application>
 
 </manifest>

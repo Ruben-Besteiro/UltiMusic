@@ -83,7 +83,7 @@ interface LinkQueries {
     suspend fun deleteAlbumArtistLinksOf(dupId: Long)
 
     /** Gemelas de las dos de arriba pero reapuntando por el lado del ARTISTA en vez del álbum -las
-     *  usa [LibraryDao.renameArtist] al fundir dos artistas en uno: aquí `keepId`/`dupId` son ids de ARTISTA, la
+     *  usa [moveArtistLinks] al fundir dos artistas en uno: aquí `keepId`/`dupId` son ids de ARTISTA, la
      *  columna que cambia es `artistId`, no `albumId`/`songId`. `OR IGNORE` + limpieza por el mismo
      *  motivo que las de álbum: ni una canción ni un álbum pueden llevar el mismo artista enlazado
      *  dos veces (claves primarias compuestas `(songId, artistId)`/`(albumId, artistId)`). */
@@ -98,4 +98,10 @@ interface LinkQueries {
 
     @Query("DELETE FROM album_artist WHERE artistId = :dupId")
     suspend fun deleteArtistAlbumLinksOf(dupId: Long)
+
+    @Query("UPDATE OR IGNORE song_producer SET producerId = :keepId WHERE producerId = :dupId")
+    suspend fun moveSongProducerLinksTo(keepId: Long, dupId: Long)
+
+    @Query("DELETE FROM song_producer WHERE producerId = :dupId")
+    suspend fun deleteSongProducerLinksOf(dupId: Long)
 }

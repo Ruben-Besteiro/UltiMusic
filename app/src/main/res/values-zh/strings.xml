@@ -9,7 +9,6 @@
     <string name="tab_genres">流派</string>
     <string name="tab_tags">标签</string>
     <string name="tab_playlists">歌单</string>
-    <string name="action_menu">菜单</string>
     <string name="action_search">搜索</string>
     <string name="action_more">更多选项</string>
     <string name="action_sort">排序</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">查询未返回任何行。</string>
     <string name="sql_done">命令已执行。</string>
     <string name="sql_done_changes">命令已执行。受影响的行数：%1$d。</string>
-    <string name="shuffle_title">随机选择</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">歌曲的更多选项</string>
     <string name="add_to_queue">添加到队列</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">标题和艺人</string>
     <string name="lyrics_suggestions_badge_synced">已同步</string>
     <string name="lyrics_suggestions_badge_duration_match">时长一致</string>
-    <string name="album_editor_title">专辑编辑器</string>
     <string name="album_editor_title_required">专辑标题不能为空</string>
     <string name="field_album_title">专辑标题</string>
     <string name="field_title">标题</string>
@@ -222,7 +219,7 @@
     <string name="field_language">语言</string>
     <string name="field_comment">备注</string>
     <string name="field_video_url">视频链接</string>
-    <string name="field_video_url_hint">粘贴链接，或点按放大镜在 YouTube 上选择 MV。如果留空，iPod 会在你首次启用视频模式时让你选择</string>
+    <string name="field_video_url_hint">粘贴链接，或点按放大镜在 YouTube 上选择 MV。如果留空，UltiMusicPod 会在你首次启用视频模式时让你选择</string>
     <string name="field_video_url_open">打开</string>
     <string name="field_track_number">曲目号</string>
     <string name="field_disc_number">碟片号</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">切换音频和视频</string>
     <string name="ipod_lyrics_expand">展开</string>
     <string name="ipod_lyrics_collapse">收起</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">将歌词翻译成系统语言</string>
     <string name="ipod_translate_lyrics_failed">无法翻译歌词</string>
     <string name="ipod_translate_lyrics_working">正在翻译歌词…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">毫秒</string>
     <string name="lyrics_offset_title">歌词偏移</string>
     <string name="lyrics_offset_subtitle">设为正值让歌词提前，设为负值让歌词延后</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">还没有任何歌单。歌单设计为可以无限增长，并按顺序不重复地播放</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">歌单的更多选项</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">要删除歌单<b>^1</b>吗？音频文件不会受影响</string>
     <string name="playlist_add_button">创建歌单</string>
     <string name="playlist_reorder_desc">拖动以重新排序</string>
-    <string name="playlist_name_taken">已存在同名歌单</string>
-    <string name="playlist_empty">此歌单为空</string>
     <string name="add_to_playlist_title">添加到歌单</string>
     <string name="playlist_current_song">当前歌曲：%1$s</string>
     <string name="playlist_resume">继续播放</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">这首歌曲还没有标签</string>
     <string name="song_tags_empty_multi">这些歌曲没有共同的标签</string>
     <string name="add_tag_button">+ 添加</string>
+    <string name="create_tag_button">+ 新建</string>
     <string name="remove_tag">移除标签</string>
     <string name="tag_picker_title">添加标签</string>
     <string name="tag_picker_search_hint">搜索标签</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">随机播放一首歌曲</string>
     <string name="dialog_cancel">取消</string>
     <string name="dialog_ok">确定</string>
-    <string name="dialog_yes">是</string>
-    <string name="dialog_no">否</string>
     <string name="settings_title">设置</string>
     <string name="settings_back">关闭设置</string>
     <string name="settings_audio_section_title">音频设置</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">启用或停用此子文件夹</string>
     <string name="settings_greylist_delete_desc">从灰名单中移除</string>
     <string name="settings_greylist_remove_confirm">要将<b>^1</b>从灰名单中移除吗？</string>
-    <string name="settings_greylist_empty">你还没有添加任何子文件夹</string>
     <string name="settings_add_all_lyrics_title">其他设置</string>
     <string name="settings_artist_grouping_title">将歌曲数不超过 N 首的艺人归为一组</string>
     <string name="settings_refresh_library">更新音乐库</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">你今年听得最多的内容</string>
     <string name="settings_recount_open">查看 UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">隐私</string>
+    <string name="settings_hermetic_mode_title">密闭模式</string>
+    <string name="settings_hermetic_mode_subtitle">这将关闭 UltiMusic 与外界的所有通信，最大限度地保护你的数据，但依赖这些通信的功能将无法使用</string>
+    <string name="hermetic_mode_blocked">开启密闭模式后，此功能不可用</string>
+    <string name="ipod_lyrics_hermetic_hint">点按铅笔按钮即可添加歌词</string>
+    <string name="field_lyrics_hint_hermetic">在此输入</string>
+    <string name="settings_privacy_policy">查看隐私政策</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">来看看你的 %d 年 UltiMusic Recount 吧？</string>
     <string name="recount_reminder_text">看看你今年听得最多的内容</string>

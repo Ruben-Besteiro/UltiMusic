@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.services.deezer.DeezerApi
 import com.untar.ultimusic.helpers.network.requestResult
 import com.untar.ultimusic.helpers.views.LoadedPages
@@ -178,6 +179,8 @@ class PreviewSearchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun start(trackId: Long, url: String) {
+        // El fragmento lo descarga ExoPlayer, que no pasa por HttpClient.
+        if (HermeticModePreferences.isOn) return failPlayback()
         currentTrackId = trackId
         _playback.value = PreviewPlayback(trackId, PreviewPlayback.Status.LOADING)
         val p = player()

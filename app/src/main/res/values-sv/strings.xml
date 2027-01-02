@@ -9,7 +9,6 @@
     <string name="tab_genres">Genrer</string>
     <string name="tab_tags">Taggar</string>
     <string name="tab_playlists">Spellistor</string>
-    <string name="action_menu">Meny</string>
     <string name="action_search">Sök</string>
     <string name="action_more">Fler alternativ</string>
     <string name="action_sort">Sortera</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Frågan returnerade inga rader.</string>
     <string name="sql_done">Kommandot har körts.</string>
     <string name="sql_done_changes">Kommandot har körts. Påverkade rader: %1$d.</string>
-    <string name="shuffle_title">Välj slumpmässigt</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Fler alternativ för låten</string>
     <string name="add_to_queue">Lägg till i kön</string>
@@ -214,7 +212,6 @@
     <string name="lyrics_suggestions_search_hint">Titel och artist</string>
     <string name="lyrics_suggestions_badge_synced">Synkroniserad</string>
     <string name="lyrics_suggestions_badge_duration_match">Längden stämmer</string>
-    <string name="album_editor_title">Albumredigerare</string>
     <string name="album_editor_title_required">Albumtiteln får inte vara tom</string>
     <string name="field_album_title">Albumtitel</string>
     <string name="field_title">Titel</string>
@@ -228,7 +225,7 @@
     <string name="field_language">Språk</string>
     <string name="field_comment">Kommentar</string>
     <string name="field_video_url">Videons URL</string>
-    <string name="field_video_url_hint">Klistra in en länk, eller tryck på förstoringsglaset för att välja musikvideon på YouTube. Om du lämnar det tomt låter iPod dig välja den första gången du slår på videoläget</string>
+    <string name="field_video_url_hint">Klistra in en länk, eller tryck på förstoringsglaset för att välja musikvideon på YouTube. Om du lämnar det tomt låter UltiMusicPod dig välja den första gången du slår på videoläget</string>
     <string name="field_video_url_open">Öppna</string>
     <string name="field_track_number">Spårnr</string>
     <string name="field_disc_number">Skivnr</string>
@@ -252,7 +249,6 @@
     <string name="ipod_toggle_video">Växla mellan ljud och video</string>
     <string name="ipod_lyrics_expand">Visa mer</string>
     <string name="ipod_lyrics_collapse">Visa mindre</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Översätt låttexten till systemets språk</string>
     <string name="ipod_translate_lyrics_failed">Det gick inte att översätta låttexten</string>
     <string name="ipod_translate_lyrics_working">Översätter låttext…</string>
@@ -291,7 +287,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Förskjutning av låttext</string>
     <string name="lyrics_offset_subtitle">Ange ett positivt värde för att flytta fram låttexten och ett negativt för att fördröja den</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Det finns inga spellistor än. Spellistor är gjorda för att växa i det oändliga och spelas upp i följd utan upprepningar</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Fler alternativ för spellistan</string>
@@ -314,8 +309,6 @@
     <string name="playlist_delete_confirm">Ta bort spellistan <b>^1</b>? Ljudfilerna påverkas inte</string>
     <string name="playlist_add_button">Skapa spellista</string>
     <string name="playlist_reorder_desc">Dra för att ändra ordning</string>
-    <string name="playlist_name_taken">Det finns redan en spellista med det namnet</string>
-    <string name="playlist_empty">Spellistan är tom</string>
     <string name="add_to_playlist_title">Lägg till i spellista</string>
     <string name="playlist_current_song">Aktuell låt: %1$s</string>
     <string name="playlist_resume">FORTSÄTT</string>
@@ -333,6 +326,7 @@
     <string name="song_tags_empty">Låten har inga taggar än</string>
     <string name="song_tags_empty_multi">Låtarna har inga taggar gemensamt</string>
     <string name="add_tag_button">+ Lägg till</string>
+    <string name="create_tag_button">+ Skapa ny</string>
     <string name="remove_tag">Ta bort tagg</string>
     <string name="tag_picker_title">Lägg till tagg</string>
     <string name="tag_picker_search_hint">Sök taggar</string>
@@ -356,11 +350,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Spela en slumpmässig låt</string>
     <string name="dialog_cancel">Avbryt</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Ja</string>
-    <string name="dialog_no">Nej</string>
     <string name="settings_title">Inställningar</string>
     <string name="settings_back">Stäng inställningarna</string>
     <string name="settings_audio_section_title">Ljudinställningar</string>
@@ -385,7 +376,6 @@
     <string name="settings_greylist_switch_desc">Aktivera eller inaktivera den här undermappen</string>
     <string name="settings_greylist_delete_desc">Ta bort från grålistan</string>
     <string name="settings_greylist_remove_confirm">Ta bort <b>^1</b> från grålistan?</string>
-    <string name="settings_greylist_empty">Du har inte lagt till några undermappar än</string>
     <string name="settings_add_all_lyrics_title">Ytterligare inställningar</string>
     <string name="settings_artist_grouping_title">Gruppera artister med N låtar eller färre</string>
     <string name="settings_refresh_library">Uppdatera musikbiblioteket</string>
@@ -552,6 +542,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Det du har lyssnat mest på i år</string>
     <string name="settings_recount_open">Visa UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Integritet</string>
+    <string name="settings_hermetic_mode_title">Hermetiskt läge</string>
+    <string name="settings_hermetic_mode_subtitle">Detta stänger av all kommunikation mellan UltiMusic och omvärlden. Dina data skyddas så mycket som möjligt, men du förlorar tillgången till de funktioner som använder den</string>
+    <string name="hermetic_mode_blocked">Den här funktionen är inte tillgänglig när hermetiskt läge är på</string>
+    <string name="ipod_lyrics_hermetic_hint">Du kan lägga till låttexten genom att trycka på pennknappen</string>
+    <string name="field_lyrics_hint_hermetic">Skriv den här</string>
+    <string name="settings_privacy_policy">Visa integritetspolicyn</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Varför inte kolla din UltiMusic Recount för %d?</string>
     <string name="recount_reminder_text">Se vad du har lyssnat mest på i år</string>

@@ -9,7 +9,6 @@
     <string name="tab_genres">Genre</string>
     <string name="tab_tags">Tag</string>
     <string name="tab_playlists">Daftar Putar</string>
-    <string name="action_menu">Menu</string>
     <string name="action_search">Cari</string>
     <string name="action_more">Opsi lainnya</string>
     <string name="action_sort">Urutkan</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Kueri tidak menghasilkan baris apa pun.</string>
     <string name="sql_done">Perintah dijalankan.</string>
     <string name="sql_done_changes">Perintah dijalankan. Baris yang terpengaruh: %1$d.</string>
-    <string name="shuffle_title">Pilih secara acak</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Opsi lainnya untuk lagu</string>
     <string name="add_to_queue">Tambahkan ke antrean</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">Judul dan artis</string>
     <string name="lyrics_suggestions_badge_synced">Tersinkron</string>
     <string name="lyrics_suggestions_badge_duration_match">Durasi cocok</string>
-    <string name="album_editor_title">Editor album</string>
     <string name="album_editor_title_required">Judul album tidak boleh kosong</string>
     <string name="field_album_title">Judul album</string>
     <string name="field_title">Judul</string>
@@ -222,7 +219,7 @@
     <string name="field_language">Bahasa</string>
     <string name="field_comment">Komentar</string>
     <string name="field_video_url">URL video</string>
-    <string name="field_video_url_hint">Tempel tautan, atau ketuk kaca pembesar untuk memilih video klip di YouTube. Jika dibiarkan kosong, iPod akan membiarkan Anda memilihnya saat pertama kali mengaktifkan mode video</string>
+    <string name="field_video_url_hint">Tempel tautan, atau ketuk kaca pembesar untuk memilih video klip di YouTube. Jika dibiarkan kosong, UltiMusicPod akan membiarkan Anda memilihnya saat pertama kali mengaktifkan mode video</string>
     <string name="field_video_url_open">Buka</string>
     <string name="field_track_number">No. trek</string>
     <string name="field_disc_number">No. disk</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">Beralih antara audio dan video</string>
     <string name="ipod_lyrics_expand">Lihat lebih banyak</string>
     <string name="ipod_lyrics_collapse">Lihat lebih sedikit</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Terjemahkan lirik ke bahasa sistem</string>
     <string name="ipod_translate_lyrics_failed">Lirik tidak dapat diterjemahkan</string>
     <string name="ipod_translate_lyrics_working">Menerjemahkan lirik…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">md</string>
     <string name="lyrics_offset_title">Pergeseran lirik</string>
     <string name="lyrics_offset_subtitle">Isi positif untuk memajukan lirik dan negatif untuk memundurkannya</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Belum ada daftar putar. Daftar putar dirancang untuk terus bertambah tanpa batas dan diputar berurutan tanpa pengulangan</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Opsi lainnya untuk daftar putar</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">Hapus daftar putar <b>^1</b>? File audio tidak akan diubah</string>
     <string name="playlist_add_button">Buat daftar putar</string>
     <string name="playlist_reorder_desc">Seret untuk mengurutkan ulang</string>
-    <string name="playlist_name_taken">Sudah ada daftar putar dengan nama itu</string>
-    <string name="playlist_empty">Daftar putar ini kosong</string>
     <string name="add_to_playlist_title">Tambahkan ke daftar putar</string>
     <string name="playlist_current_song">Lagu saat ini: %1$s</string>
     <string name="playlist_resume">LANJUTKAN</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">Lagu ini belum memiliki tag</string>
     <string name="song_tags_empty_multi">Lagu-lagu ini tidak memiliki tag yang sama</string>
     <string name="add_tag_button">+ Tambahkan</string>
+    <string name="create_tag_button">+ Buat baru</string>
     <string name="remove_tag">Hapus tag</string>
     <string name="tag_picker_title">Tambahkan tag</string>
     <string name="tag_picker_search_hint">Cari tag</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Putar lagu acak</string>
     <string name="dialog_cancel">Batal</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Ya</string>
-    <string name="dialog_no">Tidak</string>
     <string name="settings_title">Setelan</string>
     <string name="settings_back">Tutup setelan</string>
     <string name="settings_audio_section_title">Setelan audio</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">Aktifkan atau nonaktifkan subfolder ini</string>
     <string name="settings_greylist_delete_desc">Hapus dari daftar abu-abu</string>
     <string name="settings_greylist_remove_confirm">Hapus <b>^1</b> dari daftar abu-abu?</string>
-    <string name="settings_greylist_empty">Anda belum menambahkan subfolder apa pun</string>
     <string name="settings_add_all_lyrics_title">Setelan tambahan</string>
     <string name="settings_artist_grouping_title">Kelompokkan artis dengan N lagu atau kurang</string>
     <string name="settings_refresh_library">Perbarui pustaka</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Yang paling sering Anda dengarkan tahun ini</string>
     <string name="settings_recount_open">Lihat UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Privasi</string>
+    <string name="settings_hermetic_mode_title">Mode kedap</string>
+    <string name="settings_hermetic_mode_subtitle">Ini akan menonaktifkan semua komunikasi antara UltiMusic dan dunia luar, melindungi data Anda semaksimal mungkin, tetapi Anda kehilangan akses ke fitur yang menggunakannya</string>
+    <string name="hermetic_mode_blocked">Fitur ini tidak tersedia saat mode kedap aktif</string>
+    <string name="ipod_lyrics_hermetic_hint">Anda dapat menambahkan lirik dengan mengetuk tombol pensil</string>
+    <string name="field_lyrics_hint_hermetic">Tulis di sini</string>
+    <string name="settings_privacy_policy">Lihat kebijakan privasi</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Bagaimana kalau melihat UltiMusic Recount %d Anda?</string>
     <string name="recount_reminder_text">Lihat yang paling sering Anda dengarkan tahun ini</string>

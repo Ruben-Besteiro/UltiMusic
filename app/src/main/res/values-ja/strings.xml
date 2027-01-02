@@ -9,7 +9,6 @@
     <string name="tab_genres">ジャンル</string>
     <string name="tab_tags">タグ</string>
     <string name="tab_playlists">プレイリスト</string>
-    <string name="action_menu">メニュー</string>
     <string name="action_search">検索</string>
     <string name="action_more">その他のオプション</string>
     <string name="action_sort">並べ替え</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">クエリの結果は0行でした。</string>
     <string name="sql_done">コマンドを実行しました。</string>
     <string name="sql_done_changes">コマンドを実行しました。影響を受けた行：%1$d。</string>
-    <string name="shuffle_title">ランダムに選ぶ</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">曲のその他のオプション</string>
     <string name="add_to_queue">キューに追加</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">タイトルとアーティスト</string>
     <string name="lyrics_suggestions_badge_synced">同期済み</string>
     <string name="lyrics_suggestions_badge_duration_match">再生時間が一致</string>
-    <string name="album_editor_title">アルバムエディタ</string>
     <string name="album_editor_title_required">アルバム名を空にすることはできません</string>
     <string name="field_album_title">アルバム名</string>
     <string name="field_title">タイトル</string>
@@ -222,7 +219,7 @@
     <string name="field_language">言語</string>
     <string name="field_comment">コメント</string>
     <string name="field_video_url">動画のURL</string>
-    <string name="field_video_url_hint">リンクを貼り付けるか、虫眼鏡をタップしてYouTubeでMVを選びます。空欄のままにすると、初めて動画モードをオンにしたときにiPodで選べます</string>
+    <string name="field_video_url_hint">リンクを貼り付けるか、虫眼鏡をタップしてYouTubeでMVを選びます。空欄のままにすると、初めて動画モードをオンにしたときにUltiMusicPodで選べます</string>
     <string name="field_video_url_open">開く</string>
     <string name="field_track_number">トラック番号</string>
     <string name="field_disc_number">ディスク番号</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">音声と動画を切り替え</string>
     <string name="ipod_lyrics_expand">もっと見る</string>
     <string name="ipod_lyrics_collapse">閉じる</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">歌詞をシステムの言語に翻訳</string>
     <string name="ipod_translate_lyrics_failed">歌詞を翻訳できませんでした</string>
     <string name="ipod_translate_lyrics_working">歌詞を翻訳中…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">歌詞のオフセット</string>
     <string name="lyrics_offset_subtitle">正の値で歌詞を早め、負の値で遅らせます</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">まだプレイリストがありません。プレイリストは際限なく増やせ、重複なしで順番に再生されるよう設計されています</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">プレイリストのその他のオプション</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">プレイリスト<b>^1</b>を削除しますか？オーディオファイルはそのまま残ります</string>
     <string name="playlist_add_button">プレイリストを作成</string>
     <string name="playlist_reorder_desc">ドラッグして並べ替え</string>
-    <string name="playlist_name_taken">同じ名前のプレイリストがすでにあります</string>
-    <string name="playlist_empty">このプレイリストは空です</string>
     <string name="add_to_playlist_title">プレイリストに追加</string>
     <string name="playlist_current_song">現在の曲：%1$s</string>
     <string name="playlist_resume">再開</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">この曲にはまだタグがありません</string>
     <string name="song_tags_empty_multi">これらの曲に共通するタグはありません</string>
     <string name="add_tag_button">+ 追加</string>
+    <string name="create_tag_button">+ 新規作成</string>
     <string name="remove_tag">タグを削除</string>
     <string name="tag_picker_title">タグを追加</string>
     <string name="tag_picker_search_hint">タグを検索</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">ランダムに1曲再生</string>
     <string name="dialog_cancel">キャンセル</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">はい</string>
-    <string name="dialog_no">いいえ</string>
     <string name="settings_title">設定</string>
     <string name="settings_back">設定を閉じる</string>
     <string name="settings_audio_section_title">オーディオ設定</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">このサブフォルダを有効または無効にする</string>
     <string name="settings_greylist_delete_desc">グレーリストから削除</string>
     <string name="settings_greylist_remove_confirm"><b>^1</b>をグレーリストから削除しますか？</string>
-    <string name="settings_greylist_empty">まだサブフォルダを追加していません</string>
     <string name="settings_add_all_lyrics_title">その他の設定</string>
     <string name="settings_artist_grouping_title">曲数がN曲以下のアーティストをまとめる</string>
     <string name="settings_refresh_library">ライブラリを更新</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">今年いちばん聴いたもの</string>
     <string name="settings_recount_open">UltiMusic Recountを見る</string>
+    <string name="settings_privacy_section_title">プライバシー</string>
+    <string name="settings_hermetic_mode_title">密閉モード</string>
+    <string name="settings_hermetic_mode_subtitle">UltiMusicと外部とのすべての通信をオフにします。データは最大限に保護されますが、通信を利用する機能は使えなくなります</string>
+    <string name="hermetic_mode_blocked">密閉モードがオンのときは、この機能を利用できません</string>
+    <string name="ipod_lyrics_hermetic_hint">鉛筆ボタンをタップすると歌詞を追加できます</string>
+    <string name="field_lyrics_hint_hermetic">ここに入力します</string>
+    <string name="settings_privacy_policy">プライバシーポリシーを見る</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">%d年のUltiMusic Recountを見てみませんか？</string>
     <string name="recount_reminder_text">今年いちばん聴いたものをチェックしましょう</string>

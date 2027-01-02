@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  * esta carpeta" confirma la que se esté viendo en ese momento (no hace falta llegar a una carpeta sin
  * subcarpetas, ni tiene sentido mientras se está en el selector de raíces). El resultado se devuelve
  * con la API de resultados entre fragmentos ([setFragmentResult]/`setFragmentResultListener`), igual
- * que [VideoPickerDialogFragment][com.untar.ultimusic.ui.player.VideoPickerDialogFragment] hace con
+ * que [VideoPickerDialogFragment][com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment] hace con
  * el iPod, y es el docPath de la carpeta elegida (mismo formato que
  * [com.untar.ultimusic.data.db.entities.GreylistFolderEntity.path]).
  */

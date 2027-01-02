@@ -8,6 +8,9 @@ import com.untar.ultimusic.data.db.entities.AlbumEntity
 import com.untar.ultimusic.data.db.librarydao.LibraryDao
 import com.untar.ultimusic.data.db.toDomain
 import com.untar.ultimusic.model.AlbumSummary
+import com.untar.ultimusic.data.withUnifiedGenres
+import com.untar.ultimusic.helpers.text.containsName
+import com.untar.ultimusic.helpers.text.nameKey
 import com.untar.ultimusic.model.GenreSummary
 import com.untar.ultimusic.model.PersonSummary
 import com.untar.ultimusic.model.Song
@@ -201,8 +204,8 @@ internal class LibraryFlows(
      * Pestaña de Géneros. A diferencia de las tres de arriba, no sale de una consulta SQL: el
      * género no vive en su propia tabla (ver [com.untar.ultimusic.data.db.Converters]), solo como
      * lista de texto dentro de cada canción, así que se deriva aquí, en Kotlin, a partir de
-     * [songs]. Se agrupa por el texto EXACTO —igual que el resto de nombres de la aplicación, donde
-     * dos grafías distintas cuentan como cosas distintas— y se ordena igual que las demás pestañas.
+     * [songs]. Se agrupa sin distinguir mayúsculas (ver [withUnifiedGenres]), como el resto de nombres
+     * de la aplicación, y se ordena igual que las demás pestañas.
      *
      * [GenreSummary.totalDuration] suma la duración de cada canción que lleve ese género: una
      * canción con varios géneros cuenta entera en cada uno de ellos, igual que [songCount].
@@ -211,7 +214,7 @@ internal class LibraryFlows(
         // name -> (canciones, duración total). LinkedHashMap solo por determinismo al recorrerlo;
         // el orden real lo pone el sortedBy de abajo.
         val byGenre = LinkedHashMap<String, Pair<Int, Long>>()
-        for (song in list) {
+        for (song in list.withUnifiedGenres()) {
             for (genre in song.genres) {
                 if (genre.isBlank()) continue
                 val (count, duration) = byGenre[genre] ?: (0 to 0L)
@@ -224,9 +227,9 @@ internal class LibraryFlows(
         .distinctUntilChanged()
         .shareInLibrary(scope)
 
-    /** Canciones que llevan el género [genre] (comparación exacta, como [genres]). */
+    /** Canciones que llevan el género [genre] (sin distinguir mayúsculas, como [genres]). */
     fun songsOfGenre(genre: String): Flow<List<Song>> =
-        songs.map { list -> list.filter { genre in it.genres } }.flowOn(Dispatchers.Default)
+        songs.map { list -> list.filter { it.genres.containsName(genre) } }.flowOn(Dispatchers.Default)
 
     // --- Fichas de detalle ---
 
@@ -311,9 +314,9 @@ internal class LibraryFlows(
         }.flowOn(Dispatchers.Default)
 
     /** Álbumes cuyos géneros PROPIOS (los del editor de álbum, ver [AlbumSummary.genres]) incluyen
-     *  [genre], para el carrusel de la ficha de género. Comparación exacta, como [songsOfGenre]. */
+     *  [genre], para el carrusel de la ficha de género. Sin distinguir mayúsculas, como [songsOfGenre]. */
     fun genreAlbums(genre: String): Flow<List<AlbumSummary>> =
-        albums.map { all -> all.filter { genre in it.genres }.sortedForCarousel() }.flowOn(Dispatchers.Default)
+        albums.map { all -> all.filter { it.genres.containsName(genre) }.sortedForCarousel() }.flowOn(Dispatchers.Default)
 
     /** Cuántos álbumes tiene cada artista con el mismo criterio que [artistAlbums] (su string de
      *  artistas), por nombre en minúsculas: así la cifra de la pestaña/cabecera cuadra con lo que
@@ -322,7 +325,7 @@ internal class LibraryFlows(
         val counts = HashMap<String, Int>()
         for (album in all) {
             album.artistName.orEmpty().split(',')
-                .map { it.trim().lowercase() }
+                .map(::nameKey)
                 .filter { it.isNotEmpty() }
                 .distinct()
                 .forEach { counts[it] = (counts[it] ?: 0) + 1 }
@@ -331,7 +334,7 @@ internal class LibraryFlows(
     }
 
     private fun PersonSummary.withAlbumCount(counts: Map<String, Int>): PersonSummary =
-        copy(albumCount = counts[name.trim().lowercase()] ?: 0)
+        copy(albumCount = counts[nameKey(name)] ?: 0)
 
     /**
      * Canciones sueltas por id, en el mismo orden que [ids] (la consulta no lo garantiza). Las

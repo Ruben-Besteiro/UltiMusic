@@ -13,8 +13,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.untar.ultimusic.R
 import com.untar.ultimusic.helpers.lists.attachScrollbarDrag
 import com.untar.ultimusic.helpers.lists.sectionLetter
+import com.untar.ultimusic.helpers.text.containsName
 import com.untar.ultimusic.ui.PlayerViewModel
 import com.untar.ultimusic.ui.collection.CollectionDetailDialogFragment
+import com.untar.ultimusic.ui.common.followImageColor
 import com.untar.ultimusic.ui.common.highlightNowPlaying
 import kotlinx.coroutines.launch
 
@@ -34,6 +36,7 @@ class GenresFragment : Fragment(R.layout.fragment_library_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerLibrary)
         val emptyView = view.findViewById<TextView>(R.id.emptyView)
+        emptyView.followImageColor(viewLifecycleOwner)
         emptyView.setText(R.string.no_genres)
 
         val adapter = GenresAdapter(
@@ -47,7 +50,7 @@ class GenresFragment : Fragment(R.layout.fragment_library_list) {
 
         scrollbar.highlightNowPlaying(viewLifecycleOwner, playerViewModel) { pos, song, kind, name ->
             val genre = adapter.genreAt(pos)?.name
-            genre != null && song.genres.any { it.equals(genre, ignoreCase = true) }
+            genre != null && song.genres.containsName(genre)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {

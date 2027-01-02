@@ -32,8 +32,15 @@ class TextOverImageTest {
     }
 
     @Test
+    fun `para los avisos del centro cuenta el centro`() {
+        assertEquals(Color.WHITE, BlurredBackground.textColorOver(image(Color.WHITE, Color.BLACK), center = true))
+        assertEquals(Color.BLACK, BlurredBackground.textColorOver(image(Color.BLACK, Color.WHITE), center = true))
+    }
+
+    @Test
     fun `una imagen de un pixel no falla`() {
         val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { setPixel(0, 0, Color.WHITE) }
         assertEquals(Color.BLACK, BlurredBackground.textColorOver(pixel))
+        assertEquals(Color.BLACK, BlurredBackground.textColorOver(pixel, center = true))
     }
 }

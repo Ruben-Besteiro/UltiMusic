@@ -9,7 +9,6 @@
     <string name="tab_genres">Thể loại</string>
     <string name="tab_tags">Nhãn</string>
     <string name="tab_playlists">Danh sách</string>
-    <string name="action_menu">Menu</string>
     <string name="action_search">Tìm kiếm</string>
     <string name="action_more">Tùy chọn khác</string>
     <string name="action_sort">Sắp xếp</string>
@@ -43,7 +42,6 @@
     <string name="sql_no_rows">Truy vấn không trả về hàng nào.</string>
     <string name="sql_done">Đã thực thi lệnh.</string>
     <string name="sql_done_changes">Đã thực thi lệnh. Số hàng bị ảnh hưởng: %1$d.</string>
-    <string name="shuffle_title">Chọn ngẫu nhiên</string>
     <string name="song_subtitle_format">%1$s | %2$s</string>
     <string name="song_more">Tùy chọn khác cho bài hát</string>
     <string name="add_to_queue">Thêm vào hàng đợi</string>
@@ -208,7 +206,6 @@
     <string name="lyrics_suggestions_search_hint">Tiêu đề và nghệ sĩ</string>
     <string name="lyrics_suggestions_badge_synced">Đã đồng bộ</string>
     <string name="lyrics_suggestions_badge_duration_match">Khớp thời lượng</string>
-    <string name="album_editor_title">Trình chỉnh sửa album</string>
     <string name="album_editor_title_required">Tên album không được để trống</string>
     <string name="field_album_title">Tên album</string>
     <string name="field_title">Tiêu đề</string>
@@ -222,7 +219,7 @@
     <string name="field_language">Ngôn ngữ</string>
     <string name="field_comment">Bình luận</string>
     <string name="field_video_url">URL video</string>
-    <string name="field_video_url_hint">Dán một liên kết, hoặc chạm vào kính lúp để chọn video ca nhạc trên YouTube. Nếu để trống, iPod sẽ cho bạn chọn vào lần đầu bật chế độ video</string>
+    <string name="field_video_url_hint">Dán một liên kết, hoặc chạm vào kính lúp để chọn video ca nhạc trên YouTube. Nếu để trống, UltiMusicPod sẽ cho bạn chọn vào lần đầu bật chế độ video</string>
     <string name="field_video_url_open">Mở</string>
     <string name="field_track_number">Số bài</string>
     <string name="field_disc_number">Số đĩa</string>
@@ -246,7 +243,6 @@
     <string name="ipod_toggle_video">Chuyển giữa âm thanh và video</string>
     <string name="ipod_lyrics_expand">Xem thêm</string>
     <string name="ipod_lyrics_collapse">Thu gọn</string>
-    <string name="ipod_translate_lyrics_glyph">?</string>
     <string name="ipod_translate_lyrics_desc">Dịch lời bài hát sang ngôn ngữ hệ thống</string>
     <string name="ipod_translate_lyrics_failed">Không thể dịch lời bài hát</string>
     <string name="ipod_translate_lyrics_working">Đang dịch lời bài hát…</string>
@@ -284,7 +280,6 @@
     <string name="video_settings_offset_unit">ms</string>
     <string name="lyrics_offset_title">Độ lệch lời bài hát</string>
     <string name="lyrics_offset_subtitle">Đặt giá trị dương để lời chạy sớm hơn và giá trị âm để chạy trễ hơn</string>
-    <string name="queue_subtitle_format">%1$s | %2$s</string>
     <string name="no_playlists">Chưa có danh sách nào. Danh sách được thiết kế để mở rộng vô hạn và phát tuần tự không lặp lại</string>
     <string name="playlist_subtitle_format">%1$s | %2$s</string>
     <string name="playlist_more">Tùy chọn khác cho danh sách</string>
@@ -307,8 +302,6 @@
     <string name="playlist_delete_confirm">Xóa danh sách <b>^1</b>? Các tệp âm thanh sẽ không bị ảnh hưởng</string>
     <string name="playlist_add_button">Tạo danh sách</string>
     <string name="playlist_reorder_desc">Kéo để sắp xếp lại</string>
-    <string name="playlist_name_taken">Đã có danh sách mang tên này</string>
-    <string name="playlist_empty">Danh sách này trống</string>
     <string name="add_to_playlist_title">Thêm vào danh sách</string>
     <string name="playlist_current_song">Bài hát hiện tại: %1$s</string>
     <string name="playlist_resume">TIẾP TỤC</string>
@@ -325,6 +318,7 @@
     <string name="song_tags_empty">Bài hát này chưa có nhãn</string>
     <string name="song_tags_empty_multi">Các bài hát này không có nhãn chung</string>
     <string name="add_tag_button">+ Thêm</string>
+    <string name="create_tag_button">+ Tạo mới</string>
     <string name="remove_tag">Gỡ nhãn</string>
     <string name="tag_picker_title">Thêm nhãn</string>
     <string name="tag_picker_search_hint">Tìm nhãn</string>
@@ -348,11 +342,8 @@
     <string name="color_picker_r_label">R</string>
     <string name="color_picker_g_label">G</string>
     <string name="color_picker_b_label">B</string>
-    <string name="ipod_shuffle_random">Phát một bài hát ngẫu nhiên</string>
     <string name="dialog_cancel">Hủy</string>
     <string name="dialog_ok">OK</string>
-    <string name="dialog_yes">Có</string>
-    <string name="dialog_no">Không</string>
     <string name="settings_title">Cài đặt</string>
     <string name="settings_back">Đóng cài đặt</string>
     <string name="settings_audio_section_title">Cài đặt âm thanh</string>
@@ -377,7 +368,6 @@
     <string name="settings_greylist_switch_desc">Bật hoặc tắt thư mục con này</string>
     <string name="settings_greylist_delete_desc">Gỡ khỏi danh sách xám</string>
     <string name="settings_greylist_remove_confirm">Gỡ <b>^1</b> khỏi danh sách xám?</string>
-    <string name="settings_greylist_empty">Bạn chưa thêm thư mục con nào</string>
     <string name="settings_add_all_lyrics_title">Cài đặt bổ sung</string>
     <string name="settings_artist_grouping_title">Gộp nghệ sĩ có N bài hát trở xuống</string>
     <string name="settings_refresh_library">Cập nhật thư viện</string>
@@ -540,6 +530,13 @@
     <string name="settings_recount_title">UltiMusic Recount</string>
     <string name="settings_recount_subtitle">Những gì bạn nghe nhiều nhất năm nay</string>
     <string name="settings_recount_open">Xem UltiMusic Recount</string>
+    <string name="settings_privacy_section_title">Quyền riêng tư</string>
+    <string name="settings_hermetic_mode_title">Chế độ khép kín</string>
+    <string name="settings_hermetic_mode_subtitle">Tùy chọn này sẽ tắt mọi liên lạc giữa UltiMusic và bên ngoài, bảo vệ dữ liệu của bạn ở mức tối đa nhưng bạn sẽ không dùng được các tính năng cần đến liên lạc đó</string>
+    <string name="hermetic_mode_blocked">Tính năng này không khả dụng khi chế độ khép kín đang bật</string>
+    <string name="ipod_lyrics_hermetic_hint">Bạn có thể thêm lời bài hát bằng cách chạm vào nút bút chì</string>
+    <string name="field_lyrics_hint_hermetic">Nhập tại đây</string>
+    <string name="settings_privacy_policy">Xem chính sách quyền riêng tư</string>
     <string name="notification_channel_recount">UltiMusic Recount</string>
     <string name="recount_reminder_title">Sao bạn không xem UltiMusic Recount năm %d của mình?</string>
     <string name="recount_reminder_text">Xem những gì bạn nghe nhiều nhất năm nay</string>

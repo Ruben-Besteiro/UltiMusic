@@ -58,10 +58,12 @@ object SongActions {
         }
     }
 
-    /** Editor de metadatos; con más de una canción, en modo múltiple. */
-    fun editMetadata(fragmentManager: FragmentManager, songs: List<Song>) {
+    /** Editor de metadatos; con más de una canción, en modo múltiple. Con [focusLyrics] se abre con el
+     *  cursor en la letra. */
+    fun editMetadata(fragmentManager: FragmentManager, songs: List<Song>, focusLyrics: Boolean = false) {
         if (fragmentManager.findFragmentByTag(METADATA_EDITOR_TAG) != null) return
-        MetadataEditorDialogFragment.newInstance(songs.map { it.id }).show(fragmentManager, METADATA_EDITOR_TAG)
+        MetadataEditorDialogFragment.newInstance(songs.map { it.id }, focusLyrics)
+            .show(fragmentManager, METADATA_EDITOR_TAG)
     }
 
     /** Editor de etiquetas; con más de una canción, en modo múltiple. */

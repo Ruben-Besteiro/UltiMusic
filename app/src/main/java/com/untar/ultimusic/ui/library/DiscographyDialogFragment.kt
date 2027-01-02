@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import com.untar.ultimusic.helpers.dialogs.FullScreenDialog
 import com.untar.ultimusic.helpers.views.LoadingView
 import com.untar.ultimusic.ui.PlayerViewModel
@@ -112,6 +113,7 @@ class DiscographyDialogFragment : DialogFragment() {
 
         private fun showInternal(from: Fragment, artistId: Long, artistName: String, albumTitle: String?) {
             if (from.childFragmentManager.findFragmentByTag(TAG) != null) return
+            if (from.requireContext().blockedByHermeticMode()) return
             DiscographyDialogFragment().apply {
                 arguments = bundleOf(
                     ARG_ARTIST_ID to artistId,

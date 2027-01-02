@@ -2,6 +2,7 @@ package com.untar.ultimusic.services.lrclib
 
 import com.untar.ultimusic.helpers.network.HttpJson
 import com.untar.ultimusic.helpers.network.RateLimitGuard
+import com.untar.ultimusic.helpers.network.optText
 import com.untar.ultimusic.model.LyricsSuggestion
 import java.net.URLEncoder
 import kotlin.math.abs
@@ -20,7 +21,7 @@ import org.json.JSONObject
  * librería aparte) y manda un `User-Agent` identificando la app por buena práctica.
  *
  * A diferencia de la API oficial de YouTube (ver el javadoc de
- * [com.untar.ultimusic.ui.player.VideoPickerDialogFragment] sobre por qué esa se evita con un
+ * [com.untar.ultimusic.ui.ipod.VideoPickerDialogFragment] sobre por qué esa se evita con un
  * WebView), la de lrclib.net es pública y gratuita sin clave ni cuenta, y no exige borrar ni
  * refrescar los datos: se puede llamar directamente y guardar la letra elegida para siempre, igual
  * que se hace con los candidatos de iTunes.
@@ -110,21 +111,15 @@ object LrcLibApi {
                 albumName = item.optText("albumName"),
                 durationMs = item.optDouble("duration").takeIf { !it.isNaN() }?.let { (it * 1000).toLong() },
                 instrumental = item.optBoolean("instrumental"),
-                syncedLyrics = item.optText("syncedLyrics"),
-                plainLyrics = item.optText("plainLyrics")
+                syncedLyrics = item.lyrics("syncedLyrics"),
+                plainLyrics = item.lyrics("plainLyrics")
             )
         }
     }
 
-    /**
-     * Campo de texto o null. Ojo: el `optString` de Android convierte un `null` JSON en el TEXTO
-     * "null", y lrclib.net devuelve `null` en las letras que no tiene; sin este filtro ese "null"
-     * pasaba por letra de verdad y se guardaba tal cual. También se descarta si viene como texto.
-     */
-    private fun JSONObject.optText(key: String): String? {
-        if (isNull(key)) return null
-        return optString(key).takeIf { it.isNotBlank() && !it.trim().equals("null", ignoreCase = true) }
-    }
+    /** También se descarta el texto "null": las búsquedas antiguas lo guardaban como si fuera una letra. */
+    private fun JSONObject.lyrics(key: String): String? =
+        optText(key)?.takeIf { !it.trim().equals("null", ignoreCase = true) }
 
     private suspend fun runSearch(queryParams: String, songDurationMs: Long): List<LyricsSuggestion> =
         withContext(Dispatchers.IO) {

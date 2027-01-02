@@ -25,10 +25,8 @@
     <color name="um_divider">#FFBFBFBF</color>
     <color name="um_error">#FFB3261E</color>
 
-    <!-- Tonos del acento (L 0.115 -> 0.885, 0.0575 -> 0.9425, 0.82 -> 0.18) -->
+    <!-- Tono oscuro del acento (L 0.115 -> 0.885) -->
     <color name="um_gold_dark">#FFFEF0C5</color>
-    <color name="um_gold_faint">#FFFFF8E2</color>
-    <color name="um_gold_light">#FF5A4501</color>
 
     <!-- Etiquetas predefinidas: blancos -> negro, grises casi negros -> grises casi blancos -->
     <color name="um_tag_recently_added">#FF000000</color>

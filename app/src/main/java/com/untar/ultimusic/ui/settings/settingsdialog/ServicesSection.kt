@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.untar.ultimusic.R
+import com.untar.ultimusic.helpers.network.blockedByHermeticMode
 import com.untar.ultimusic.services.genius.GeniusTokenStore
 import com.untar.ultimusic.services.youtube.YouTubeApiKeyStore
 import com.untar.ultimusic.ui.editor.GeniusTokenDialogFragment
@@ -45,12 +46,14 @@ class ServicesSection(fragment: Fragment) : SettingsSection(fragment) {
         refreshServiceStatus()
 
         btnConfigureGenius.setOnClickListener {
+            if (context.blockedByHermeticMode()) return@setOnClickListener
             if (fragment.childFragmentManager.findFragmentByTag(GeniusTokenDialogFragment.TAG) == null) {
                 GeniusTokenDialogFragment.newInstance()
                     .show(fragment.childFragmentManager, GeniusTokenDialogFragment.TAG)
             }
         }
         btnConfigureYoutube.setOnClickListener {
+            if (context.blockedByHermeticMode()) return@setOnClickListener
             if (fragment.childFragmentManager.findFragmentByTag(YouTubeApiKeyDialogFragment.TAG) == null) {
                 YouTubeApiKeyDialogFragment.newInstance()
                     .show(fragment.childFragmentManager, YouTubeApiKeyDialogFragment.TAG)

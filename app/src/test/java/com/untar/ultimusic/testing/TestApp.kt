@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.untar.ultimusic.data.ArtistGroupingPreferences
 import com.untar.ultimusic.data.libraryrepository.LibraryRepository
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.data.MinDurationPreferences
 import com.untar.ultimusic.data.SettingsPreferences
 import com.untar.ultimusic.data.db.UltiMusicDatabase
@@ -33,6 +34,7 @@ class TestApp : ExternalResource() {
     override fun before() {
         UltiMusicDatabase.closeForTests()
         SettingsPreferences.init(context)
+        HermeticModePreferences.set(false)
         MinDurationPreferences.set(0)
         ArtistGroupingPreferences.set(0)
         PlaylistRepository.closeForTests()
@@ -44,6 +46,7 @@ class TestApp : ExternalResource() {
     }
 
     override fun after() {
+        HermeticModePreferences.set(false)
         dbTest { repository.closeForTests() }
         LibraryRepository.useForTests(null)
         UltiMusicDatabase.closeForTests()

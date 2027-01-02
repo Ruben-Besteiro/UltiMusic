@@ -1,12 +1,12 @@
 package com.untar.ultimusic.playback.playbackservice
 
+import com.untar.ultimusic.data.CollectionShuffleStore
+import com.untar.ultimusic.data.PlaylistHistoryStore
+import com.untar.ultimusic.data.PlaylistResumeStore
+import com.untar.ultimusic.data.RepeatMode
+import com.untar.ultimusic.data.RepeatModeStore
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.ui.CollectionKind
-import com.untar.ultimusic.util.CollectionShuffleStore
-import com.untar.ultimusic.util.PlaylistHistoryStore
-import com.untar.ultimusic.util.PlaylistResumeStore
-import com.untar.ultimusic.util.RepeatMode
-import com.untar.ultimusic.util.RepeatModeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -209,7 +209,7 @@ class PlayQueue(
 
     /**
      * Aplica el nuevo orden de [newOrder] a la cola tal cual está sonando (arrastrar y soltar una
-     * fila en [com.untar.ultimusic.ui.player.IPodQueueAdapter], modo normal del iPod). Mismas
+     * fila en [com.untar.ultimusic.ui.ipod.IPodQueueAdapter], modo normal del iPod). Mismas
      * canciones que ya había, solo reordenadas: no toca al reproductor en sí (`player` sigue cargado
      * con la misma canción, solo cambia su posición dentro de la lista), pero si el arrastre movió
      * justo la fila que suena, [currentIndex] tiene que seguirla a su nueva posición para no
@@ -219,7 +219,7 @@ class PlayQueue(
 
     /**
      * Quita de la cola las canciones marcadas (selección múltiple por pulsación larga en
-     * [com.untar.ultimusic.ui.player.IPodQueueAdapter]): nunca la que suena AHORA, aunque esté
+     * [com.untar.ultimusic.ui.ipod.IPodQueueAdapter]): nunca la que suena AHORA, aunque esté
      * marcada -no tiene sentido "quitar de la cola" lo que se está reproduciendo en este mismo
      * instante, y hacerlo obligaría además a decidir qué pasa con la reproducción en curso-, así que
      * si [ids] solo contenía esa, la llamada no hace nada. El resto del reindexado es igual que
@@ -333,28 +333,21 @@ class PlayQueue(
      * - Artista/género/etiqueta: nada que recolocar (la siguiente aún no está elegida, ver
      *   [growAndAdvance]); solo puede cambiar si quedan canciones por sonar, ver [canGrow].
      * - Lista: se reconstruye con [buildListaQueue], igual que al tocar una canción.
-     * - Álbum: lo que ya ha sonado se queda; lo que falta se baraja, o vuelve al orden del álbum.
+     * - Álbum: lo que ya ha sonado se queda; lo que falta se baraja, o vuelve al orden del álbum
+     *   (ver [albumReordered]).
+     * En las dos, lo añadido a mano a la cola se conserva.
      */
     private fun onShuffleChanged(kind: CollectionKind) {
         if (_currentCollectionKind.value != kind) return
-        val current = current ?: return
+        if (current == null) return
         when (kind) {
             CollectionKind.ARTIST, CollectionKind.GENRE, CollectionKind.TAG, CollectionKind.SONGS -> refreshCanGrow()
             CollectionKind.LISTA -> {
                 val name = _currentPlaylistName.value ?: return
-                reorderActiveListaQueue(name, collectionBase ?: return)
+                // Las de la cola y no las de [collectionBase]: sin lo que se haya quitado, y ya editadas.
+                reorderActiveListaQueue(name, inOrderOf(collectionBase ?: return, queue.value))
             }
-            CollectionKind.ALBUM -> {
-                val base = collectionBase ?: return
-                if (base.none { it.id == current.id }) return
-                if (CollectionShuffleStore.isOn(kind)) {
-                    val played = queue.value.take(currentIndex.value + 1)
-                    val playedIds = played.mapTo(HashSet()) { it.id }
-                    list.rearrange(played + base.filter { it.id !in playedIds }.shuffled())
-                } else {
-                    list.rearrange(base)
-                }
-            }
+            CollectionKind.ALBUM -> list.rearrange(albumReordered(queue.value, currentIndex.value, collectionBase ?: return))
         }
     }
 
@@ -381,8 +374,8 @@ class PlayQueue(
     private fun reorderActiveListaQueue(playlistName: String, songs: List<Song>) {
         if (_currentCollectionKind.value != CollectionKind.LISTA || _currentPlaylistName.value != playlistName) return
         val current = current ?: return
-        if (songs.none { it.id == current.id }) return
-        setQueue(buildListaQueue(songs, playlistName, current))
+        val ofList = (songs + collectionBase.orEmpty()).mapTo(HashSet()) { it.id }
+        setQueue(listaReordered(queue.value, currentIndex.value, songs, ofList, playlistName, current))
     }
 
     fun next() {
@@ -461,7 +454,7 @@ class PlayQueue(
     }
 
     /**
-     * Tocar directamente una fila de [com.untar.ultimusic.ui.player.IPodQueueAdapter] (a diferencia
+     * Tocar directamente una fila de [com.untar.ultimusic.ui.ipod.IPodQueueAdapter] (a diferencia
      * de [jumpTo], que también usan "anterior" para moverse una posición cada vez
      * -esas nunca deben reordenar nada, solo seguir la cola tal cual está-, aquí el usuario puede
      * elegir CUALQUIER fila a mano).

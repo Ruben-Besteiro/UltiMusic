@@ -3,6 +3,7 @@ package com.untar.ultimusic.lyrics
 import android.content.Context
 import android.util.Log
 import com.untar.ultimusic.covers.CoverArt
+import com.untar.ultimusic.data.HermeticModePreferences
 import com.untar.ultimusic.lyrics.romanizer.LyricsRomanizer
 import com.untar.ultimusic.model.Song
 import com.untar.ultimusic.services.storage.AppStorage
@@ -76,7 +77,9 @@ object LyricsCache {
 
         onMiss()
         val result = compute()
-        result.onSuccess { converted ->
+        // Con el modo hermético se convierte sin Google, que sale peor: no se guarda, para que al
+        // desactivarlo se vuelva a pedir.
+        if (!HermeticModePreferences.isOn) result.onSuccess { converted ->
             withContext(Dispatchers.IO) {
                 runCatching { write(appContext, kind, fileName, hash, converted, timesMs) }
                     .onFailure { Log.w(TAG, "No se pudo guardar $fileName: ${it.message}") }

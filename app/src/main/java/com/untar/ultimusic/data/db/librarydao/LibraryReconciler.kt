@@ -104,8 +104,9 @@ internal class LibraryReconciler(
         val movedPaths = match.moved.mapTo(HashSet()) { it.first.filePath }
         markMissing(gone.map { it.filePath }.filter { it !in movedPaths })
 
-        // Fase 6: fusiona álbumes duplicados. Se ejecuta siempre, no solo cuando ha habido altas o
+        // Fase 6: fusiona artistas, productores y álbumes duplicados, en ese orden. Se ejecuta siempre, no solo cuando ha habido altas o
         // bajas, porque también limpia duplicados que ya existieran de antes de este cambio.
+        dao.mergeDuplicatePeople()
         dao.mergeDuplicateAlbums()
 
         // Fase 7: reaplica la lista gris a TODO lo catalogado, no solo a lo que entra o se mueve en

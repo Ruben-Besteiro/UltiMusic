@@ -62,8 +62,6 @@ class FileSizeTest {
         )
 
         /** Por dividir. El número solo puede bajar. */
-        val PENDING = mapOf(
-            "ui/player/IPodDialogFragment.kt" to 897
-        )
+        val PENDING = emptyMap<String, Int>()
     }
 }

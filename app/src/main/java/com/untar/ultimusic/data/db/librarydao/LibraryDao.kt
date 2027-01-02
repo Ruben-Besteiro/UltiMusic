@@ -62,9 +62,10 @@ abstract class LibraryDao : PlaylistDao(),
      * sin artistas o sin álbumes (la UI observa la base de datos y lo pintaría).
      *
      * Los nombres de [artistNames]/[albums]/[producerNames] REENLAZAN la canción: se busca la
-     * entidad con ese nombre visible y, si no existe, se crea. Nunca se renombra un
-     * artista/álbum/productor existente, porque eso afectaría a todas las demás canciones que
-     * cuelgan de él.
+     * entidad con ese nombre visible, sin distinguir mayúsculas, y si no existe, se crea. Nunca se
+     * renombra un artista/álbum/productor existente, porque eso afectaría a todas las demás canciones
+     * que cuelgan de él. La única excepción es corregir las mayúsculas de uno que la canción ya tenía:
+     * como es el mismo para todas, o cambia en todas o la edición no serviría de nada.
      *
      * [albums] REEMPLAZA por completo los álbumes de la canción (igual que [artistNames]/
      * [producerNames] con los suyos), en el orden en que llega (posición 0 = álbum principal, ver
@@ -98,7 +99,7 @@ abstract class LibraryDao : PlaylistDao(),
      * de Room de la que cuelgan todas sus canciones/álbumes (a diferencia de un género, que no tiene
      * tabla propia, ver [renameGenre]).
      *
-     * Si YA existía otro artista con ese nombre visible (mismo criterio que [LibraryEditor]), en vez
+     * Si YA existía otro artista con ese nombre visible (sin distinguir mayúsculas), en vez
      * de dejar dos filas duplicadas se funden en una: sobrevive el que ya tenía el nombre, sus
      * canciones/álbumes se repuntan (mismo patrón `UPDATE OR IGNORE` + limpieza que
      * [mergeDuplicateAlbums]) y el renombrado desaparece solo vía [pruneOrphanArtists].
@@ -117,7 +118,7 @@ abstract class LibraryDao : PlaylistDao(),
      * [SongEntity.genres] (ver `Converters`), así que aquí no hay una sola fila que actualizar, sino
      * que hay que recorrer cada canción que lo lleve y reescribir su lista. `distinct()` evita dejar
      * el nombre nuevo duplicado si una canción ya llevaba los dos géneros a la vez (p. ej. renombrar
-     * "Rock" a un "Pop" que esa canción ya tenía).
+     * "Rock" a un "Pop" que esa canción ya tenía). No distingue mayúsculas: cambia también "rock" y "ROCK".
      */
     @Transaction
     open suspend fun renameGenre(oldName: String, newName: String) = LibraryEditor(this).renameGenre(oldName, newName)

@@ -47,7 +47,7 @@
         android:id="@+id/albumSongCount"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/um_on_surface_muted"
+        android:textColor="@color/um_on_background"
         android:textSize="12sp"
         tools:text="12 canciones" />
 
@@ -68,7 +68,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minLines="1"
-        android:textColor="@color/um_on_surface_muted"
+        android:textColor="@color/um_on_background"
         android:textSize="12sp"
         tools:text="Linkin Park | 2003" />
 
